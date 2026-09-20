@@ -1,0 +1,34 @@
+#ongoing-sessions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.session-card {
+    width: 220px;
+    padding: 16px;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    background: #f8f8f8;
+}
+
+.session-card.active-window {
+    border-top-color: green;
+}
+
+.session-name {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.session-active {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.session-opened {
+    margin-top: 4px;
+    color: #888;
+    font-size: 13px;
+}

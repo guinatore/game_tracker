@@ -1,0 +1,95 @@
+import time
+import sqlite3
+import os
+from database.config import DATABASE_FULLY_QUALIFIED_NAME
+from poller.session_handler import GameSessionRegistry
+from poller.win_api import get_foreground_pids
+from poller.config import POLLING_INTERVAL_SECONDS
+
+
+def poll_and_register_windows():
+    """
+    Main poller loop. Read all open windows at each poll,
+    and translate window data to session data, writing or updating database rows.
+    """
+
+    sessions = GameSessionRegistry(get_database_connection())
+    while True:
+
+        foreground_pids = get_foreground_pids()
+
+        # Should this logic live in session handler? would require to move richProcess
+        foreground_pids_dict = {p.display_name: p for p in foreground_pids}
+
+        # If this is false, this means there are 2 processes with the same display name but different exe().
+        assert len(foreground_pids) == len(foreground_pids)
+
+        pid_names = set(foreground_pids_dict.keys())
+        session_names = set(sessions.game_sessions.keys())
+
+        to_update = set.intersection(pid_names, session_names)
+        to_register = set.difference(pid_names, session_names)
+        to_remove = set.difference(session_names, pid_names)
+        print(f"new: {to_register},\ndied: {to_remove},\nkept: {to_update}")
+        for name in to_update:
+            sessions.update_session(
+                name=name,
+                is_foreground=foreground_pids_dict[name].is_foreground,
+                last_input_at_unix=time.time(),  # To change once we use the real API value.
+            )
+
+        for name in to_register:
+            sessions.register_session(name=name)
+
+        for name in to_remove:
+            # If it's to remove, it doesn't exists from the PIDs
+            # We're not really updating anything except the session end then.
+            # we could make a function specific for that instead of a boolean.
+            sessions.update_session(
+                name=name,
+                is_foreground=False,
+                last_input_at_unix=time.time(),  # To change once we use the real API value.
+            )
+            sessions.remove_session(name=name)
+
+        print(sessions)
+
+        time.sleep(POLLING_INTERVAL_SECONDS)
+
+
+def get_database_connection():
+    return sqlite3.connect(DATABASE_FULLY_QUALIFIED_NAME)
+
+
+def setup_database():
+    # Install to change in production
+
+    if os.path.exists(DATABASE_FULLY_QUALIFIED_NAME):
+        print("Database already exists, skipping setup")
+        return
+
+    print("Setting up database")
+    with get_database_connection() as con:
+        cur = con.cursor()
+        cur.execute("""
+        CREATE TABLE IF NOT EXISTS game_session (
+            name TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            last_updated_at TEXT NOT NULL,
+            activity_duration_seconds REAL NOT NULL,
+            is_active_window BOOL NOT NULL 
+                CHECK (
+                    typeof(is_active_window) = 'integer'
+                    AND is_active_window IN (0, 1)
+                ),
+            idle_duration_seconds REAL NOT NULL,
+
+            PRIMARY KEY (name, started_at)
+        );
+        """)
+
+
+if __name__ == "__main__":
+
+    setup_database()
+    poll_and_register_windows()

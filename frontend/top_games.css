@@ -1,0 +1,29 @@
+.dashboard-row {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+}
+
+#top-games {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.top-game-card {
+    width: 220px;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.top-game-name {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.top-game-duration {
+    margin-top: 8px;
+    font-size: 28px;
+}

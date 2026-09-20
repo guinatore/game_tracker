@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <title>Game Tracker</title>
+</head>
+
+
+<body>
+    <h1>Ongoing</h1>
+    <div class="debug-container"></div>
+    <div id="ongoing-sessions"></div>
+
+    <h1>Today</h1>
+    <div class="debug-container-today"></div>
+    <div class="dashboard-row">
+        <div id="session-chart"></div>
+        <div id="top-games-container">
+            <h2>Top apps today</h2>
+            <div id="top-games"></div>
+        </div>
+
+    </div>
+
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="config.js"></script>
+    <script src="common.js"></script>
+    <script src="ongoing.js"></script>
+    <script src="top_games.js"></script>
+    <script src="index.js"></script>
+    <link rel="stylesheet" href="ongoing.css">
+    <link rel="stylesheet" href="top_games.css">
+
+</body>
+
+</html>

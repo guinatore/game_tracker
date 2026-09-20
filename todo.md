@@ -1,0 +1,23 @@
+# To explore : 
+- automatically get display name from executable. how? From registered start menu entries. From app metadata. From window shortcut.
+- better name detection
+- app icon detection
+- detect idle time (>5min with no input). ctypes would help us retrieve windows' LASTINPUTINFO()
+- make sure time.monotonic() & time.time() used when relevant
+- filtering : remove invisible elements like overlays.
+- key by game id instead of game name. We need a game registery at some point.
+- BUG : 'explorer' detected as running but never appears as foreground.
+- make a schema in readme. poller, in-memory- representation with session logic, db, backend, frontend with in memory representation & reconciliation
+- instead of constantly polling the DB : poller hooks the API when the user changed focus, the backend sends a SSE.
+- set logging to debug
+- custom filtering for time period. currently the "today" view gets wiped when going from 11:59pm to midnight.
+- tag app : game, web, productivity...
+- linux compatibility?
+
+# To do for deployment : 
+Idea  : localhosted webapp ran on a bundled executable. Poller ran on startup, dashboard can be opened from system tray.
+- Bundle everything in an exe
+- db stored wherever the app is installed. 
+- Need to automatically setup the application files , startup, tray. 
+- Provide the installer? the app? The installation is automatic on first startup? 
+
