@@ -1,2 +1,40 @@
 # game_tracker
 Check how much you've played your games per day - What steam and windows won't tell you natively
+
+## Vision of this project
+Lightweight utilitary to track and report on app usage. 
+- [x] Record app sessions in a local db 
+- [x] Track activity per session
+- [ ] Track idle time per session
+- [ ] Resolve app name and icon
+- [x] Monitor the ongoing session
+- [x] Monitor the top apps
+- [ ] Dynamic dashboard filters
+- [ ] Automatically launches on startup
+- [ ] One-click install
+
+## Dev Installation & Run
+
+Setup a venv `python -m venv .venv`
+
+Activate it `source .venv/bin/activate` (Mac/Linux) `.venv\Scripts\activate` (Windows)
+
+Setup packages `pip install -r requirements.txt`
+
+Setup DB : Install sql lite here https://www.sqlite.org/download.html add it to your path
+
+Run poller : `python -m poller.poller`
+
+Run backend : `fastapi dev`
+
+Visit `localhost:8000`
+
+## Architecture notes
+
+Voluntarily no ORM on this project to keep it simple. 
+The poller inserts to the DB directly, the backend queries it directly with SQL to serve the data.
+At this stage of the project, I'm not expecting complex models. We're mainly playing with time series. 
+The complexity is in the poller that reads system data to infer sessions.
+
+Pros : No need to bother with sqlalchemy, alembic, sqlmodel. 
+Cons : Manual migrations, doesn't scale well.
