@@ -29,6 +29,15 @@ Run backend : `fastapi dev`
 
 Visit `localhost:8000`
 
+### Frontend
+
+Two frontends coexist :
+
+- `frontend_vue/` — Vue 3 + Vite + TypeScript, served at `/`. Needs a one-off
+  `npm install && npm run build` (see `frontend_vue/README.md`).
+- `frontend/` — the original plain HTML/JS, kept reachable at `/legacy`.
+
+
 ## Architecture notes
 
 Voluntarily no ORM on this project to keep it simple. 
