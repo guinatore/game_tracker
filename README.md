@@ -47,3 +47,9 @@ The complexity is in the poller that reads system data to infer sessions.
 
 Pros : No need to bother with sqlalchemy, alembic, sqlmodel. 
 Cons : Manual migrations, doesn't scale well.
+
+
+# run locally 
+c:/Users/pacze/Documents/projects/game_tracker/.venv/Scripts/Activate.ps1
+fastapi dev
+python -m poller.poller 

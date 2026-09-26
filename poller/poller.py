@@ -22,7 +22,10 @@ def poll_and_register_windows():
         foreground_pids_dict = {p.display_name: p for p in foreground_pids}
 
         # If this is false, this means there are 2 processes with the same display name but different exe().
-        assert len(foreground_pids) == len(foreground_pids)
+        assert len(foreground_pids) == len(foreground_pids_dict), (
+            f"{len(foreground_pids) - len(foreground_pids_dict)} display name collision(s): "
+            f"different executables resolving to the same display_name"
+        )
 
         pid_names = set(foreground_pids_dict.keys())
         session_names = set(sessions.game_sessions.keys())
