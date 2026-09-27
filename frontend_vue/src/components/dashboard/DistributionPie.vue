@@ -1,0 +1,178 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { Doughnut } from 'vue-chartjs'
+import type { ChartData, ChartOptions, TooltipItem } from 'chart.js'
+import { chartTheme } from '@/charts/theme'
+import { toSlices } from '@/charts/slices'
+import { registerChartJs } from '@/charts/register'
+import { formatHours, formatPercent, formatShort } from '@/utils/format'
+
+const props = defineProps<{
+  entries: { name: string; seconds: number }[]
+}>()
+
+registerChartJs()
+
+const slices = computed(() => toSlices(props.entries))
+const total = computed(() => slices.value.reduce((sum, slice) => sum + slice.seconds, 0))
+
+const chartData = computed<ChartData<'doughnut'>>(() => ({
+  labels: slices.value.map((slice) => slice.name),
+  datasets: [
+    {
+      data: slices.value.map((slice) => slice.seconds),
+      backgroundColor: slices.value.map((slice) => slice.color),
+      // A 2px ring in the surface colour separates adjacent slices without
+      // adding a visible outline.
+      borderColor: chartTheme().surface,
+      borderWidth: 2,
+      hoverOffset: 6,
+    },
+  ],
+}))
+
+const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
+  const theme = chartTheme()
+
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '62%',
+    plugins: {
+      // Own legend below - it shows durations and shares, which the built-in
+      // one cannot.
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: theme.surface,
+        borderColor: theme.axis,
+        borderWidth: 1,
+        titleColor: theme.textPrimary,
+        bodyColor: theme.textSecondary,
+        padding: 10,
+        displayColors: true,
+        // Manually reformat the tooltip, by default is the unformatted value.
+        // We retrieve it with item.parsed.
+        callbacks: {
+          label: (item: TooltipItem<'doughnut'>) => ` ${formatHours(item.parsed)} · ${share(item.parsed)}`
+        },
+      },
+    },
+  }
+})
+
+function share(seconds: number): string {
+  return total.value > 0 ? formatPercent(seconds / total.value) : '—'
+}
+</script>
+
+<template>
+  <div class="distribution">
+    <div class="distribution__chart">
+      <Doughnut :data="chartData" :options="chartOptions" />
+      <div class="distribution__center">
+        <span class="distribution__total">{{ formatShort(total) }}</span>
+        <span class="distribution__total-label">tracked</span>
+      </div>
+    </div>
+
+    <!-- Doubles as the table view: every slice carries its own value, so the
+         chart never relies on color alone. -->
+    <ul class="distribution__legend">
+      <li v-for="slice in slices" :key="slice.name" class="distribution__item">
+        <span class="distribution__swatch" :style="{ background: slice.color }" aria-hidden="true" />
+        <span class="distribution__name" :title="slice.name">{{ slice.name }}</span>
+        <span class="distribution__value">{{ formatShort(slice.seconds) }}</span>
+        <span class="distribution__share">{{ share(slice.seconds) }}</span>
+      </li>
+    </ul>
+  </div>
+</template>
+
+<style scoped>
+.distribution {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(220px, 1fr);
+  gap: var(--space-5);
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .distribution {
+    grid-template-columns: 1fr;
+  }
+}
+
+.distribution__chart {
+  position: relative;
+  height: 240px;
+}
+
+.distribution__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.distribution__total {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.distribution__total-label {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.distribution__legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.distribution__item {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto 44px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+
+.distribution__item:hover {
+  background: var(--surface-hover);
+}
+
+.distribution__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.distribution__name {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.distribution__value {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.distribution__share {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  text-align: right;
+}
+</style>
