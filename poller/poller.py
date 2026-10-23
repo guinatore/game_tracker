@@ -1,10 +1,13 @@
 import time
 import sqlite3
 import os
+import logging
 from database.config import DATABASE_FULLY_QUALIFIED_NAME
 from poller.session_handler import GameSessionRegistry
-from poller.win_api import get_foreground_pids
+from poller.win_api import RichProcess, get_foreground_pids
 from poller.config import POLLING_INTERVAL_SECONDS
+
+logger = logging.getLogger(__name__)
 
 
 def poll_and_register_windows():
@@ -19,10 +22,19 @@ def poll_and_register_windows():
         foreground_pids = get_foreground_pids()
 
         # Should this logic live in session handler? would require to move richProcess
-        foreground_pids_dict = {p.display_name: p for p in foreground_pids}
-
-        # If this is false, this means there are 2 processes with the same display name but different exe().
-        assert len(foreground_pids) == len(foreground_pids)
+        foreground_pids_dict: dict[str, RichProcess] = {}
+        for p in foreground_pids:
+            # Two different executables can resolve to the same display name
+            # (e.g. "Launcher.exe" from two games). Keep the first one seen.
+            if p.display_name in foreground_pids_dict:
+                logger.warning(
+                    "Display name collision on %r: keeping %s, ignoring %s",
+                    p.display_name,
+                    foreground_pids_dict[p.display_name].process.exe(),
+                    p.process.exe(),
+                )
+                continue
+            foreground_pids_dict[p.display_name] = p
 
         pid_names = set(foreground_pids_dict.keys())
         session_names = set(sessions.game_sessions.keys())
