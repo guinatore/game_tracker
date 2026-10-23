@@ -118,6 +118,9 @@ def get_foreground_pids() -> list[RichProcess]:
         try:
             process = get_process_from_hwnd(hwnd)
             executable = process.exe()
+            # psutil caches name() on Windows after the first call, so warming
+            # it here keeps display_name from hitting a dead process later.
+            process.name()
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             # The window outlived our lookup, or it belongs to a process we are
             # not allowed to inspect.
