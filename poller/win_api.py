@@ -3,9 +3,12 @@ from ctypes import wintypes
 from dataclasses import dataclass
 
 import psutil
+import win32api
 import win32con
+import win32event
 import win32gui
 import win32process
+import winerror
 
 executable_to_game: dict[str, str] = {"Code.exe": "VS Code"}
 
@@ -72,6 +75,26 @@ def is_in_alt_tab(hwnd: int) -> bool:
         return False
 
     return True
+
+
+# --- Single instance -------------------------------------------------------
+# "Local\" scopes the name to the logon session: the startup task and a dev
+# terminal of the same user see the same mutex.
+SINGLE_INSTANCE_MUTEX_NAME = "Local\\game_tracker_poller"
+
+
+def acquire_single_instance_lock():
+    """
+    Return a mutex handle if no other poller runs in this session, else None.
+
+    A second poller would register every open window again and write duplicate
+    sessions to the DB. Unlike a lock file, the kernel frees a named mutex when
+    its owning process dies, so a crash never leaves a stale lock behind.
+    """
+    handle = win32event.CreateMutex(None, False, SINGLE_INSTANCE_MUTEX_NAME)
+    if win32api.GetLastError() == winerror.ERROR_ALREADY_EXISTS:
+        return None
+    return handle
 
 
 @dataclass

@@ -1,13 +1,22 @@
 import time
 import sqlite3
 import os
+import sys
 import logging
+from logging.handlers import RotatingFileHandler
 from database.config import DATABASE_FULLY_QUALIFIED_NAME
 from poller.session_handler import GameSessionRegistry
-from poller.win_api import RichProcess, get_foreground_pids
+from poller.win_api import (
+    RichProcess,
+    acquire_single_instance_lock,
+    get_foreground_pids,
+)
 from poller.config import POLLING_INTERVAL_SECONDS
 
 logger = logging.getLogger(__name__)
+
+LOG_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "logs", "poller.log")
+STARTUP_TASK_NAME = "GameTrackerPoller"  # Must match scripts/install_startup.ps1
 
 
 def poll_and_register_windows():
@@ -42,7 +51,7 @@ def poll_and_register_windows():
         to_update = set.intersection(pid_names, session_names)
         to_register = set.difference(pid_names, session_names)
         to_remove = set.difference(session_names, pid_names)
-        print(f"new: {to_register},\ndied: {to_remove},\nkept: {to_update}")
+        logger.debug(f"new: {to_register},\ndied: {to_remove},\nkept: {to_update}")
         for name in to_update:
             sessions.update_session(
                 name=name,
@@ -64,7 +73,7 @@ def poll_and_register_windows():
             )
             sessions.remove_session(name=name)
 
-        print(sessions)
+        logger.debug(sessions)
 
         time.sleep(POLLING_INTERVAL_SECONDS)
 
@@ -77,10 +86,10 @@ def setup_database():
     # Install to change in production
 
     if os.path.exists(DATABASE_FULLY_QUALIFIED_NAME):
-        print("Database already exists, skipping setup")
+        logger.info("Database already exists, skipping setup")
         return
 
-    print("Setting up database")
+    logger.info("Setting up database")
     with get_database_connection() as con:
         cur = con.cursor()
         cur.execute("""
@@ -101,7 +110,48 @@ def setup_database():
         """)
 
 
+def setup_logging():
+    """
+    The startup task runs the poller under pythonw.exe, where sys.stdout and
+    sys.stderr are None: print() and logging's fallback handler silently drop
+    everything, tracebacks included. The log file is the only output that survives.
+    """
+    os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
+    file_handler = RotatingFileHandler(
+        LOG_FILE, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
+    )
+    file_handler.setLevel(logging.INFO)
+    handlers: list[logging.Handler] = [file_handler]
+
+    # From a terminal, keep the per-poll debug output that used to be printed.
+    if sys.stderr is not None:
+        console_handler = logging.StreamHandler()
+        console_handler.setLevel(logging.DEBUG)
+        handlers.append(console_handler)
+
+    logging.basicConfig(
+        level=logging.DEBUG,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        handlers=handlers,
+    )
+
+
 if __name__ == "__main__":
 
-    setup_database()
-    poll_and_register_windows()
+    setup_logging()
+
+    # Keep a reference: the mutex is released when the handle is garbage collected.
+    lock = acquire_single_instance_lock()
+    if lock is None:
+        logger.warning(
+            "Another poller is already running in this session, exiting. "
+            f"If it is the startup task: Stop-ScheduledTask {STARTUP_TASK_NAME}"
+        )
+        sys.exit(0)
+
+    try:
+        setup_database()
+        poll_and_register_windows()
+    except Exception:
+        logger.exception("Poller crashed")
+        raise

@@ -3,9 +3,12 @@ from typing import Optional
 from typing import TypedDict
 import time
 import datetime as dt
+import logging
 
 from poller.config import IDLE_THRESHOLD_SECONDS
 from typing import Literal
+
+logger = logging.getLogger(__name__)
 
 
 def datetime_to_naive_sqlite(dt: dt.datetime | dt.date) -> str:
@@ -77,7 +80,7 @@ class GameSession:
                 self.__last_input_at_monotonic = last_input_at_monotonic
             else:
                 if last_input_at_monotonic < self.__last_input_at_monotonic:
-                    print(
+                    logger.warning(
                         f"""Received last input below expected :"""
                         f""" {last_input_at_monotonic} received, {self.__last_input_at_monotonic} recorded."""
                         f""" Delay {round(last_input_at_monotonic - self.__last_input_at_monotonic,2)}s"""
