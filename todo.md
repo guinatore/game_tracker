@@ -1,4 +1,5 @@
-# To explore : 
+# To explore :
+
 - automatically get display name from executable. how? From registered start menu entries. From app metadata. From window shortcut.
 - better name detection
 - app icon detection
@@ -13,11 +14,24 @@
 - custom filtering for time period. currently the "today" view gets wiped when going from 11:59pm to midnight.
 - tag app : game, web, productivity...
 - linux compatibility?
+- number of sessions
+- custom per-app metadata (easy plugin implementation)
+- rewrite with states, but first decide what our states are. just idle and active?
 
-# To do for deployment : 
-Idea  : localhosted webapp ran on a bundled executable. Poller ran on startup, dashboard can be opened from system tray.
+# To do for deployment :
+
+Idea : localhosted webapp ran on a bundled executable. Poller ran on startup, dashboard can be opened from system tray.
+
 - Bundle everything in an exe
-- db stored wherever the app is installed. 
-- Need to automatically setup the application files , startup, tray. 
-- Provide the installer? the app? The installation is automatic on first startup? 
+- db stored wherever the app is installed.
+- Need to automatically setup the application files , startup, tray.
+- Provide the installer? the app? The installation is automatic on first startup?
 
+# To understand :
+
+- Record<String, String>
+- why don't we reuse the ref in setIntervalconst current = new Date().toDateString()
+- refresh: () => Promise<void>
+- shallowref
+- onScopeDisposes
+- onVisibilityChange()
