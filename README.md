@@ -29,6 +29,18 @@ Run backend : `fastapi dev`
 
 Visit `localhost:8000`
 
+### Launch the poller at logon
+
+`.\scripts\install_startup.ps1` registers a Task Scheduler task (`GameTrackerPoller`)
+that runs the poller from this checkout's venv, with no console window, at every logon.
+It is re-triggered every 5 minutes, which relaunches the poller if it crashed.
+No admin rights needed. Re-run it after moving the project, `-Uninstall` to remove it.
+
+- Logs: `logs/poller.log` (no console under `pythonw.exe`, so this is the only output).
+- Only one poller runs per session: whichever starts second exits immediately.
+  To run the dev poller: `Stop-ScheduledTask GameTrackerPoller`, then start yours.
+  Once you stop yours, the task takes over again within 5 minutes.
+
 ### Frontend
 
 Two frontends coexist :
