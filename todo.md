@@ -5,7 +5,6 @@
 - app icon detection
 - detect idle time (>5min with no input). ctypes would help us retrieve windows' LASTINPUTINFO()
 - make sure time.monotonic() & time.time() used when relevant
-- filtering : remove invisible elements like overlays.
 - key by game id instead of game name. We need a game registery at some point.
 - BUG : 'explorer' detected as running but never appears as foreground.
 - make a schema in readme. poller, in-memory- representation with session logic, db, backend, frontend with in memory representation & reconciliation
