@@ -1,10 +1,11 @@
+import argparse
 import time
 import sqlite3
 import os
 import sys
 import logging
 from logging.handlers import RotatingFileHandler
-from database.config import DATABASE_FULLY_QUALIFIED_NAME
+from database.config import DATA_DIR_ENV_VAR, data_dir, database_path, log_dir
 from poller.session_handler import GameSessionRegistry
 from poller.win_api import (
     RichProcess,
@@ -15,7 +16,6 @@ from poller.config import POLLING_INTERVAL_SECONDS
 
 logger = logging.getLogger(__name__)
 
-LOG_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "logs", "poller.log")
 STARTUP_TASK_NAME = "GameTrackerPoller"  # Must match scripts/install_startup.ps1
 
 
@@ -79,17 +79,17 @@ def poll_and_register_windows():
 
 
 def get_database_connection():
-    return sqlite3.connect(DATABASE_FULLY_QUALIFIED_NAME)
+    return sqlite3.connect(database_path())
 
 
 def setup_database():
-    # Install to change in production
-
-    if os.path.exists(DATABASE_FULLY_QUALIFIED_NAME):
+    if os.path.exists(database_path()):
         logger.info("Database already exists, skipping setup")
         return
 
-    logger.info("Setting up database")
+    logger.info(f"Setting up database at {database_path()}")
+    # sqlite creates the file but not its folder, missing in a fresh data folder.
+    os.makedirs(os.path.dirname(database_path()), exist_ok=True)
     with get_database_connection() as con:
         cur = con.cursor()
         cur.execute("""
@@ -116,9 +116,12 @@ def setup_logging():
     sys.stderr are None: print() and logging's fallback handler silently drop
     everything, tracebacks included. The log file is the only output that survives.
     """
-    os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
+    os.makedirs(log_dir(), exist_ok=True)
     file_handler = RotatingFileHandler(
-        LOG_FILE, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
+        os.path.join(log_dir(), "poller.log"),
+        maxBytes=1_000_000,
+        backupCount=3,
+        encoding="utf-8",
     )
     file_handler.setLevel(logging.INFO)
     handlers: list[logging.Handler] = [file_handler]
@@ -138,13 +141,25 @@ def setup_logging():
 
 if __name__ == "__main__":
 
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--data-dir",
+        help=f"Folder for the DB and logs. Same as setting {DATA_DIR_ENV_VAR}. "
+        "Defaults to the project folder.",
+    )
+    args = parser.parse_args()
+    if args.data_dir:
+        # Through the environment so that every data_dir() call agrees.
+        os.environ[DATA_DIR_ENV_VAR] = args.data_dir
+
     setup_logging()
+    logger.info(f"Data folder: {data_dir()}")
 
     # Keep a reference: the mutex is released when the handle is garbage collected.
-    lock = acquire_single_instance_lock()
+    lock = acquire_single_instance_lock(data_dir())
     if lock is None:
         logger.warning(
-            "Another poller is already running in this session, exiting. "
+            f"Another poller is already writing to {data_dir()}, exiting. "
             f"If it is the startup task: Stop-ScheduledTask {STARTUP_TASK_NAME}"
         )
         sys.exit(0)

@@ -8,8 +8,14 @@
     A logon task with an Interactive principal runs inside the user's session.
 
     Registers a task for the current user only: no admin rights needed.
+
+    This is the real instance: it writes to -DataDir, not to the project folder,
+    so a dev poller run from a terminal can record to its own DB at the same time.
 #>
-param([switch]$Uninstall)
+param(
+    [string]$DataDir = (Join-Path $env:LOCALAPPDATA "GameTracker"),
+    [switch]$Uninstall
+)
 
 $ErrorActionPreference = "Stop"
 $TaskName = "GameTrackerPoller"  # Must match STARTUP_TASK_NAME in poller/poller.py
@@ -28,11 +34,16 @@ if (-not (Test-Path $Pythonw)) {
     throw "$Pythonw not found. Create the venv first (see README)."
 }
 
+# Absolute, and no trailing backslash: in a Windows command line `\"` is an
+# escaped quote, so "D:\data\" would swallow the closing quote of --data-dir.
+$DataDir = [IO.Path]::GetFullPath($DataDir).TrimEnd('\')
+
 $User = "$env:USERDOMAIN\$env:USERNAME"
 
 # `-m poller.poller` resolves the package from the working directory, so it must
 # be the project root. Task Scheduler defaults to C:\Windows\System32 otherwise.
-$Action = New-ScheduledTaskAction -Execute $Pythonw -Argument "-m poller.poller" -WorkingDirectory $ProjectRoot
+$Action = New-ScheduledTaskAction -Execute $Pythonw `
+    -Argument "-m poller.poller --data-dir `"$DataDir`"" -WorkingDirectory $ProjectRoot
 $LogonTrigger = New-ScheduledTaskTrigger -AtLogOn -User $User
 # Crash recovery. Task Scheduler's RestartCount only covers a failed launch, not
 # a process exiting with an error, so instead the task is re-triggered every few
@@ -62,4 +73,5 @@ Register-ScheduledTask -TaskName $TaskName -Action $Action `
 
 Write-Host "Registered task $TaskName. The poller starts at logon, and within 5 minutes from now."
 Write-Host "Start it now:  Start-ScheduledTask $TaskName"
-Write-Host "Logs:          $ProjectRoot\logs\poller.log"
+Write-Host "Data folder:   $DataDir"
+Write-Host "Logs:          $DataDir\logs\poller.log"

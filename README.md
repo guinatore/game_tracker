@@ -36,10 +36,21 @@ that runs the poller from this checkout's venv, with no console window, at every
 It is re-triggered every 5 minutes, which relaunches the poller if it crashed.
 No admin rights needed. Re-run it after moving the project, `-Uninstall` to remove it.
 
-- Logs: `logs/poller.log` (no console under `pythonw.exe`, so this is the only output).
-- Only one poller runs per session: whichever starts second exits immediately.
-  To run the dev poller: `Stop-ScheduledTask GameTrackerPoller`, then start yours.
-  Once you stop yours, the task takes over again within 5 minutes.
+### Real and dev instances
+
+An instance is a data folder (DB + logs) and the processes using it. Two instances
+run side by side as long as their data folders differ:
+
+| | Real (startup task) | Dev (terminal) |
+|---|---|---|
+| Data folder | `%LOCALAPPDATA%\GameTracker` (`-DataDir` to change) | the project folder |
+| DB | `<data folder>\database\game_tracker.db` | `database\game_tracker.db` |
+| Logs | `<data folder>\logs\poller.log` | `logs\poller.log` |
+
+- Pick the data folder with `--data-dir` (poller) or `GAME_TRACKER_DATA_DIR` (poller and backend).
+- One poller per data folder: a second one on the same folder exits immediately.
+- Browse the real data from a dev backend:
+  `$env:GAME_TRACKER_DATA_DIR = "$env:LOCALAPPDATA\GameTracker"; fastapi dev`
 
 ### Frontend
 
