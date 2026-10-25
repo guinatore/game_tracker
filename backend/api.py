@@ -69,22 +69,31 @@ def get_app_totals(start: dt.datetime, end: dt.datetime):
     A session counts entirely in the range containing its started_at, even
     when it runs past `end`: a session only stores one total of active
     seconds, so it cannot be split across days.
+
+    is_active_window only counts sessions the poller still updates: a session
+    keeps the flag it had at its last poll, so an app closed while in the
+    foreground would otherwise show as live forever.
     """
     with get_database_connection() as connection:
         cur = connection.cursor()
+        active_clause, active_params = get_active_window_clause()
         rows = cur.execute(
-            """
+            f"""
             select
                 name,
                 sum(activity_duration_seconds) AS duration,
-                sum(is_active_window) != 0 AS is_active_window
+                sum(is_active_window AND {active_clause}) != 0 AS is_active_window
             from game_session
             where started_at >= ? AND started_at < ?
                 AND activity_duration_seconds > 0 -- 2nd part to remove
             group by name
             ;
         """,
-            (datetime_to_naive_sqlite(start), datetime_to_naive_sqlite(end)),
+            (
+                *active_params,
+                datetime_to_naive_sqlite(start),
+                datetime_to_naive_sqlite(end),
+            ),
         ).fetchall()
 
     return dictify_rows(rows)
