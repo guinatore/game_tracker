@@ -1,4 +1,4 @@
-import type {  AppTotal, DateRange, OngoingSession } from './types'
+import type {  AppTotal, BucketKey, DateRange, OngoingSession, Timeseries } from './types'
 import { toBackendTimestamp } from '@/utils/datetime'
 
 const API_URL = '/api'
@@ -46,8 +46,22 @@ export function fetchAppTotals(range: DateRange): Promise<AppTotal[]> {
   })
 }
 
+/*
+Foreground seconds per app and per bucket over a range.
+
+The backend computes the bucket boundaries and returns all of them, so the
+response is the chart's x-axis as is: nothing to fill in or align here.
+*/
+export function fetchTimeseries(range: DateRange, bucket: BucketKey): Promise<Timeseries> {
+  return getJson<Timeseries>('/timeseries', {
+    from: toBackendTimestamp(range.from),
+    to: toBackendTimestamp(range.to),
+    bucket,
+  })
+}
+
 
 /* Capability flags. */
 
-export const TIMESERIES_ENDPOINT_AVAILABLE: boolean = false
+export const TIMESERIES_ENDPOINT_AVAILABLE: boolean = true
 export const APPS_ENDPOINT_AVAILABLE: boolean = false

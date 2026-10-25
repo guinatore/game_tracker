@@ -2,14 +2,36 @@
 Chart.js finds its parts by name at runtime, so the bundler cannot see them.
 Only what we register below ends up in the build.
  */
-import { ArcElement, Chart, DoughnutController, Tooltip } from 'chart.js'
+import {
+  ArcElement,
+  BarController,
+  BarElement,
+  CategoryScale,
+  Chart,
+  DoughnutController,
+  Legend,
+  LinearScale,
+  Tooltip,
+} from 'chart.js'
 
 let registered = false
 
 export function registerChartJs(): void {
   if (registered) return
 
-  Chart.register(ArcElement, DoughnutController, Tooltip)
+  Chart.register(
+    // Doughnut
+    ArcElement,
+    DoughnutController,
+    // Stacked bars over time
+    BarController,
+    BarElement,
+    CategoryScale,
+    LinearScale,
+    // Shared. The legend also hides a series on click, with no code of ours.
+    Legend,
+    Tooltip,
+  )
 
   registered = true
 }

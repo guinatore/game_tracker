@@ -26,6 +26,26 @@ export interface AppTotal {
   is_active_window: number // to check
 }
 
+export type BucketKey = 'day' | 'week' | 'month'
+
+/* One bucket's [start, end), clipped to the requested range. */
+export interface TimeBucket {
+  start: string
+  end: string
+}
+
+/*
+GET /api/timeseries - foreground seconds per app and per bucket.
+
+`buckets` lists every bucket of the range, empty ones included, and each
+series has one value per bucket in the same order.
+*/
+export interface Timeseries {
+  bucket: BucketKey
+  buckets: TimeBucket[]
+  series: { name: string; durations: number[] }[]
+}
+
 /* Filter types. */
 
 export type PeriodKey = 'today' | 'yesterday' | 'week' | 'month' | 'year'

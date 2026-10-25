@@ -1,22 +1,200 @@
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { Bar } from 'vue-chartjs'
+import type { ChartData, ChartOptions, TooltipItem } from 'chart.js'
+import BucketSelector from '@/components/dashboard/BucketSelector.vue'
 import PanelState from '@/components/ui/PanelState.vue'
-import { TIMESERIES_ENDPOINT_AVAILABLE } from '@/api/client'
+import type { BucketKey, TimeBucket } from '@/api/types'
+import { fetchTimeseries, TIMESERIES_ENDPOINT_AVAILABLE } from '@/api/client'
+import { chartTheme } from '@/charts/theme'
+import { OTHER_LABEL, rankEntries } from '@/charts/slices'
+import { registerChartJs } from '@/charts/register'
 import { useFilters } from '@/composables/useFilters'
+import { usePolling } from '@/composables/usePolling'
+import { fromBackendTimestamp } from '@/utils/datetime'
+import { formatShort } from '@/utils/format'
+
+registerChartJs()
+
+const { period, range, activeOption } = useFilters()
 
 /*
- * Placeholder for the over-time bar chart.
- *
- * Deliberately renders an explanatory state rather than invented data: the
- * backend has no endpoint that can split activity into time buckets yet.
- */
-const { activeOption } = useFilters()
+The grouping is the period's default until the user picks another one, and
+goes back to the default when the period changes. Cleared synchronously so
+the refetch triggered by the new range already reads the new grouping.
+*/
+const chosenBucket = ref<BucketKey>()
+watch(
+  period,
+  () => {
+    chosenBucket.value = undefined
+  },
+  { flush: 'sync' },
+)
+
+const bucket = computed<BucketKey>({
+  get: () => chosenBucket.value ?? activeOption.value.bucket,
+  set: (next) => {
+    chosenBucket.value = next
+  },
+})
+
+const { data, error, initialLoading } = usePolling(
+  () => fetchTimeseries(range.value, bucket.value),
+  { intervalMs: 30_000, watchSources: [range, bucket] },
+)
+
+interface Series {
+  name: string
+  color: string
+  durations: number[]
+}
+
+/*
+Same ranking and colours as the doughnut, over the whole range: the top apps
+keep their own series, the rest is summed bucket by bucket into "Other".
+*/
+const series = computed<Series[]>(() => {
+  if (!data.value) return []
+
+  const durationsByName = new Map(data.value.series.map((s) => [s.name, s.durations]))
+  const totals = data.value.series.map((s) => ({
+    name: s.name,
+    seconds: s.durations.reduce((sum, value) => sum + value, 0),
+  }))
+  const { named, rest } = rankEntries(totals)
+
+  const result: Series[] = named.map((slice) => ({
+    name: slice.name,
+    color: slice.color,
+    durations: durationsByName.get(slice.name) ?? [],
+  }))
+
+  if (rest.length > 0) {
+    result.push({
+      name: OTHER_LABEL,
+      color: chartTheme().other,
+      durations: data.value.buckets.map((_, index) =>
+        rest.reduce((sum, entry) => sum + (durationsByName.get(entry.name)?.[index] ?? 0), 0),
+      ),
+    })
+  }
+
+  return result
+})
+
+const hasData = computed(() => series.value.length > 0)
+
+/* Labels follow the bucket the data was fetched with, not the selector. */
+function axisLabel(span: TimeBucket, key: BucketKey): string {
+  const start = fromBackendTimestamp(span.start)
+  if (key === 'month') return start.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
+  return start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+}
+
+/*
+Tooltip title: the days the bucket actually covers. A first or last bucket
+clipped by the range shows its real span rather than the full week or month.
+*/
+function spanTitle(span: TimeBucket): string {
+  const format: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
+  const first = fromBackendTimestamp(span.start)
+  // `end` is exclusive: the last covered day is the one just before it.
+  const last = new Date(fromBackendTimestamp(span.end).getTime() - 1)
+
+  if (first.toDateString() === last.toDateString()) {
+    return first.toLocaleDateString(undefined, { weekday: 'long', ...format })
+  }
+  return `${first.toLocaleDateString(undefined, format)} – ${last.toLocaleDateString(undefined, format)}`
+}
+
+const chartData = computed<ChartData<'bar'>>(() => {
+  const timeseries = data.value
+  const surface = chartTheme().surface
+
+  return {
+    labels: timeseries ? timeseries.buckets.map((b) => axisLabel(b, timeseries.bucket)) : [],
+    datasets: series.value.map((s) => ({
+      label: s.name,
+      // Hours rather than seconds so the axis lands on round ticks.
+      data: s.durations.map((seconds) => seconds / 3600),
+      backgroundColor: s.color,
+      // A 2px surface-coloured top edge separates stacked segments, like the
+      // ring between doughnut slices.
+      borderColor: surface,
+      borderWidth: { top: 2 },
+      maxBarThickness: 24,
+    })),
+  }
+})
+
+const chartOptions = computed<ChartOptions<'bar'>>(() => {
+  const theme = chartTheme()
+
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    scales: {
+      x: {
+        stacked: true,
+        grid: { display: false },
+        border: { color: theme.axis },
+        ticks: { color: theme.textMuted, maxRotation: 0, autoSkip: true },
+      },
+      y: {
+        stacked: true,
+        beginAtZero: true,
+        grid: { color: theme.grid },
+        border: { display: false },
+        ticks: { color: theme.textMuted, callback: (value) => `${value} h` },
+      },
+    },
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { color: theme.textSecondary, boxWidth: 10, boxHeight: 10, padding: 12 },
+      },
+      tooltip: {
+        backgroundColor: theme.surface,
+        borderColor: theme.axis,
+        borderWidth: 1,
+        titleColor: theme.textPrimary,
+        bodyColor: theme.textSecondary,
+        footerColor: theme.textPrimary,
+        padding: 10,
+        displayColors: true,
+        // Apps with nothing in this bucket would only add zero lines.
+        filter: (item: TooltipItem<'bar'>) => (item.parsed.y ?? 0) > 0,
+        // Read the exact seconds back rather than converting the plotted hours.
+        callbacks: {
+          title: (items: TooltipItem<'bar'>[]) => {
+            const span = data.value?.buckets[items[0]?.dataIndex ?? 0]
+            return span ? spanTitle(span) : ''
+          },
+          label: (item: TooltipItem<'bar'>) =>
+            ` ${item.dataset.label}: ${formatShort(series.value[item.datasetIndex].durations[item.dataIndex])}`,
+          // Sums the listed items only, so series hidden from the legend are
+          // left out, like they are from the bar.
+          footer: (items: TooltipItem<'bar'>[]) => {
+            const total = items.reduce(
+              (sum, item) => sum + series.value[item.datasetIndex].durations[item.dataIndex],
+              0,
+            )
+            return `Total: ${formatShort(total)}`
+          },
+        },
+      },
+    },
+  }
+})
 </script>
 
 <template>
   <section class="panel">
     <div class="section-title">
       <h2>Activity over time</h2>
-      <span class="muted">by {{ activeOption.bucket }}</span>
+      <BucketSelector v-if="TIMESERIES_ENDPOINT_AVAILABLE" v-model="bucket" class="activity__bucket" />
     </div>
 
     <PanelState
@@ -25,5 +203,28 @@ const { activeOption } = useFilters()
       message="Waiting on /api/timeseries."
       hint="Needs a backend endpoint that groups activity into buckets."
     />
+    <PanelState
+      v-else-if="error"
+      kind="error"
+      message="Could not load activity over time."
+      :hint="error?.message"
+    />
+    <PanelState v-else-if="initialLoading" kind="loading" message="Loading activity…" />
+    <PanelState v-else-if="!hasData" kind="empty" message="Nothing tracked for this period yet." />
+
+    <div v-else class="activity__chart">
+      <Bar :data="chartData" :options="chartOptions" />
+    </div>
   </section>
 </template>
+
+<style scoped>
+.activity__bucket {
+  margin-left: auto;
+}
+
+.activity__chart {
+  position: relative;
+  height: 280px;
+}
+</style>
