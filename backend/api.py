@@ -99,13 +99,6 @@ def get_app_totals(start: dt.datetime, end: dt.datetime):
     return dictify_rows(rows)
 
 
-@api_router.get("/today")
-def get_today_activity():
-    """Kept for the legacy frontend: /summary over today's local day."""
-    today = dt.datetime.combine(dt.date.today(), dt.time.min)
-    return get_app_totals(today, today + dt.timedelta(days=1))
-
-
 @api_router.get("/summary")
 def get_summary(from_: str = Query(alias="from"), to: str = Query()):
     """

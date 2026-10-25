@@ -40,10 +40,6 @@ A session counts entirely in the range containing its start, even when it
 runs past range.to (see get_app_totals in backend/api.py).
 */
 export function fetchAppTotals(range: DateRange): Promise<AppTotal[]> {
-  if (!SUMMARY_ENDPOINT_AVAILABLE) {
-    return getJson<AppTotal[]>('/today')
-  }
-
   return getJson<AppTotal[]>('/summary', {
     from: toBackendTimestamp(range.from),
     to: toBackendTimestamp(range.to),
@@ -53,6 +49,5 @@ export function fetchAppTotals(range: DateRange): Promise<AppTotal[]> {
 
 /* Capability flags. */
 
-export const SUMMARY_ENDPOINT_AVAILABLE: boolean = true
 export const TIMESERIES_ENDPOINT_AVAILABLE: boolean = false
 export const APPS_ENDPOINT_AVAILABLE: boolean = false

@@ -18,7 +18,7 @@ export interface OngoingSession {
   open_since_seconds: number
 }
 
-/* GET /api/summary (and legacy /api/today) - foreground seconds grouped by app. */
+/* GET /api/summary - foreground seconds grouped by app. */
 export interface AppTotal {
   name: string
   duration: number
