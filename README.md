@@ -38,6 +38,7 @@ by `--data-dir` (poller) or `GAME_TRACKER_DATA_DIR` (poller and backend).
 - DB: `<data folder>\database\game_tracker.db`
 - Logs: `<data folder>\logs\poller.log`, info level and above. The per-poll debug
   output only shows in a terminal.
+- One poller per data folder: a second one on the same folder exits immediately.
 - Browse another instance's data from a dev backend:
   `$env:GAME_TRACKER_DATA_DIR = "<data folder>"; fastapi dev`
 

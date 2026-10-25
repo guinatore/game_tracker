@@ -2,9 +2,11 @@ import argparse
 import time
 import sqlite3
 import os
+import sys
 import logging
 from database.config import DATA_DIR_ENV_VAR, data_dir, database_path
 from poller.session_handler import GameSessionRegistry
+from poller.lock import acquire_single_instance_lock
 from poller.logging_setup import setup_logging
 from poller.win_api import RichProcess, get_foreground_pids
 from poller.config import POLLING_INTERVAL_SECONDS
@@ -118,6 +120,14 @@ if __name__ == "__main__":
 
     setup_logging()
     logger.info(f"Data folder: {data_dir()}")
+
+    # Keep a reference: the mutex is released when the handle is garbage collected.
+    lock = acquire_single_instance_lock(data_dir())
+    if lock is None:
+        logger.warning(
+            f"Another poller is already writing to {data_dir()}, exiting."
+        )
+        sys.exit(0)
 
     try:
         setup_database()
