@@ -1,6 +1,6 @@
 import os
 
-# At most one instance per data folder can run.
+# At most one poller per data folder can run. Servers only read it, so any number can.
 DATA_DIR_ENV_VAR = "GAME_TRACKER_DATA_DIR"
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATABASE_NAME = "game_tracker.db"
@@ -10,8 +10,8 @@ def data_dir() -> str:
     """
     GAME_TRACKER_DATA_DIR if set, else the project folder (the dev instance).
 
-    Read at call time, not import time: the poller's --data-dir sets the
-    environment variable after this module has been imported.
+    Read at call time, not import time: the poller's and the server's --data-dir
+    set the environment variable after this module has been imported.
     """
     return os.path.abspath(os.environ.get(DATA_DIR_ENV_VAR) or PROJECT_ROOT)
 

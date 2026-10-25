@@ -31,14 +31,19 @@ Visit `localhost:8000`
 
 ### Data folder
 
-Everything an instance writes lives in its data folder, and at most one instance per
+Everything an instance writes lives in its data folder, and at most one poller per
 data folder can run. The data folder is the project folder by default, or the one given
-by `--data-dir` (poller) or `GAME_TRACKER_DATA_DIR` (poller and backend).
+by `--data-dir` (poller and prod server) or `GAME_TRACKER_DATA_DIR` (poller, prod server
+and `fastapi dev`).
 
 - DB: `<data folder>\database\game_tracker.db`
-- Logs: `<data folder>\logs\poller.log`, info level and above. The per-poll debug
-  output only shows in a terminal.
+- Logs: `<data folder>\logs\poller.log` and `server.log` (prod server only, `fastapi dev`
+  logs to its terminal), info level and above. The per-poll debug output only shows
+  in a terminal.
 - One poller per data folder: a second one on the same folder exits immediately.
+- Prod server, as the startup task runs it: `python -m backend.server` (no reload, no
+  access log), on `localhost:8765` (`--port` to change). It only reads the DB, so it
+  needs no lock: a second one on the same port fails to bind and exits.
 - Browse another instance's data from a dev backend:
   `$env:GAME_TRACKER_DATA_DIR = "<data folder>"; fastapi dev`
 
