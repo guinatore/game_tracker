@@ -68,6 +68,17 @@ Neither task reloads code. After pulling a Python change, restart the task, e.g.
 `Stop-ScheduledTask GameTrackerServer; Start-ScheduledTask GameTrackerServer`.
 A frontend rebuild needs no restart: the files in `frontend/dist` are read at each request.
 
+The poller task passes `--tray`, which shows a dot in the notification area: green while
+tracking, grey while paused. Right-click it for:
+
+- the status and data folder, also in its tooltip;
+- Pause / Resume: pausing closes the open sessions and stops tracking, the process
+  keeps running. Resuming starts new sessions within one poll (5 s);
+- Open log: `<data folder>\logs\poller.log`.
+
+A dev poller shows no icon unless run with `--tray`. Pausing is not remembered: a
+restarted poller tracks again.
+
 ### Frontend
 
 `frontend/` — Vue 3 + Vite + TypeScript, served at `/`. Needs a one-off
