@@ -36,6 +36,8 @@ data folder can run. The data folder is the project folder by default, or the on
 by `--data-dir` (poller) or `GAME_TRACKER_DATA_DIR` (poller and backend).
 
 - DB: `<data folder>\database\game_tracker.db`
+- Logs: `<data folder>\logs\poller.log`, info level and above. The per-poll debug
+  output only shows in a terminal.
 - Browse another instance's data from a dev backend:
   `$env:GAME_TRACKER_DATA_DIR = "<data folder>"; fastapi dev`
 

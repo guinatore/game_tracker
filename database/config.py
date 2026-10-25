@@ -19,3 +19,6 @@ def data_dir() -> str:
 def database_path() -> str:
     return os.path.join(data_dir(), "database", DATABASE_NAME)
 
+
+def log_dir() -> str:
+    return os.path.join(data_dir(), "logs")

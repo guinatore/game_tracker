@@ -5,6 +5,7 @@ import os
 import logging
 from database.config import DATA_DIR_ENV_VAR, data_dir, database_path
 from poller.session_handler import GameSessionRegistry
+from poller.logging_setup import setup_logging
 from poller.win_api import RichProcess, get_foreground_pids
 from poller.config import POLLING_INTERVAL_SECONDS
 
@@ -43,7 +44,7 @@ def poll_and_register_windows():
         to_update = set.intersection(pid_names, session_names)
         to_register = set.difference(pid_names, session_names)
         to_remove = set.difference(session_names, pid_names)
-        print(f"new: {to_register},\ndied: {to_remove},\nkept: {to_update}")
+        logger.debug(f"new: {to_register},\ndied: {to_remove},\nkept: {to_update}")
         for name in to_update:
             sessions.update_session(
                 name=name,
@@ -65,7 +66,7 @@ def poll_and_register_windows():
             )
             sessions.remove_session(name=name)
 
-        print(sessions)
+        logger.debug(sessions)
 
         time.sleep(POLLING_INTERVAL_SECONDS)
 
@@ -76,10 +77,10 @@ def get_database_connection():
 
 def setup_database():
     if os.path.exists(database_path()):
-        print("Database already exists, skipping setup")
+        logger.info("Database already exists, skipping setup")
         return
 
-    print(f"Setting up database at {database_path()}")
+    logger.info(f"Setting up database at {database_path()}")
     # sqlite creates the file but not its folder, missing in a fresh data folder.
     os.makedirs(os.path.dirname(database_path()), exist_ok=True)
     with get_database_connection() as con:
@@ -115,7 +116,12 @@ if __name__ == "__main__":
         # Through the environment so that every data_dir() call agrees.
         os.environ[DATA_DIR_ENV_VAR] = args.data_dir
 
-    print(f"Data folder: {data_dir()}")
+    setup_logging()
+    logger.info(f"Data folder: {data_dir()}")
 
-    setup_database()
-    poll_and_register_windows()
+    try:
+        setup_database()
+        poll_and_register_windows()
+    except Exception:
+        logger.exception("Poller crashed")
+        raise
