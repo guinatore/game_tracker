@@ -13,6 +13,8 @@ from poller.config import POLLING_INTERVAL_SECONDS
 
 logger = logging.getLogger(__name__)
 
+STARTUP_TASK_NAME = "GameTrackerPoller"  # Must match scripts/install_startup.ps1
+
 
 def poll_and_register_windows():
     """
@@ -125,7 +127,8 @@ if __name__ == "__main__":
     lock = acquire_single_instance_lock(data_dir())
     if lock is None:
         logger.warning(
-            f"Another poller is already writing to {data_dir()}, exiting."
+            f"Another poller is already writing to {data_dir()}, exiting. "
+            f"If it is the startup task: Stop-ScheduledTask {STARTUP_TASK_NAME}"
         )
         sys.exit(0)
 

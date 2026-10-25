@@ -42,6 +42,17 @@ by `--data-dir` (poller) or `GAME_TRACKER_DATA_DIR` (poller and backend).
 - Browse another instance's data from a dev backend:
   `$env:GAME_TRACKER_DATA_DIR = "<data folder>"; fastapi dev`
 
+### Launch the poller at logon
+
+`.\scripts\install_startup.ps1` registers a Task Scheduler task (`GameTrackerPoller`)
+that runs the poller from this checkout's venv, with no console window, at every logon.
+It is re-triggered every 5 minutes, which relaunches the poller if it crashed.
+No admin rights needed. Re-run it after moving the project, `-Uninstall` to remove it.
+
+This is the real instance: its data folder is `%LOCALAPPDATA%\GameTracker`
+(`-DataDir` to change), so a dev poller run from a terminal records to the project
+folder at the same time.
+
 ### Frontend
 
 Two frontends coexist :
