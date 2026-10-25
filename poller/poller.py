@@ -1,13 +1,19 @@
+import argparse
 import time
 import sqlite3
 import os
+import sys
 import logging
-from database.config import DATABASE_FULLY_QUALIFIED_NAME
+from database.config import DATA_DIR_ENV_VAR, data_dir, database_path
 from poller.session_handler import GameSessionRegistry
+from poller.lock import acquire_single_instance_lock
+from poller.logging_setup import setup_logging
 from poller.win_api import RichProcess, get_foreground_pids
 from poller.config import POLLING_INTERVAL_SECONDS
 
 logger = logging.getLogger(__name__)
+
+STARTUP_TASK_NAME = "GameTrackerPoller"  # Must match scripts/install_startup.ps1
 
 
 def poll_and_register_windows():
@@ -42,7 +48,7 @@ def poll_and_register_windows():
         to_update = set.intersection(pid_names, session_names)
         to_register = set.difference(pid_names, session_names)
         to_remove = set.difference(session_names, pid_names)
-        print(f"new: {to_register},\ndied: {to_remove},\nkept: {to_update}")
+        logger.debug(f"new: {to_register},\ndied: {to_remove},\nkept: {to_update}")
         for name in to_update:
             sessions.update_session(
                 name=name,
@@ -64,23 +70,23 @@ def poll_and_register_windows():
             )
             sessions.remove_session(name=name)
 
-        print(sessions)
+        logger.debug(sessions)
 
         time.sleep(POLLING_INTERVAL_SECONDS)
 
 
 def get_database_connection():
-    return sqlite3.connect(DATABASE_FULLY_QUALIFIED_NAME)
+    return sqlite3.connect(database_path())
 
 
 def setup_database():
-    # Install to change in production
-
-    if os.path.exists(DATABASE_FULLY_QUALIFIED_NAME):
-        print("Database already exists, skipping setup")
+    if os.path.exists(database_path()):
+        logger.info("Database already exists, skipping setup")
         return
 
-    print("Setting up database")
+    logger.info(f"Setting up database at {database_path()}")
+    # sqlite creates the file but not its folder, missing in a fresh data folder.
+    os.makedirs(os.path.dirname(database_path()), exist_ok=True)
     with get_database_connection() as con:
         cur = con.cursor()
         cur.execute("""
@@ -103,5 +109,37 @@ def setup_database():
 
 if __name__ == "__main__":
 
-    setup_database()
-    poll_and_register_windows()
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--data-dir",
+        help=f"Folder for everything the poller writes. Same as setting {DATA_DIR_ENV_VAR}. "
+        "Defaults to the project folder.",
+    )
+    args = parser.parse_args()
+    if args.data_dir:
+        # Through the environment so that every data_dir() call agrees.
+        os.environ[DATA_DIR_ENV_VAR] = args.data_dir
+
+    setup_logging()
+    logger.info(f"Attempting to start poller, data folder: {data_dir()}")
+
+    try:
+        # Keep a reference: the mutex is released when the handle is garbage collected.
+        lock = acquire_single_instance_lock(data_dir())
+        if lock is None:
+            logger.warning(
+                f"Another poller is already writing to {data_dir()}. "
+                f"If it is the startup task: Stop-ScheduledTask {STARTUP_TASK_NAME}"
+            )
+            sys.exit(0)
+
+        logger.info("Starting poller")
+        setup_database()
+        poll_and_register_windows()
+    except Exception:
+        logger.exception("Poller crashed")
+        raise
+    finally:
+        # Covers a normal exit, a refused start, a crash and Ctrl+C. Not a kill
+        # (Stop-ScheduledTask, Task Manager): the process gets no chance to run code.
+        logger.info("Exiting")

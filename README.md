@@ -29,6 +29,30 @@ Run backend : `fastapi dev`
 
 Visit `localhost:8000`
 
+### Data folder
+
+Everything an instance writes lives in its data folder, and at most one instance per
+data folder can run. The data folder is the project folder by default, or the one given
+by `--data-dir` (poller) or `GAME_TRACKER_DATA_DIR` (poller and backend).
+
+- DB: `<data folder>\database\game_tracker.db`
+- Logs: `<data folder>\logs\poller.log`, info level and above. The per-poll debug
+  output only shows in a terminal.
+- One poller per data folder: a second one on the same folder exits immediately.
+- Browse another instance's data from a dev backend:
+  `$env:GAME_TRACKER_DATA_DIR = "<data folder>"; fastapi dev`
+
+### Launch the poller at logon
+
+`.\scripts\install_startup.ps1` registers a Task Scheduler task (`GameTrackerPoller`)
+that runs the poller from this checkout's venv, with no console window, at every logon.
+It is re-triggered every 5 minutes, which relaunches the poller if it crashed.
+No admin rights needed. Re-run it after moving the project, `-Uninstall` to remove it.
+
+This is the real instance: its data folder is `%LOCALAPPDATA%\GameTracker`
+(`-DataDir` to change), so a dev poller run from a terminal records to the project
+folder at the same time.
+
 ### Frontend
 
 Two frontends coexist :

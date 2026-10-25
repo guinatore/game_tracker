@@ -1,6 +1,24 @@
 import os
 
-# Local DB in the database folder, to change when in production
-DATABASE_FOLDER = os.path.dirname(__file__)
+# At most one instance per data folder can run.
+DATA_DIR_ENV_VAR = "GAME_TRACKER_DATA_DIR"
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATABASE_NAME = "game_tracker.db"
-DATABASE_FULLY_QUALIFIED_NAME = os.path.join(DATABASE_FOLDER, DATABASE_NAME)
+
+
+def data_dir() -> str:
+    """
+    GAME_TRACKER_DATA_DIR if set, else the project folder (the dev instance).
+
+    Read at call time, not import time: the poller's --data-dir sets the
+    environment variable after this module has been imported.
+    """
+    return os.path.abspath(os.environ.get(DATA_DIR_ENV_VAR) or PROJECT_ROOT)
+
+
+def database_path() -> str:
+    return os.path.join(data_dir(), "database", DATABASE_NAME)
+
+
+def log_dir() -> str:
+    return os.path.join(data_dir(), "logs")
