@@ -121,20 +121,25 @@ if __name__ == "__main__":
         os.environ[DATA_DIR_ENV_VAR] = args.data_dir
 
     setup_logging()
-    logger.info(f"Data folder: {data_dir()}")
-
-    # Keep a reference: the mutex is released when the handle is garbage collected.
-    lock = acquire_single_instance_lock(data_dir())
-    if lock is None:
-        logger.warning(
-            f"Another poller is already writing to {data_dir()}, exiting. "
-            f"If it is the startup task: Stop-ScheduledTask {STARTUP_TASK_NAME}"
-        )
-        sys.exit(0)
+    logger.info(f"Attempting to start poller, data folder: {data_dir()}")
 
     try:
+        # Keep a reference: the mutex is released when the handle is garbage collected.
+        lock = acquire_single_instance_lock(data_dir())
+        if lock is None:
+            logger.warning(
+                f"Another poller is already writing to {data_dir()}. "
+                f"If it is the startup task: Stop-ScheduledTask {STARTUP_TASK_NAME}"
+            )
+            sys.exit(0)
+
+        logger.info("Starting poller")
         setup_database()
         poll_and_register_windows()
     except Exception:
         logger.exception("Poller crashed")
         raise
+    finally:
+        # Covers a normal exit, a refused start, a crash and Ctrl+C. Not a kill
+        # (Stop-ScheduledTask, Task Manager): the process gets no chance to run code.
+        logger.info("Exiting")

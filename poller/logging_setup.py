@@ -32,6 +32,8 @@ def setup_logging():
 
     logging.basicConfig(
         level=logging.DEBUG,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        # Process ID: a refused second poller logs to the same file, so its
+        # "Exiting" must not read as the running poller's.
+        format="%(asctime)s [pid %(process)d] %(levelname)s %(name)s: %(message)s",
         handlers=handlers,
     )
