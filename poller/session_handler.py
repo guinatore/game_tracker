@@ -115,12 +115,12 @@ class GameSession:
         pk_fields = ["name", "started_at"]
         row = self.to_database_session()
         statement = f"""
-        INSERT INTO game_session ({",".join([k for k in row.keys()])})
-        VALUES ({",".join([f"'{str(v)}'" for v in row.values()])}) 
-        ON CONFLICT ({",".join([pk for pk in pk_fields])})
+        INSERT INTO game_session ({",".join(row.keys())})
+        VALUES ({",".join(f":{k}" for k in row.keys())})
+        ON CONFLICT ({",".join(pk_fields)})
         DO UPDATE SET {",".join([f"{k} = EXCLUDED.{k}" for k in row.keys()])}
         """
-        cur.execute(statement)
+        cur.execute(statement, row)
 
     def has_been_active_once(self) -> bool:
         "before we have filter to remove backgrounds and overlays, small tool to filter on only the windows that were open"
