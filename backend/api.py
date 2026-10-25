@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 from fastapi.exceptions import RequestValidationError
@@ -41,35 +41,20 @@ def get_active_sessions():
     return dictify_rows(rows)
 
 
-NAIVE_TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
-
-
-def parse_naive_timestamp(value: str, param: str) -> dt.datetime:
+def to_local_naive(moment: dt.datetime) -> dt.datetime:
     """
-    Parse a query parameter in the format the poller writes (naive local time).
-
-    Errors are raised as RequestValidationError so they get the same 422 body
-    as FastAPI's own checks (e.g. a missing parameter).
+    The DB stores naive local time, to the second. A timezone-aware value
+    (e.g. JavaScript's toISOString(), in UTC) is converted to local time first:
+    dropping its offset would shift the range by hours.
     """
-    try:
-        return dt.datetime.strptime(value, NAIVE_TIMESTAMP_FORMAT)
-    except ValueError:
-        raise RequestValidationError(
-            [
-                {
-                    "type": "value_error",
-                    "loc": ("query", param),
-                    "msg": "Expected a naive local timestamp 'YYYY-MM-DD HH:MM:SS'",
-                    "input": value,
-                }
-            ]
-        )
+    if moment.tzinfo is not None:
+        moment = moment.astimezone().replace(tzinfo=None)
+    return moment.replace(microsecond=0)
 
 
-def parse_range(from_: str, to: str) -> tuple[dt.datetime, dt.datetime]:
-    """Parse and check the `from`/`to` pair shared by the range endpoints."""
-    start = parse_naive_timestamp(from_, "from")
-    end = parse_naive_timestamp(to, "to")
+def normalize_range(from_: dt.datetime, to: dt.datetime) -> tuple[dt.datetime, dt.datetime]:
+    """Convert and check the `from`/`to` pair shared by the range endpoints."""
+    start, end = to_local_naive(from_), to_local_naive(to)
     if start >= end:
         raise RequestValidationError(
             [
@@ -131,14 +116,15 @@ def get_app_totals(start: dt.datetime, end: dt.datetime):
 
 
 @api_router.get("/summary")
-def get_summary(from_: str = Query(alias="from"), to: str = Query()):
+def get_summary(from_: Annotated[dt.datetime, Query(alias="from")], to: dt.datetime):
     """
-    Foreground seconds per app over [from, to), naive local timestamps.
+    Foreground seconds per app over [from, to). Timestamps are ISO 8601: naive
+    ones are local time, timezone-aware ones are converted to it.
 
     `from` is inclusive and `to` exclusive, so adjacent ranges sharing a bound
     (yesterday's `to` is today's `from`) never count a session twice.
     """
-    start, end = parse_range(from_, to)
+    start, end = normalize_range(from_, to)
     return get_app_totals(start, end)
 
 
@@ -241,7 +227,7 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
 
 @api_router.get("/timeseries")
 def get_timeseries(
-    from_: str = Query(alias="from"), to: str = Query(), bucket: Bucket = Query()
+    from_: Annotated[dt.datetime, Query(alias="from")], to: dt.datetime, bucket: Bucket
 ):
     """
     Foreground seconds per app, split into day, week or month buckets over
@@ -251,5 +237,5 @@ def get_timeseries(
     series has one value per bucket in the same order: the response is the
     chart's x-axis as is.
     """
-    start, end = parse_range(from_, to)
+    start, end = normalize_range(from_, to)
     return get_app_timeseries(start, end, bucket)
