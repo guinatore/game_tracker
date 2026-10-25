@@ -4,6 +4,7 @@ import sqlite3
 import os
 import sys
 import logging
+import threading
 from database.config import DATA_DIR_ENV_VAR, data_dir, database_path
 from poller.session_handler import GameSessionRegistry
 from poller.lock import acquire_single_instance_lock
@@ -16,14 +17,42 @@ logger = logging.getLogger(__name__)
 STARTUP_TASK_NAME = "GameTrackerPoller"  # Must match scripts/install_startup.ps1
 
 
-def poll_and_register_windows():
+def close_session(sessions: GameSessionRegistry, name: str):
+    """
+    Write the session's end, then forget it: its window is gone, or tracking is paused.
+
+    Not foreground on purpose: the time since the previous poll is not counted,
+    as nothing tells whether the window was still used during it.
+    """
+    sessions.update_session(
+        name=name,
+        is_foreground=False,
+        last_input_at_unix=time.time(),  # To change once we use the real API value.
+    )
+    sessions.remove_session(name=name)
+
+
+def poll_and_register_windows(paused: threading.Event):
     """
     Main poller loop. Read all open windows at each poll,
     and translate window data to session data, writing or updating database rows.
+
+    While `paused` is set, nothing is tracked and no session stays open:
+    GameSession.update counts the time since its previous update, so a session
+    kept open across a pause would count the whole pause as activity.
+    After a resume, the next poll starts new sessions.
     """
 
     sessions = GameSessionRegistry(get_database_connection())
     while True:
+
+        if paused.is_set():
+            if sessions.game_sessions:
+                logger.debug(f"Paused, closing: {set(sessions.game_sessions)}")
+            for name in list(sessions.game_sessions):
+                close_session(sessions, name)
+            time.sleep(POLLING_INTERVAL_SECONDS)
+            continue
 
         foreground_pids = get_foreground_pids()
 
@@ -60,15 +89,7 @@ def poll_and_register_windows():
             sessions.register_session(name=name)
 
         for name in to_remove:
-            # If it's to remove, it doesn't exists from the PIDs
-            # We're not really updating anything except the session end then.
-            # we could make a function specific for that instead of a boolean.
-            sessions.update_session(
-                name=name,
-                is_foreground=False,
-                last_input_at_unix=time.time(),  # To change once we use the real API value.
-            )
-            sessions.remove_session(name=name)
+            close_session(sessions, name)
 
         logger.debug(sessions)
 
@@ -132,6 +153,11 @@ if __name__ == "__main__":
         help=f"Folder for everything the poller writes. Same as setting {DATA_DIR_ENV_VAR}. "
         "Defaults to the project folder.",
     )
+    parser.add_argument(
+        "--tray",
+        action="store_true",
+        help="Show an icon in the notification area to see the status and pause tracking.",
+    )
     args = parser.parse_args()
     if args.data_dir:
         # Through the environment so that every data_dir() call agrees.
@@ -140,6 +166,7 @@ if __name__ == "__main__":
     setup_logging("poller.log")
     logger.info(f"Attempting to start poller, data folder: {data_dir()}")
 
+    tray = None
     try:
         # Keep a reference: the mutex is released when the handle is garbage collected.
         lock = acquire_single_instance_lock(data_dir())
@@ -153,11 +180,23 @@ if __name__ == "__main__":
         logger.info("Starting poller")
         setup_database()
         reset_active_windows()
-        poll_and_register_windows()
+        paused = threading.Event()
+        if args.tray:
+            # Imported here so that without --tray, pystray and Pillow are not needed.
+            from poller.tray import TrayIcon
+
+            # The icon runs on a thread of its own and the poll loop keeps the
+            # main thread, so a crash and Ctrl+C reach the handlers below as before.
+            tray = TrayIcon(paused)
+            tray.start()
+        poll_and_register_windows(paused)
     except Exception:
         logger.exception("Poller crashed")
         raise
     finally:
         # Covers a normal exit, a refused start, a crash and Ctrl+C. Not a kill
-        # (Stop-ScheduledTask, Task Manager): the process gets no chance to run code.
+        # (Stop-ScheduledTask, Task Manager): the process gets no chance to run
+        # code, and its tray icon lingers until the mouse hovers over it.
+        if tray is not None:
+            tray.stop()
         logger.info("Exiting")

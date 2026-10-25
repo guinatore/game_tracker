@@ -1,4 +1,6 @@
 psutil==7.2.2 # List PID
 pywin32==312 # Windows API : Active window.
+pystray==0.19.5 # Poller tray icon (--tray)
+Pillow==13.0.0 # Tray icon image. Also required by pystray.
 fastapi[standard]
 uvicorn[standard]
