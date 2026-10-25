@@ -2,7 +2,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Query
 from fastapi.exceptions import RequestValidationError
-from backend.db_helper import dictify_rows, get_database_connection
+from backend.db_helper import dictify_rows, get_database_connection, merge_params
 import datetime as dt
 from poller.session_handler import datetime_to_naive_sqlite
 from poller.config import POLLING_INTERVAL_SECONDS
@@ -17,7 +17,9 @@ def get_active_window_clause():
         seconds=2 * POLLING_INTERVAL_SECONDS
     )
 
-    return f"""last_updated_at > ?""", (datetime_to_naive_sqlite(cutoff),)
+    return "last_updated_at > :active_cutoff", {
+        "active_cutoff": datetime_to_naive_sqlite(cutoff)
+    }
 
 
 @api_router.get("/ongoing")
@@ -89,10 +91,10 @@ def get_started_in_range_clause(start: dt.datetime, end: dt.datetime):
     Shared by /summary and /timeseries, so a timeseries always sums to the
     summary of the same range.
     """
-    return "started_at >= ? AND started_at < ?", (
-        datetime_to_naive_sqlite(start),
-        datetime_to_naive_sqlite(end),
-    )
+    return "started_at >= :range_start AND started_at < :range_end", {
+        "range_start": datetime_to_naive_sqlite(start),
+        "range_end": datetime_to_naive_sqlite(end),
+    }
 
 
 def get_app_totals(start: dt.datetime, end: dt.datetime):
@@ -122,7 +124,7 @@ def get_app_totals(start: dt.datetime, end: dt.datetime):
             group by name
             ;
         """,
-            (*active_params, *range_params),
+            merge_params(active_params, range_params),
         ).fetchall()
 
     return dictify_rows(rows)

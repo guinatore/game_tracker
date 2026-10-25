@@ -17,3 +17,19 @@ def get_database_connection():
 
 def dictify_rows(rows: list[sqlite3.Row]):
     return [dict(r) for r in rows]
+
+
+def merge_params(*params: dict) -> dict:
+    """
+    Combine the named parameters of several SQL fragments into one dict.
+
+    Two fragments using the same name would otherwise silently share the
+    last value, so a repeated name raises instead.
+    """
+    merged = {}
+    for fragment_params in params:
+        repeated = merged.keys() & fragment_params.keys()
+        if repeated:
+            raise ValueError(f"SQL parameter names used twice: {sorted(repeated)}")
+        merged.update(fragment_params)
+    return merged
