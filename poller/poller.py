@@ -7,7 +7,7 @@ import logging
 from database.config import DATA_DIR_ENV_VAR, data_dir, database_path
 from poller.session_handler import GameSessionRegistry
 from poller.lock import acquire_single_instance_lock
-from poller.logging_setup import setup_logging
+from database.logging_setup import setup_logging
 from poller.win_api import RichProcess, get_foreground_pids
 from poller.config import POLLING_INTERVAL_SECONDS
 
@@ -120,7 +120,7 @@ if __name__ == "__main__":
         # Through the environment so that every data_dir() call agrees.
         os.environ[DATA_DIR_ENV_VAR] = args.data_dir
 
-    setup_logging()
+    setup_logging("poller.log")
     logger.info(f"Attempting to start poller, data folder: {data_dir()}")
 
     try:
