@@ -1,8 +1,9 @@
+import argparse
 import time
 import sqlite3
 import os
 import logging
-from database.config import DATABASE_FULLY_QUALIFIED_NAME
+from database.config import DATA_DIR_ENV_VAR, data_dir, database_path
 from poller.session_handler import GameSessionRegistry
 from poller.win_api import RichProcess, get_foreground_pids
 from poller.config import POLLING_INTERVAL_SECONDS
@@ -70,17 +71,17 @@ def poll_and_register_windows():
 
 
 def get_database_connection():
-    return sqlite3.connect(DATABASE_FULLY_QUALIFIED_NAME)
+    return sqlite3.connect(database_path())
 
 
 def setup_database():
-    # Install to change in production
-
-    if os.path.exists(DATABASE_FULLY_QUALIFIED_NAME):
+    if os.path.exists(database_path()):
         print("Database already exists, skipping setup")
         return
 
-    print("Setting up database")
+    print(f"Setting up database at {database_path()}")
+    # sqlite creates the file but not its folder, missing in a fresh data folder.
+    os.makedirs(os.path.dirname(database_path()), exist_ok=True)
     with get_database_connection() as con:
         cur = con.cursor()
         cur.execute("""
@@ -102,6 +103,19 @@ def setup_database():
 
 
 if __name__ == "__main__":
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--data-dir",
+        help=f"Folder for everything the poller writes. Same as setting {DATA_DIR_ENV_VAR}. "
+        "Defaults to the project folder.",
+    )
+    args = parser.parse_args()
+    if args.data_dir:
+        # Through the environment so that every data_dir() call agrees.
+        os.environ[DATA_DIR_ENV_VAR] = args.data_dir
+
+    print(f"Data folder: {data_dir()}")
 
     setup_database()
     poll_and_register_windows()

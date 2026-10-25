@@ -29,6 +29,16 @@ Run backend : `fastapi dev`
 
 Visit `localhost:8000`
 
+### Data folder
+
+Everything an instance writes lives in its data folder, and at most one instance per
+data folder can run. The data folder is the project folder by default, or the one given
+by `--data-dir` (poller) or `GAME_TRACKER_DATA_DIR` (poller and backend).
+
+- DB: `<data folder>\database\game_tracker.db`
+- Browse another instance's data from a dev backend:
+  `$env:GAME_TRACKER_DATA_DIR = "<data folder>"; fastapi dev`
+
 ### Frontend
 
 Two frontends coexist :
