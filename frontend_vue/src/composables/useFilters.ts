@@ -5,19 +5,17 @@ import { addDays, startOfDay } from '@/utils/datetime'
 export interface PeriodOption {
   key: PeriodKey
   label: string
-  /* False while the backend cannot serve this range yet. */
-  supported: boolean
   /* Default grouping of the over-time chart for this period; the panel can override it. */
   bucket: BucketKey
 }
 
 
 export const PERIOD_OPTIONS: PeriodOption[] = [
-  { key: 'today', label: 'Today', supported: true, bucket: 'day' },
-  { key: 'yesterday', label: 'Yesterday', supported: true, bucket: 'day' },
-  { key: 'week', label: '7 days', supported: true, bucket: 'day' },
-  { key: 'month', label: '30 days', supported: true, bucket: 'day' },
-  { key: 'year', label: '12 months', supported: true, bucket: 'month' },
+  { key: 'today', label: 'Today', bucket: 'day' },
+  { key: 'yesterday', label: 'Yesterday', bucket: 'day' },
+  { key: 'week', label: '7 days', bucket: 'day' },
+  { key: 'month', label: '30 days', bucket: 'day' },
+  { key: 'year', label: '12 months', bucket: 'month' },
 ]
 
 /*
