@@ -18,7 +18,7 @@ export interface OngoingSession {
   open_since_seconds: number
 }
 
-/* GET /api/today - foreground seconds grouped by app. */
+/* GET /api/summary - foreground seconds grouped by app. */
 export interface AppTotal {
   name: string
   duration: number
@@ -33,7 +33,7 @@ export type PeriodKey = 'today' | 'yesterday' | 'week' | 'month' | 'year'
 export interface DateRange {
   /** Inclusive lower bound, local time. */
   from: Date
-  /** Inclusive upper bound, local time. */
+  /** Exclusive upper bound, local time: the midnight after the period's last day. */
   to: Date
   label: string
 }

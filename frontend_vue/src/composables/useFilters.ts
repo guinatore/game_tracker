@@ -1,7 +1,6 @@
 import { computed, ref } from 'vue'
 import type { DateRange, PeriodKey } from '@/api/types'
 import { addDays, startOfDay } from '@/utils/datetime'
-import { SUMMARY_ENDPOINT_AVAILABLE } from '@/api/client'
 
 export interface PeriodOption {
   key: PeriodKey
@@ -15,10 +14,10 @@ export interface PeriodOption {
 
 export const PERIOD_OPTIONS: PeriodOption[] = [
   { key: 'today', label: 'Today', supported: true, bucket: 'hour' },
-  { key: 'yesterday', label: 'Yesterday', supported: SUMMARY_ENDPOINT_AVAILABLE, bucket: 'hour' },
-  { key: 'week', label: '7 days', supported: SUMMARY_ENDPOINT_AVAILABLE, bucket: 'day' },
-  { key: 'month', label: '30 days', supported: SUMMARY_ENDPOINT_AVAILABLE, bucket: 'day' },
-  { key: 'year', label: '12 months', supported: SUMMARY_ENDPOINT_AVAILABLE, bucket: 'month' },
+  { key: 'yesterday', label: 'Yesterday', supported: true, bucket: 'hour' },
+  { key: 'week', label: '7 days', supported: true, bucket: 'day' },
+  { key: 'month', label: '30 days', supported: true, bucket: 'day' },
+  { key: 'year', label: '12 months', supported: true, bucket: 'month' },
 ]
 
 /*
