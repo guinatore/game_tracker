@@ -1,5 +1,4 @@
 from typing import Literal
-import bisect
 
 from fastapi import APIRouter, Query
 from fastapi.exceptions import RequestValidationError
@@ -146,64 +145,20 @@ def get_summary(from_: str = Query(alias="from"), to: str = Query()):
 
 Bucket = Literal["day", "week", "month"]
 
-# 12 months by day is 365 buckets. The cap only stops a typo'd range from
-# building millions of buckets in memory.
+# 12 months by day is 365 buckets. The cap stops the SQL that generates the
+# buckets, so a typo'd range (e.g. year 0001 by day) cannot build hundreds of
+# thousands of them, nor send them to the chart.
 MAX_BUCKETS = 1000
 
-
-def bucket_floor(moment: dt.datetime, bucket: Bucket) -> dt.datetime:
-    """Start of the bucket containing `moment`. Weeks start on Monday."""
-    day = dt.datetime.combine(moment.date(), dt.time.min)
-    if bucket == "day":
-        return day
-    if bucket == "week":
-        return day - dt.timedelta(days=day.weekday())
-    return day.replace(day=1)
-
-
-def bucket_after(start: dt.datetime, bucket: Bucket) -> dt.datetime:
-    """Start of the bucket following the one starting at `start`."""
-    if bucket == "day":
-        return start + dt.timedelta(days=1)
-    if bucket == "week":
-        return start + dt.timedelta(days=7)
-    return dt.datetime(start.year + start.month // 12, start.month % 12 + 1, 1)
-
-
-def get_bucket_bounds(
-    start: dt.datetime, end: dt.datetime, bucket: Bucket
-) -> list[tuple[dt.datetime, dt.datetime]]:
-    """
-    The consecutive buckets covering [start, end), each as its own [lower, upper).
-
-    The only place bucket boundaries are computed: the response carries them,
-    so the frontend never recomputes them. The first and last buckets are
-    clipped to the range, so their bounds are what was actually counted
-    (a "7 days" range starting on a Wednesday has a first week starting on
-    that Wednesday, not on the Monday before).
-    """
-    bounds = []
-    lower = bucket_floor(start, bucket)
-    while lower < end:
-        try:
-            upper = bucket_after(lower, bucket)
-        except (OverflowError, ValueError):
-            # The next boundary is past year 9999, so this bucket ends with the range.
-            upper = end
-        bounds.append((max(lower, start), min(upper, end)))
-        if len(bounds) > MAX_BUCKETS:
-            raise RequestValidationError(
-                [
-                    {
-                        "type": "value_error",
-                        "loc": ("query", "bucket"),
-                        "msg": f"More than {MAX_BUCKETS} buckets in range, use a larger bucket",
-                        "input": bucket,
-                    }
-                ]
-            )
-        lower = upper
-    return bounds
+# Start of the bucket containing a moment, and start of the next bucket, as
+# SQLite date modifiers. Weeks start on Monday: from 6 days earlier, 'weekday 1'
+# moves forward to the next Monday, or stays on it.
+BUCKET_FLOOR = {
+    "day": "'start of day'",
+    "week": "'start of day', '-6 days', 'weekday 1'",
+    "month": "'start of month'",
+}
+BUCKET_STEP = {"day": "'+1 day'", "week": "'+7 days'", "month": "'+1 month'"}
 
 
 def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
@@ -213,43 +168,77 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
 
     Same attribution as get_app_totals: a session counts entirely in the
     bucket containing its started_at.
-    """
-    bounds = get_bucket_bounds(start, end, bucket)
-    lowers = [datetime_to_naive_sqlite(lower) for lower, _ in bounds]
 
+    The buckets come from a recursive CTE, so empty ones are listed too. The
+    first and last are clipped to the range, so their bounds are what was
+    actually counted (a "7 days" range starting on a Wednesday has a first
+    week starting on that Wednesday, not on the Monday before).
+    """
+    floor, step = BUCKET_FLOOR[bucket], BUCKET_STEP[bucket]
     with get_database_connection() as connection:
-        cur = connection.cursor()
-        range_clause, range_params = get_started_in_range_clause(start, end)
-        rows = cur.execute(
+        rows = connection.execute(
             f"""
-            select name, started_at, activity_duration_seconds
-            from game_session
-            where {range_clause}
+            with recursive bucket(lower) as (
+                select datetime(:range_start, {floor})
+                union all
+                select datetime(lower, {step}) from bucket
+                where datetime(lower, {step}) < :range_end
+                limit :bucket_limit
+            ),
+            bounds as (
+                select
+                    max(lower, :range_start) as bucket_start,
+                    -- A step past year 9999 gives NULL: that bucket ends with the range.
+                    coalesce(min(lead(lower) over (order by lower), :range_end), :range_end)
+                        as bucket_end
+                from bucket
+            )
+            select bucket_start, bucket_end, name, sum(activity_duration_seconds) as duration
+            from bounds
+            left join game_session
+                on started_at >= bucket_start and started_at < bucket_end
+                and activity_duration_seconds > 0 -- 2nd part to remove
+            group by bucket_start, name
+            order by bucket_start, name
             ;
         """,
-            range_params,
+            {
+                "range_start": datetime_to_naive_sqlite(start),
+                "range_end": datetime_to_naive_sqlite(end),
+                "bucket_limit": MAX_BUCKETS + 1,
+            },
         ).fetchall()
 
-    # Bucketed in Python rather than with SQL date functions, so the
-    # boundaries come from get_bucket_bounds alone. started_at is compared as
-    # text, like the SQL range clause does: the format sorts chronologically.
-    durations: dict[str, list[float]] = {}
+    # One row per bucket and app, plus a row with no app for an empty bucket.
+    buckets: list[dict[str, str]] = []
+    durations: dict[str, dict[int, float]] = {}
     for row in rows:
-        index = bisect.bisect_right(lowers, row["started_at"]) - 1
-        series = durations.setdefault(row["name"], [0.0] * len(bounds))
-        series[index] += row["activity_duration_seconds"]
+        if not buckets or buckets[-1]["start"] != row["bucket_start"]:
+            buckets.append({"start": row["bucket_start"], "end": row["bucket_end"]})
+        if row["name"] is not None:
+            durations.setdefault(row["name"], {})[len(buckets) - 1] = row["duration"]
+
+    if len(buckets) > MAX_BUCKETS:
+        raise RequestValidationError(
+            [
+                {
+                    "type": "value_error",
+                    "loc": ("query", "bucket"),
+                    "msg": f"More than {MAX_BUCKETS} buckets in range, use a larger bucket",
+                    "input": bucket,
+                }
+            ]
+        )
 
     return {
         "bucket": bucket,
-        "buckets": [
-            {
-                "start": datetime_to_naive_sqlite(lower),
-                "end": datetime_to_naive_sqlite(upper),
-            }
-            for lower, upper in bounds
-        ],
+        "buckets": buckets,
         "series": [
-            {"name": name, "durations": durations[name]} for name in sorted(durations)
+            {
+                "name": name,
+                "durations": [durations[name].get(i, 0.0) for i in range(len(buckets))],
+            }
+            for name in sorted(durations)
         ],
     }
 
