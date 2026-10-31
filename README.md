@@ -55,11 +55,8 @@ folder at the same time.
 
 ### Frontend
 
-Two frontends coexist :
-
-- `frontend_vue/` — Vue 3 + Vite + TypeScript, served at `/`. Needs a one-off
-  `npm install && npm run build` (see `frontend_vue/README.md`).
-- `frontend/` — the original plain HTML/JS, kept reachable at `/legacy`.
+`frontend_vue/` — Vue 3 + Vite + TypeScript, served at `/`. Needs a one-off
+`npm install && npm run build` (see `frontend_vue/README.md`).
 
 
 ## Architecture notes
