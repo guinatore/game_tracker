@@ -6,7 +6,7 @@
 - detect idle time (>5min with no input). ctypes would help us retrieve windows' LASTINPUTINFO()
 - make sure time.monotonic() & time.time() used when relevant
 - exact time ranges and activity over time: per-app hourly activity table, designed in docs/hourly-activity.md
-- activity over time: option to align the buckets on the range's end instead of its start ("7 days by week" = one full week ending now, the partial bucket first)
+- activity over time: `anchor` parameter (calendar / start / end) for the buckets. "7 days by week" anchored on the end = one full week ending now, the partial bucket first. Easy for day and week. Months: SQLite normalizes instead of clamping (date('2026-10-31', '-1 month') = 2026-10-01), so compute each edge from the anchor and clamp to the month's end, or keep months on the calendar.
 - activity over time: return the bucket CTE from a function (sql, params) and test it against a test DB
 - key by game id instead of game name. We need a game registery at some point.
 - BUG : 'explorer' detected as running but never appears as foreground.
