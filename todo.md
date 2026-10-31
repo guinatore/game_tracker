@@ -8,6 +8,8 @@
 - exact time ranges and activity over time: per-app hourly activity table, designed in docs/hourly-activity.md
 - activity over time: `anchor` parameter (calendar / start / end) for the buckets. "7 days by week" anchored on the end = one full week ending now, the partial bucket first. Easy for day and week. Months: SQLite normalizes instead of clamping (date('2026-10-31', '-1 month') = 2026-10-01), so compute each edge from the anchor and clamp to the month's end, or keep months on the calendar.
 - activity over time: return the bucket CTE from a function (sql, params) and test it against a test DB
+- charts: make the number of apps shown before "Other" configurable (maxNamed = 7 in rankEntries, shared by the doughnut and the bars)
+- filter on which apps to retrieve: an apps parameter on /api/summary and /api/timeseries, and a picker in the dashboard
 - key by game id instead of game name. We need a game registery at some point.
 - BUG : 'explorer' detected as running but never appears as foreground.
 - make a schema in readme. poller, in-memory- representation with session logic, db, backend, frontend with in memory representation & reconciliation
