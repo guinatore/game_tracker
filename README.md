@@ -55,8 +55,8 @@ folder at the same time.
 
 ### Frontend
 
-`frontend_vue/` — Vue 3 + Vite + TypeScript, served at `/`. Needs a one-off
-`npm install && npm run build` (see `frontend_vue/README.md`).
+`frontend/` — Vue 3 + Vite + TypeScript, served at `/`. Needs a one-off
+`npm install && npm run build` (see `frontend/README.md`).
 
 
 ## Architecture notes
