@@ -1,11 +1,12 @@
 import logging
 import os
 import threading
+import webbrowser
 
 import pystray
 from PIL import Image, ImageDraw
 
-from database.config import data_dir, log_dir
+from database.config import SERVER_PORT, data_dir, log_dir
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +44,7 @@ class TrayIcon:
                 pystray.MenuItem(
                     lambda item: f"{self._status()} - {data_dir()}", None, enabled=False
                 ),
+                pystray.MenuItem("Open dashboard", self.open_dashboard),
                 pystray.MenuItem(
                     lambda item: "Resume" if self.paused.is_set() else "Pause",
                     self.toggle_pause,
@@ -71,6 +73,10 @@ class TrayIcon:
             self.paused.set()
             logger.info("Tracking paused from the tray icon")
         self._refresh()
+
+    def open_dashboard(self):
+        # The startup server task's dashboard, whichever data folder this poller uses.
+        webbrowser.open(f"http://localhost:{SERVER_PORT}")
 
     def open_log(self):
         # The default app for .log files, Notepad unless changed.
