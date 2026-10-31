@@ -5,7 +5,7 @@ import type { ChartData, ChartOptions, TooltipItem } from 'chart.js'
 import BucketSelector from '@/components/dashboard/BucketSelector.vue'
 import PanelState from '@/components/ui/PanelState.vue'
 import type { BucketKey, TimeBucket } from '@/api/types'
-import { fetchTimeseries, TIMESERIES_ENDPOINT_AVAILABLE } from '@/api/client'
+import { fetchTimeseries } from '@/api/client'
 import { chartTheme } from '@/charts/theme'
 import { OTHER_LABEL, rankEntries } from '@/charts/slices'
 import { registerChartJs } from '@/charts/register'
@@ -194,17 +194,11 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
   <section class="panel">
     <div class="section-title">
       <h2>Activity over time</h2>
-      <BucketSelector v-if="TIMESERIES_ENDPOINT_AVAILABLE" v-model="bucket" class="activity__bucket" />
+      <BucketSelector v-model="bucket" class="activity__bucket" />
     </div>
 
     <PanelState
-      v-if="!TIMESERIES_ENDPOINT_AVAILABLE"
-      kind="pending"
-      message="Waiting on /api/timeseries."
-      hint="Needs a backend endpoint that groups activity into buckets."
-    />
-    <PanelState
-      v-else-if="error"
+      v-if="error"
       kind="error"
       message="Could not load activity over time."
       :hint="error?.message"

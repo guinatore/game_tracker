@@ -2,7 +2,7 @@
 /** Shared empty / error / loading body for a panel. Keeps every panel's
  *  non-data states looking the same instead of each inventing its own. */
 defineProps<{
-  kind: 'loading' | 'empty' | 'error' | 'pending'
+  kind: 'loading' | 'empty' | 'error'
   message: string
   hint?: string
 }>()
@@ -35,10 +35,6 @@ defineProps<{
 
 .panel-state--error .panel-state__message {
   color: var(--critical);
-}
-
-.panel-state--pending .panel-state__message {
-  color: var(--text-muted);
 }
 
 .panel-state__hint {

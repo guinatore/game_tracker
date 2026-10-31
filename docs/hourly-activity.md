@@ -61,8 +61,7 @@ FROM app_activity_hourly WHERE hour >= :from AND hour < :to GROUP BY hour, name;
 ```
 
 The response shape of `/api/summary` does not change, so the frontend needs nothing for
-the summary. The over-time chart needs `/api/timeseries` and `TIMESERIES_ENDPOINT_AVAILABLE`
-set to true in frontend_vue/src/api/client.ts.
+the summary. Same for the over-time chart, as long as `/api/timeseries` keeps its response shape.
 
 ## Details to handle
 
@@ -108,5 +107,5 @@ overwritten at every poll.
 - [ ] Upsert in `GameSession.update`, with the boundary rule and the gap cap
 - [ ] Decide: fallback to sessions or one-off backfill for older data
 - [ ] `/api/summary` reads the hourly table
-- [ ] `/api/timeseries`, then `TIMESERIES_ENDPOINT_AVAILABLE = true`
+- [ ] `/api/timeseries` reads the hourly table
 - [ ] Tests: hour-boundary poll, sleep gap, an existing DB gets the table, summary vs hand-written SQL

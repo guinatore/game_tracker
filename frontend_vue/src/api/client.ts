@@ -63,5 +63,4 @@ export function fetchTimeseries(range: DateRange, bucket: BucketKey): Promise<Ti
 
 /* Capability flags. */
 
-export const TIMESERIES_ENDPOINT_AVAILABLE: boolean = true
 export const APPS_ENDPOINT_AVAILABLE: boolean = false
