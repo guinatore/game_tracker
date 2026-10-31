@@ -69,9 +69,11 @@ Neither task reloads code. After pulling a Python change, restart the task, e.g.
 A frontend rebuild needs no restart: the files in `frontend/dist` are read at each request.
 
 The poller task passes `--tray`, which shows a dot in the notification area: green while
-tracking, grey while paused. Right-click it for:
+tracking, grey while paused. Left-click it to open the dashboard (http://localhost:8765,
+served by the server task). Right-click it for:
 
 - the status and data folder, also in its tooltip;
+- Open dashboard, as the left click;
 - Pause / Resume: pausing closes the open sessions and stops tracking, the process
   keeps running. Resuming starts new sessions within one poll (5 s);
 - Open log: `<data folder>\logs\poller.log`.
