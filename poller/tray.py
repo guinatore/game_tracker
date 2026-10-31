@@ -44,7 +44,8 @@ class TrayIcon:
                 pystray.MenuItem(
                     lambda item: f"{self._status()} - {data_dir()}", None, enabled=False
                 ),
-                pystray.MenuItem("Open dashboard", self.open_dashboard),
+                # default: what a left click on the icon runs.
+                pystray.MenuItem("Open dashboard", self.open_dashboard, default=True),
                 pystray.MenuItem(
                     lambda item: "Resume" if self.paused.is_set() else "Pause",
                     self.toggle_pause,
