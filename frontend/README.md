@@ -1,4 +1,4 @@
-# frontend_vue
+# frontend
 
 Vue 3 + Vite + TypeScript frontend. Builds to static files; FastAPI serves them.
 
@@ -7,7 +7,7 @@ Vue 3 + Vite + TypeScript frontend. Builds to static files; FastAPI serves them.
 Node 20+ is required (`winget install OpenJS.NodeJS.LTS`).
 
 ```
-cd frontend_vue
+cd frontend
 npm install
 npm run build      # emits dist/, which backend/main.py picks up automatically
 ```
@@ -18,7 +18,7 @@ Then `fastapi dev` from the repo root and visit `localhost:8000`.
 
 ```
 fastapi dev              # terminal 1, repo root - serves the API on :8000
-cd frontend_vue && npm run dev   # terminal 2 - HMR on :5173
+cd frontend && npm run dev   # terminal 2 - HMR on :5173
 ```
 
 Visit `localhost:5173`. Vite proxies `/api` through to FastAPI, so both
