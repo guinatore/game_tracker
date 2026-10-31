@@ -89,10 +89,7 @@ def get_started_in_range_clause(start: dt.datetime, end: dt.datetime):
     Shared by /summary and /timeseries, so a timeseries always sums to the
     summary of the same range.
     """
-    # Ends on a newline so the SQL comment cannot swallow what follows.
-    return """started_at >= ? AND started_at < ?
-                AND activity_duration_seconds > 0 -- 2nd part to remove
-    """, (
+    return "started_at >= ? AND started_at < ?", (
         datetime_to_naive_sqlite(start),
         datetime_to_naive_sqlite(end),
     )
@@ -195,7 +192,6 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
             from bounds
             left join game_session
                 on started_at >= bucket_start and started_at < bucket_end
-                and activity_duration_seconds > 0 -- 2nd part to remove
             group by bucket_start, name
             order by bucket_start, name
             ;
