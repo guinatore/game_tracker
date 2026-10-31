@@ -188,9 +188,7 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
             bounds as (
                 select
                     max(lower, :range_start) as bucket_start,
-                    -- A step past year 9999 gives NULL: that bucket ends with the range.
-                    coalesce(min(lead(lower) over (order by lower), :range_end), :range_end)
-                        as bucket_end
+                    lead(lower, 1, :range_end) over (order by lower) as bucket_end
                 from bucket
             )
             select bucket_start, bucket_end, name, sum(activity_duration_seconds) as duration
