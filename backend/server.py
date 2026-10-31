@@ -19,15 +19,11 @@ from database.logging_setup import setup_logging
 logger = logging.getLogger(__name__)
 
 STARTUP_TASK_NAME = "GameTrackerServer"  # Must match scripts/install_startup.ps1
-# Loopback only: the dashboard is personal and has no auth.
 HOST = "127.0.0.1"
 DEFAULT_PORT = 8765  # Must match the README and scripts/install_startup.ps1
 
 
 def run_server(port: int):
-    # Imported here rather than at the top, after logging is set up:
-    # backend.main raises at import time when the frontend is not built, and
-    # under pythonw that traceback would otherwise go to a None stderr.
     from backend.main import app
 
     config = uvicorn.Config(
@@ -39,9 +35,7 @@ def run_server(port: int):
         # Config() raises before serving anything. None leaves logging alone,
         # so uvicorn's loggers propagate to the root handlers set up above.
         log_config=None,
-        # The dashboard polls the API every 30 s per panel: an access log would
-        # fill the 4 MB log cap in a few days and rotate crash tracebacks out.
-        # Errors in a request are still logged, by uvicorn.error.
+        # The dashboard polls every 30 s: an access log would rotate crash tracebacks out.
         access_log=False,
     )
     uvicorn.Server(config).run()
@@ -66,9 +60,7 @@ if __name__ == "__main__":
         f"Attempting to start server on http://{HOST}:{args.port}, data folder: {data_dir()}"
     )
 
-    # No single-instance lock, unlike the poller: the server only reads the DB,
-    # so two servers on one data folder are harmless, and two on one port are
-    # already refused by the bind.
+    # No single-instance lock: the server only reads the DB, and a busy port refuses the bind.
     try:
         run_server(args.port)
     except SystemExit as exc:
