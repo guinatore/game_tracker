@@ -1,12 +1,7 @@
 """
 Production entry point: serve the API and the built dashboard, no reload.
 
-Why not `fastapi run`: the startup task runs under pythonw.exe, so that no
-console window opens at logon. There, sys.stdout and sys.stderr are None, and
-`fastapi run` crashes before serving anything (it calls sys.stdout.isatty()),
-without a trace since the error goes to the missing stderr. It also has no way
-to log to a file, turn off the access log, or take the data folder as an
-argument. This module does those three things and starts uvicorn itself.
+Starts uvicorn itself rather than `fastapi run`, to choose where the logs go.
 
 Dev keeps using `fastapi dev` on port 8000, which the Vite dev server proxies to.
 The startup task runs this module instead, on its own port so both can run at once.
