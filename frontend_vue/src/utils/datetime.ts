@@ -27,3 +27,13 @@ export function toBackendTimestamp(date: Date): string {
     ` ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
   )
 }
+
+/*
+Inverse of toBackendTimestamp: read a naive backend string as local time.
+Parsed by hand because `new Date("YYYY-MM-DD HH:MM:SS")` is not a format
+the standard requires engines to accept.
+*/
+export function fromBackendTimestamp(value: string): Date {
+  const [year, month, day, hours, minutes, seconds] = value.split(/[- :]/).map(Number)
+  return new Date(year, month - 1, day, hours, minutes, seconds)
+}

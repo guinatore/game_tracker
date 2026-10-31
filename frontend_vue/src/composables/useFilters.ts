@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import type { DateRange, PeriodKey } from '@/api/types'
+import type { BucketKey, DateRange, PeriodKey } from '@/api/types'
 import { addDays, startOfDay } from '@/utils/datetime'
 
 export interface PeriodOption {
@@ -7,14 +7,14 @@ export interface PeriodOption {
   label: string
   /* False while the backend cannot serve this range yet. */
   supported: boolean
-  /* Bucket width the over-time chart should request for this period. */
-  bucket: 'hour' | 'day' | 'month'
+  /* Default grouping of the over-time chart for this period; the panel can override it. */
+  bucket: BucketKey
 }
 
 
 export const PERIOD_OPTIONS: PeriodOption[] = [
-  { key: 'today', label: 'Today', supported: true, bucket: 'hour' },
-  { key: 'yesterday', label: 'Yesterday', supported: true, bucket: 'hour' },
+  { key: 'today', label: 'Today', supported: true, bucket: 'day' },
+  { key: 'yesterday', label: 'Yesterday', supported: true, bucket: 'day' },
   { key: 'week', label: '7 days', supported: true, bucket: 'day' },
   { key: 'month', label: '30 days', supported: true, bucket: 'day' },
   { key: 'year', label: '12 months', supported: true, bucket: 'month' },
