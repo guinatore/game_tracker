@@ -107,6 +107,23 @@ def setup_database():
         """)
 
 
+def reset_active_windows():
+    """
+    Clear is_active_window on every stored session.
+
+    A poller that is killed (Stop-ScheduledTask, shutdown) cannot write the end
+    of its sessions, so the app in the foreground at that moment stays flagged.
+    At startup no stored session can be live: the lock keeps other pollers off
+    this DB, and this one has not started any session yet.
+    """
+    with get_database_connection() as con:
+        cleared = con.execute(
+            "UPDATE game_session SET is_active_window = 0 WHERE is_active_window = 1"
+        ).rowcount
+    if cleared:
+        logger.info(f"Cleared is_active_window on {cleared} session(s) left by a previous run")
+
+
 if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
@@ -135,6 +152,7 @@ if __name__ == "__main__":
 
         logger.info("Starting poller")
         setup_database()
+        reset_active_windows()
         poll_and_register_windows()
     except Exception:
         logger.exception("Poller crashed")
