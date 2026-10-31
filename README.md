@@ -31,27 +31,42 @@ Visit `localhost:8000`
 
 ### Data folder
 
-Everything an instance writes lives in its data folder, and at most one instance per
+Everything an instance writes lives in its data folder, and at most one poller per
 data folder can run. The data folder is the project folder by default, or the one given
-by `--data-dir` (poller) or `GAME_TRACKER_DATA_DIR` (poller and backend).
+by `--data-dir` (poller and prod server) or `GAME_TRACKER_DATA_DIR` (poller, prod server
+and `fastapi dev`).
 
 - DB: `<data folder>\database\game_tracker.db`
-- Logs: `<data folder>\logs\poller.log`, info level and above. The per-poll debug
-  output only shows in a terminal.
+- Logs: `<data folder>\logs\poller.log` and `server.log` (prod server only, `fastapi dev`
+  logs to its terminal), info level and above. The per-poll debug output only shows
+  in a terminal.
 - One poller per data folder: a second one on the same folder exits immediately.
+- Prod server, as the startup task runs it: `python -m backend.server` (no reload, no
+  access log), on `localhost:8765` (`--port` to change). It only reads the DB, so it
+  needs no lock: a second one on the same port fails to bind and exits.
 - Browse another instance's data from a dev backend:
   `$env:GAME_TRACKER_DATA_DIR = "<data folder>"; fastapi dev`
 
-### Launch the poller at logon
+### Launch the poller and the dashboard at logon
 
-`.\scripts\install_startup.ps1` registers a Task Scheduler task (`GameTrackerPoller`)
-that runs the poller from this checkout's venv, with no console window, at every logon.
-It is re-triggered every 5 minutes, which relaunches the poller if it crashed.
-No admin rights needed. Re-run it after moving the project, `-Uninstall` to remove it.
+`.\scripts\install_startup.ps1` registers two Task Scheduler tasks that run from this
+checkout's venv, with no console window, at every logon:
+
+- `GameTrackerPoller`: the poller.
+- `GameTrackerServer`: the prod server. The dashboard is at `localhost:8765`, reachable
+  from this machine only. Build the frontend first, the server serves `frontend/dist`.
+
+Each task is re-triggered every 5 minutes, which relaunches its process if it crashed.
+No admin rights needed. Re-run the script after moving the project or pulling a change
+to it, `-Uninstall` to remove both tasks.
 
 This is the real instance: its data folder is `%LOCALAPPDATA%\GameTracker`
-(`-DataDir` to change), so a dev poller run from a terminal records to the project
-folder at the same time.
+(`-DataDir` to change, applies to both tasks), so a dev poller and `fastapi dev` run
+from a terminal use the project folder at the same time.
+
+Neither task reloads code. After pulling a Python change, restart the task, e.g.
+`Stop-ScheduledTask GameTrackerServer; Start-ScheduledTask GameTrackerServer`.
+A frontend rebuild needs no restart: the files in `frontend/dist` are read at each request.
 
 ### Frontend
 
