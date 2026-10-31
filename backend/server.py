@@ -24,6 +24,7 @@ DEFAULT_PORT = 8765  # Must match the README and scripts/install_startup.ps1
 
 
 def run_server(port: int):
+    # After setup_logging, so a missing frontend build is logged.
     from backend.main import app
 
     config = uvicorn.Config(
