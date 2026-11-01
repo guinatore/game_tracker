@@ -183,11 +183,11 @@ if __name__ == "__main__":
         paused = threading.Event()
         if args.tray:
             # Imported here so that without --tray, pystray and Pillow are not needed.
-            from poller.tray import TrayIcon
+            from poller.tray import PollerTrayIcon
 
             # The poll loop keeps the main thread: only there do its exceptions and
             # Ctrl+C reach the except/finally below. The icon gets a thread of its own.
-            tray = TrayIcon(paused)
+            tray = PollerTrayIcon(paused)
             tray.start()
         poll_and_register_windows(paused)
     except Exception:

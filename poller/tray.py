@@ -74,7 +74,7 @@ class BackgroundIcon(pystray.Icon):
         self._loop_thread.join(timeout=5)
 
 
-class TrayIcon:
+class PollerTrayIcon:
     """
     Notification area icon: shows whether tracking runs, pauses and resumes it.
 
