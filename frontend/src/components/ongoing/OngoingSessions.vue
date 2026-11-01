@@ -45,6 +45,7 @@ const sessions = computed(() =>
         :name="session.name"
         :activity-seconds="session.activity_duration_seconds"
         :is-active-window="session.is_active_window === 1"
+        :is-idle="session.is_idle === 1"
         :reconciled-at="reconciledAt"
       />
     </div>

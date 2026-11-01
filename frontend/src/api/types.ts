@@ -15,6 +15,8 @@ export interface OngoingSession {
   /** SQLite boolean: 0 or 1. */
   is_active_window: number // to check
   idle_duration_seconds: number
+  /** SQLite boolean: 0 or 1. In the foreground with no input for 5 minutes. */
+  is_idle: number
   open_since_seconds: number
 }
 
