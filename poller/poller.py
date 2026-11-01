@@ -185,8 +185,8 @@ if __name__ == "__main__":
             # Imported here so that without --tray, pystray and Pillow are not needed.
             from poller.tray import TrayIcon
 
-            # The icon runs on a thread of its own and the poll loop keeps the
-            # main thread, so a crash and Ctrl+C reach the handlers below as before.
+            # The poll loop keeps the main thread: only there do its exceptions and
+            # Ctrl+C reach the except/finally below. The icon gets a thread of its own.
             tray = TrayIcon(paused)
             tray.start()
         poll_and_register_windows(paused)
