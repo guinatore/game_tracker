@@ -13,14 +13,13 @@ import os
 
 import uvicorn
 
-from database.config import DATA_DIR_ENV_VAR, data_dir
+from database.config import DATA_DIR_ENV_VAR, SERVER_PORT, data_dir
 from database.logging_setup import setup_logging
 
 logger = logging.getLogger(__name__)
 
 STARTUP_TASK_NAME = "GameTrackerServer"  # Must match scripts/install_startup.ps1
 HOST = "127.0.0.1"
-DEFAULT_PORT = 8765  # Must match the README and scripts/install_startup.ps1
 
 
 def run_server(port: int):
@@ -50,7 +49,7 @@ if __name__ == "__main__":
         help=f"Folder to read the DB from and write logs to. Same as setting {DATA_DIR_ENV_VAR}. "
         "Defaults to the project folder.",
     )
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--port", type=int, default=SERVER_PORT)
     args = parser.parse_args()
     if args.data_dir:
         # Through the environment so that every data_dir() call agrees.
