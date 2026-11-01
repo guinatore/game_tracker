@@ -37,8 +37,12 @@ class TrayIcon:
     def __init__(self, paused: threading.Event):
         self.paused = paused
         self._ready = threading.Event()
+        self._icon = self.make_tray_icon()
+        self._refresh()
+
+    def make_tray_icon(self) -> pystray.Icon:
         # Texts are callables: pystray re-reads them every time it rebuilds the menu.
-        self._icon = pystray.Icon(
+        return pystray.Icon(
             "game_tracker_poller",
             menu=pystray.Menu(
                 pystray.MenuItem(
@@ -53,7 +57,6 @@ class TrayIcon:
                 pystray.MenuItem("Open log", self.open_log),
             ),
         )
-        self._refresh()
 
     def _status(self) -> str:
         return "Paused" if self.paused.is_set() else "Running"
