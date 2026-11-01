@@ -77,9 +77,6 @@ the dashboard (http://localhost:8765, served by the server task). Right-click it
   keeps running. Resuming starts new sessions within one poll (5 s);
 - Open log: `<data folder>\logs\poller.log`.
 
-A dev poller shows no icon unless run with `--tray`. Pausing is not remembered: a
-restarted poller tracks again.
-
 ### Frontend
 
 `frontend/` — Vue 3 + Vite + TypeScript, served at `/`. Needs a one-off
