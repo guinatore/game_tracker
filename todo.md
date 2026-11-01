@@ -1,5 +1,8 @@
 # To explore :
 
+- dev DB: a script to copy the prod DB over the dev one. SQLite's backup API on the prod DB opened read-only (a consistent snapshot while the prod poller writes); refuse while a dev poller holds the dev data folder's lock. The copy keeps schema_migration, so the dev poller then runs the branch's own migrations. It is the way out of a MigrationMismatch in dev.
+- migrations: keep them additive (a column with a default, a table, an index), so older code still runs on a newer DB. Renaming or dropping a column, or NOT NULL without a default, breaks it.
+- migrations: when two PRs both append migration N, the second to merge renumbers its own. Git won't conflict on two appends, and the poller would refuse a DB that ran the other one.
 - automatically get display name from executable. how? From registered start menu entries. From app metadata. From window shortcut.
 - better name detection
 - app icon detection

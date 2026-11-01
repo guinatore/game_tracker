@@ -1,44 +1,91 @@
+import hashlib
 import logging
 import sqlite3
+from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
 
-# Run in order, each once per DB: PRAGMA user_version stores how many have run.
-# Append only. Editing or reordering one that has run would skip it on existing DBs.
-MIGRATIONS = [
-    # 1. IF NOT EXISTS: DBs made before migrations already have the table.
-    """
-    CREATE TABLE IF NOT EXISTS game_session (
-        name TEXT NOT NULL,
-        started_at TEXT NOT NULL,
-        last_updated_at TEXT NOT NULL,
-        activity_duration_seconds REAL NOT NULL,
-        is_active_window BOOL NOT NULL
-            CHECK (
-                typeof(is_active_window) = 'integer'
-                AND is_active_window IN (0, 1)
-            ),
-        idle_duration_seconds REAL NOT NULL,
 
-        PRIMARY KEY (name, started_at)
-    );
-    """,
+@dataclass(frozen=True)
+class Migration:
+    description: str
+    sql: str
+
+    @property
+    def sha256(self) -> str:
+        return hashlib.sha256(self.sql.strip().encode()).hexdigest()
+
+
+# Run in order, each once per DB. Append only: a migration that has run must not
+# change, or migrate() refuses that DB.
+MIGRATIONS = [
+    Migration(
+        # IF NOT EXISTS: DBs made before migrations already have the table.
+        "game_session table",
+        """
+        CREATE TABLE IF NOT EXISTS game_session (
+            name TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            last_updated_at TEXT NOT NULL,
+            activity_duration_seconds REAL NOT NULL,
+            is_active_window BOOL NOT NULL
+                CHECK (
+                    typeof(is_active_window) = 'integer'
+                    AND is_active_window IN (0, 1)
+                ),
+            idle_duration_seconds REAL NOT NULL,
+
+            PRIMARY KEY (name, started_at)
+        );
+        """,
+    ),
 ]
+
+
+class MigrationMismatch(RuntimeError):
+    """The DB ran migrations this code doesn't have: another branch's, or an edited one."""
 
 
 def migrate(con: sqlite3.Connection):
     """
-    Run the migrations this DB has not run yet.
+    Check the migrations this DB has run against MIGRATIONS, then run the missing ones.
 
-    Each one runs in a transaction with its version bump: a failed migration
-    leaves neither its changes nor the new version, and runs again next time.
+    Each one runs in a transaction with its schema_migration row: a failed
+    migration leaves neither, and runs again next time.
     """
-    version = con.execute("PRAGMA user_version").fetchone()[0]
-    for number, sql in enumerate(MIGRATIONS[version:], start=version + 1):
+    con.execute("""
+        CREATE TABLE IF NOT EXISTS schema_migration (
+            number INTEGER PRIMARY KEY,
+            description TEXT NOT NULL,
+            sha256 TEXT NOT NULL,
+            applied_at TEXT NOT NULL
+        )
+    """)
+    con.commit()
+    applied = con.execute(
+        "SELECT number, description, sha256 FROM schema_migration ORDER BY number"
+    ).fetchall()
+    for number, description, sha256 in applied:
+        if number > len(MIGRATIONS):
+            raise MigrationMismatch(
+                f"The DB ran migration {number} ({description}), which this code doesn't have"
+            )
+        if sha256 != MIGRATIONS[number - 1].sha256:
+            raise MigrationMismatch(
+                f"Migration {number} differs from the one the DB ran ({description})"
+            )
+
+    for number, migration in enumerate(MIGRATIONS[len(applied) :], start=len(applied) + 1):
         try:
-            con.executescript(f"BEGIN; {sql}; PRAGMA user_version = {number}; COMMIT;")
+            # executescript() takes no parameters: its BEGIN stays open for the insert.
+            con.executescript(f"BEGIN; {migration.sql}")
+            con.execute(
+                "INSERT INTO schema_migration VALUES (?, ?, ?, datetime('now', 'localtime'))",
+                (number, migration.description, migration.sha256),
+            )
+            con.commit()
         except sqlite3.Error:
             if con.in_transaction:
-                con.execute("ROLLBACK")
+                con.rollback()
             raise
-        logger.info(f"Applied DB migration {number}")
+        logger.info(f"Applied DB migration {number}: {migration.description}")
