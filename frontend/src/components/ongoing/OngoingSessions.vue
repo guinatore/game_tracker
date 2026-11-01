@@ -44,7 +44,6 @@ const sessions = computed(() =>
         :key="session.name + session.started_at"
         :name="session.name"
         :activity-seconds="session.activity_duration_seconds"
-        :open-since-seconds="session.open_since_seconds"
         :is-active-window="session.is_active_window === 1"
         :reconciled-at="reconciledAt"
       />
