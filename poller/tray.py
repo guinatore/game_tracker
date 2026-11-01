@@ -90,24 +90,25 @@ class TrayIcon:
         """
         Show the icon from a thread of its own, and return once it is shown.
 
-        Not pystray's run_detached(): its thread is not a daemon, so a missed
-        stop() would keep a crashed poller's process alive, and the startup
-        task's watchdog never relaunches a process that is still alive. Any
-        thread works on Windows: the icon's hidden window gets its messages on
-        the thread that created it. pystray's "main thread only" is for macOS.
+        A daemon thread, not pystray's run_detached(), so that a poll loop crash
+        ends the whole process and the startup task's watchdog can restart it.
         """
         self._thread = threading.Thread(
             target=self._icon.run, args=(self._on_ready,), name="tray", daemon=True
         )
         self._thread.start()
-        # stop() is a no-op until the icon's loop runs: wait for it, so that a
-        # crash right after start still removes the icon.
+        # pystray's Icon.stop() is a no-op until the icon's loop runs: wait for
+        # it, so that a poll loop crash right after start still removes the icon.
         if not self._ready.wait(timeout=10):
             logger.warning("Tray icon not shown after 10s, tracking goes on without it")
 
     def _on_ready(self, icon: pystray.Icon):
-        # pystray runs this on a thread of its own, whose uncaught exceptions go
-        # to stderr: lost under pythonw.
+        """
+        The setup callback given to icon.run() in start(): pystray executes it
+        in a separate thread once the loop has started, and passes it the icon.
+
+        Logs any error.
+        """
         try:
             icon.visible = True
             logger.info("Tray icon shown")
