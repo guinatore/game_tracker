@@ -23,6 +23,7 @@ class DatabaseGameSession(TypedDict):
     activity_duration_seconds: float
     is_active_window: Literal[0, 1]
     idle_duration_seconds: float
+    is_idle: Literal[0, 1]
 
 
 class GameSession:
@@ -46,6 +47,7 @@ class GameSession:
         self.__time_active: float = 0
         self.__time_idle: float = 0
         self.__is_foreground: bool = False
+        self.__is_idle: bool = False
 
         # For internal tracking
         self.__last_updated_at_monotonic: float = self.__created_at_monotonic
@@ -60,6 +62,7 @@ class GameSession:
         interval = now_monotonic - self.__last_updated_at_monotonic
 
         self.__is_foreground = is_foreground
+        self.__is_idle = is_foreground and seconds_since_input >= IDLE_THRESHOLD_SECONDS
 
         if is_foreground:
             # AFK started IDLE_THRESHOLD_SECONDS after the last input: only the
@@ -77,6 +80,7 @@ class GameSession:
         session's end stays at its last update.
         """
         self.__is_foreground = False
+        self.__is_idle = False
         self.write_to_db(cur)
 
     def to_database_session(self) -> DatabaseGameSession:
@@ -93,6 +97,7 @@ class GameSession:
             activity_duration_seconds=self.__time_active,
             is_active_window=1 if self.__is_foreground else 0,
             idle_duration_seconds=self.__time_idle,
+            is_idle=1 if self.__is_idle else 0,
         )
 
     def write_to_db(self, cur):

@@ -39,6 +39,13 @@ MIGRATIONS = [
         );
         """,
     ),
+    Migration(
+        "game_session.is_idle: in the foreground with no recent input, at the last poll",
+        """
+        ALTER TABLE game_session ADD COLUMN is_idle BOOL NOT NULL DEFAULT 0
+            CHECK (typeof(is_idle) = 'integer' AND is_idle IN (0, 1));
+        """,
+    ),
 ]
 
 
