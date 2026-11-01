@@ -94,11 +94,8 @@ class TrayIcon:
         return BackgroundIcon(
             "game_tracker_poller",
             menu=pystray.Menu(
-                pystray.MenuItem(
-                    lambda item: f"{self._status()} - {data_dir()}", None, enabled=False
-                ),
-                # default: what a left click on the icon runs.
-                pystray.MenuItem("Open dashboard", self.open_dashboard, default=True),
+                # default: what a left click on the icon runs. Opens the dashboard.
+                pystray.MenuItem("Game Tracker", self.open_dashboard, default=True),
                 pystray.MenuItem(
                     lambda item: "Resume" if self.paused.is_set() else "Pause",
                     self.toggle_pause,
