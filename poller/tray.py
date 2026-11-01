@@ -24,6 +24,56 @@ def status_image(colour: tuple[int, int, int]) -> Image.Image:
     return image
 
 
+class BackgroundIcon(pystray.Icon):
+    """
+    A pystray icon whose loop runs on a daemon thread: start() returns once the
+    icon is shown, stop() once it is removed.
+    """
+
+    def start(self):
+        """
+        Show the icon from a thread of its own, and return once it is shown.
+
+        A daemon thread, not pystray's run_detached(), so that when the main
+        thread (the poll loop) crashes, the process ends and the startup task's
+        watchdog can restart it.
+        """
+        self._shown = threading.Event()
+        # Not self._thread: pystray's Windows Icon already uses that name.
+        self._loop_thread = threading.Thread(
+            target=self.run, args=(self._on_ready,), name="tray", daemon=True
+        )
+        self._loop_thread.start()
+        # pystray's Icon.stop() is a no-op until the icon's loop runs: wait for
+        # it, so that a poll loop crash right after start still removes the icon.
+        if not self._shown.wait(timeout=10):
+            logger.warning("Tray icon not shown after 10s, tracking goes on without it")
+
+    def _on_ready(self, icon: pystray.Icon):
+        """
+        The setup callback given to run() in start(): pystray executes it in a
+        separate thread once the loop has started, and passes it the icon (self).
+
+        Logs any error.
+        """
+        try:
+            self.visible = True
+            logger.info("Tray icon shown")
+        except Exception:
+            logger.exception("Could not show the tray icon")
+        finally:
+            self._shown.set()
+
+    def stop(self):
+        """
+        Remove the icon, and return once it is gone. A process that exits
+        without removing it leaves a ghost icon in the tray until the mouse
+        hovers over it.
+        """
+        super().stop()
+        self._loop_thread.join(timeout=5)
+
+
 class TrayIcon:
     """
     Notification area icon: shows whether tracking runs, pauses and resumes it.
@@ -36,13 +86,12 @@ class TrayIcon:
 
     def __init__(self, paused: threading.Event):
         self.paused = paused
-        self._ready = threading.Event()
         self._icon = self.make_tray_icon()
         self._refresh()
 
-    def make_tray_icon(self) -> pystray.Icon:
+    def make_tray_icon(self) -> BackgroundIcon:
         # Texts are callables: pystray re-reads them every time it rebuilds the menu.
-        return pystray.Icon(
+        return BackgroundIcon(
             "game_tracker_poller",
             menu=pystray.Menu(
                 pystray.MenuItem(
@@ -87,40 +136,7 @@ class TrayIcon:
         os.startfile(os.path.join(log_dir(), "poller.log"))
 
     def start(self):
-        """
-        Show the icon from a thread of its own, and return once it is shown.
-
-        A daemon thread, not pystray's run_detached(), so that a poll loop crash
-        ends the whole process and the startup task's watchdog can restart it.
-        """
-        self._thread = threading.Thread(
-            target=self._icon.run, args=(self._on_ready,), name="tray", daemon=True
-        )
-        self._thread.start()
-        # pystray's Icon.stop() is a no-op until the icon's loop runs: wait for
-        # it, so that a poll loop crash right after start still removes the icon.
-        if not self._ready.wait(timeout=10):
-            logger.warning("Tray icon not shown after 10s, tracking goes on without it")
-
-    def _on_ready(self, icon: pystray.Icon):
-        """
-        The setup callback given to icon.run() in start(): pystray executes it
-        in a separate thread once the loop has started, and passes it the icon.
-
-        Logs any error.
-        """
-        try:
-            icon.visible = True
-            logger.info("Tray icon shown")
-        except Exception:
-            logger.exception("Could not show the tray icon")
-        finally:
-            self._ready.set()
+        self._icon.start()
 
     def stop(self):
-        """
-        Remove the icon. A process that exits without removing it leaves a
-        ghost icon in the tray until the mouse hovers over it.
-        """
         self._icon.stop()
-        self._thread.join(timeout=5)
