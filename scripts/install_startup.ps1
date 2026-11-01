@@ -25,7 +25,7 @@ $ErrorActionPreference = "Stop"
 $PollerTaskName = "GameTrackerPoller"  # Must match STARTUP_TASK_NAME in poller/poller.py
 $ServerTaskName = "GameTrackerServer"  # Must match STARTUP_TASK_NAME in backend/server.py
 # Passed explicitly so the task's command line shows it. Must match SERVER_PORT
-# in database/config.py, which a terminal run and the tray's Open dashboard use.
+# in database/config.py, which a terminal run and the tray's Game Tracker item use.
 $ServerPort = 8765
 
 if ($Uninstall) {
