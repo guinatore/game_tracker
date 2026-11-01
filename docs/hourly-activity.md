@@ -68,9 +68,8 @@ the summary. Same for the over-time chart, as long as `/api/timeseries` keeps it
 1. **Polls crossing an hour boundary.** A poll at 13:59:58 then 14:00:03 is 2 s in one
    hour and 3 s in the next. Either attribute it all to the later hour (off by at most one
    polling interval per app per hour, about 0.1%) or split it into two upserts.
-2. **Creating the table in existing DBs.** `setup_database()` only runs its DDL when the
-   DB file does not exist yet ("Database already exists, skipping setup"). The
-   `CREATE TABLE IF NOT EXISTS` must run at every start, or existing DBs never get the table.
+2. **Creating the table in existing DBs.** Add it as a migration in
+   `database/migrations.py`: existing DBs run it at the poller's next start.
 3. **History before the switch.** The table starts empty. Either fall back to counting
    sessions by `started_at` for ranges before the deployment date, or backfill once by
    putting each old session's active time in the hour it started (approximate, same

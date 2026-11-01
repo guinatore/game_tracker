@@ -6,6 +6,7 @@ import sys
 import logging
 import threading
 from database.config import DATA_DIR_ENV_VAR, data_dir, database_path
+from database.migrations import migrate
 from poller.session_handler import GameSessionRegistry
 from poller.lock import acquire_single_instance_lock
 from database.logging_setup import setup_logging
@@ -101,31 +102,16 @@ def get_database_connection():
 
 
 def setup_database():
-    if os.path.exists(database_path()):
-        logger.info("Database already exists, skipping setup")
-        return
-
-    logger.info(f"Setting up database at {database_path()}")
+    """Create the DB if needed, and bring its schema up to date. Runs at every start."""
+    if not os.path.exists(database_path()):
+        logger.info(f"Setting up database at {database_path()}")
     # sqlite creates the file but not its folder, missing in a fresh data folder.
     os.makedirs(os.path.dirname(database_path()), exist_ok=True)
-    with get_database_connection() as con:
-        cur = con.cursor()
-        cur.execute("""
-        CREATE TABLE IF NOT EXISTS game_session (
-            name TEXT NOT NULL,
-            started_at TEXT NOT NULL,
-            last_updated_at TEXT NOT NULL,
-            activity_duration_seconds REAL NOT NULL,
-            is_active_window BOOL NOT NULL 
-                CHECK (
-                    typeof(is_active_window) = 'integer'
-                    AND is_active_window IN (0, 1)
-                ),
-            idle_duration_seconds REAL NOT NULL,
-
-            PRIMARY KEY (name, started_at)
-        );
-        """)
+    con = get_database_connection()
+    try:
+        migrate(con)
+    finally:
+        con.close()
 
 
 def reset_active_windows():
