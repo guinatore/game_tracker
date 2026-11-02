@@ -7,8 +7,6 @@ const props = defineProps<{
   name: string
   /** Foreground seconds as of the last reconcile. */
   activitySeconds: number
-  /** Wall-clock seconds since the session opened, as of the last reconcile. */
-  openSinceSeconds: number
   isActiveWindow: boolean
   /** performance.now() of the last reconcile. */
   reconciledAt: number
@@ -17,12 +15,10 @@ const props = defineProps<{
 const now = useLiveClock()
 const elapsed = computed(() => secondsSince(props.reconciledAt, now.value))
 
-/* Foreground time only advances while the window is actually in front;
- * "open since" advances regardless. */
+/* Foreground time only advances while the window is actually in front. */
 const activity = computed(
   () => props.activitySeconds + (props.isActiveWindow ? elapsed.value : 0),
 )
-const openSince = computed(() => props.openSinceSeconds + elapsed.value)
 </script>
 
 <template>
@@ -33,7 +29,6 @@ const openSince = computed(() => props.openSinceSeconds + elapsed.value)
     </header>
 
     <p class="session-card__chrono">{{ formatDuration(activity) }}</p>
-    <p class="session-card__open">Open for {{ formatDuration(openSince) }}</p>
   </article>
 </template>
 
@@ -80,11 +75,5 @@ const openSince = computed(() => props.openSinceSeconds + elapsed.value)
   font-size: 26px;
   font-weight: 600;
   line-height: 1.1;
-}
-
-.session-card__open {
-  margin: var(--space-1) 0 0;
-  font-size: 12px;
-  color: var(--text-muted);
 }
 </style>
