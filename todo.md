@@ -2,6 +2,8 @@
 
 - dev DB: a script to copy the prod DB over the dev one. SQLite's backup API on the prod DB opened read-only (a consistent snapshot while the prod poller writes); refuse while a dev poller holds the dev data folder's lock. The copy keeps schema_migration, so the dev poller then runs the branch's own migrations. It is the way out of a MigrationMismatch in dev.
 - migrations: keep them additive (a column with a default, a table, an index), so older code still runs on a newer DB. Renaming or dropping a column, or NOT NULL without a default, breaks it.
+- lock screen: check what the poller sees while Windows is locked. Locking does not pause processes, so it is no poll gap. Expected: the app loses the foreground (background), or stays in front with no input (idle after 5 min, once idle detection is in). Test: lock 6 min with a dev poller at debug level.
+- detect sleep and lock from Windows events instead of poll gaps: WM_POWERBROADCAST (PBT_APMSUSPEND / PBT_APMRESUMEAUTOMATIC) for sleep, WTSRegisterSessionNotification then WM_WTSSESSION_CHANGE (WTS_SESSION_LOCK / UNLOCK) for lock. Both need a window to receive messages: a hidden-window thread in the poller (the tray's window only exists with --tray). A sleep would call GameSessionRegistry.interrupt() at the exact moment; the poll gap check stays as the backstop for freezes, which send no event.
 - migrations: when two PRs both append migration N, the second to merge renumbers its own. Git won't conflict on two appends, and the poller would refuse a DB that ran the other one.
 - automatically get display name from executable. how? From registered start menu entries. From app metadata. From window shortcut.
 - better name detection

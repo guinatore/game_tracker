@@ -5,7 +5,7 @@ import time
 import datetime as dt
 import logging
 
-from poller.config import IDLE_THRESHOLD_SECONDS
+from poller.config import IDLE_THRESHOLD_SECONDS, MAX_EXPECTED_POLLING_INTERVAL_SECONDS
 from typing import Literal
 
 logger = logging.getLogger(__name__)
@@ -93,6 +93,14 @@ class GameSession:
         self.__last_updated_at_monotonic = now_monotonic
         self.write_to_db(cur)
 
+    def clear_live_flags(self, cur) -> None:
+        """
+        Write the session with its live flags cleared. No time is counted: the
+        session's end stays at its last update.
+        """
+        self.__is_foreground = False
+        self.write_to_db(cur)
+
     def to_database_session(self) -> DatabaseGameSession:
         return DatabaseGameSession(
             name=self.name,
@@ -149,6 +157,69 @@ class GameSessionRegistry:
     def __init__(self, connection):
         self.game_sessions: dict[str, GameSession] = {}
         self.connection = connection
+        # time.time() and time.monotonic() at the start of the last poll. None
+        # before the first poll and after an interruption.
+        self.__last_poll_wall, self.__last_poll_monotonic = None, None
+
+    def start_poll(self):
+        """
+        Call at the start of every poll. If the previous poll is too far back,
+        the poller did not run (sleep, a frozen machine): interrupt first.
+
+        Both clocks: the wall clock always advances during sleep, the gap in
+        time.monotonic() tells whether it does too.
+        """
+        poll_wall, poll_monotonic = time.time(), time.monotonic()
+        if self.__last_poll_wall is not None:
+            wall_gap = poll_wall - self.__last_poll_wall
+            monotonic_gap = poll_monotonic - self.__last_poll_monotonic
+            if max(wall_gap, monotonic_gap) > MAX_EXPECTED_POLLING_INTERVAL_SECONDS:
+                logger.warning(
+                    f"Poll gap: {wall_gap:.0f} s wall clock, {monotonic_gap:.0f} s monotonic. "
+                    "Tracking was interrupted: open sessions end at their last poll"
+                )
+                self.interrupt()
+        self.__last_poll_wall, self.__last_poll_monotonic = poll_wall, poll_monotonic
+
+    def interrupt(self):
+        """
+        End every open session at its last update, and forget it: tracking is
+        paused, or was interrupted.
+
+        The time since the last poll belongs to no session: nothing tells what
+        happened during it. The next poll starts new sessions, with no previous
+        poll to compare with.
+        """
+        for name in list(self.game_sessions):
+            self.__end_session(name, interrupted=True)
+        self.__last_poll_wall, self.__last_poll_monotonic = None, None
+
+    def close_session(self, name: str):
+        """End a session whose window is gone, as of now."""
+        self.__end_session(name, interrupted=False)
+
+    def __end_session(self, name: str, interrupted: bool):
+        """
+        The only way a session leaves the registry: write its last state with the
+        live flags cleared, commit, then forget it.
+
+        interrupted: end it at its last update. Otherwise as of now. Both save the
+        session as not in the foreground.
+        """
+        if name not in self.game_sessions:
+            raise KeyError(f"Session {name} doesn't exists")
+        session = self.game_sessions.pop(name)
+        cur = self.connection.cursor()
+        if interrupted:
+            session.clear_live_flags(cur)
+        else:
+            # Counted as background, regardless of its foreground status.
+            session.update(
+                cur,
+                is_foreground=False,
+                last_input_at_unix=time.time(),  # To change once we use the real API value.
+            )
+        self.connection.commit()
 
     def register_session(self, name: str):
         """
@@ -171,11 +242,6 @@ class GameSessionRegistry:
             last_input_at_unix=last_input_at_unix,
         )
         self.connection.commit()
-
-    def remove_session(self, name: str):
-        if name not in self.game_sessions:
-            raise KeyError(f"Session {name} doesn't exists")
-        del self.game_sessions[name]
 
     def __repr__(self):
         return """Registered sessions:\n""" + "\n".join(
