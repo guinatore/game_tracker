@@ -78,14 +78,14 @@ class PollerTrayIcon:
     """
     Notification area icon: shows whether tracking runs, pauses and resumes it.
 
-    Pausing only sets `paused`. The poll loop closes the open sessions itself on
-    its next poll: menu actions run on the icon's thread, and the sqlite
+    Pausing only clears `tracking`. The poll loop closes the open sessions itself:
+    menu actions run on the icon's thread, and the sqlite
     connection belongs to the poll loop's thread (sqlite3 refuses to use a
     connection from another thread).
     """
 
-    def __init__(self, paused: threading.Event):
-        self.paused = paused
+    def __init__(self, tracking: threading.Event):
+        self.tracking = tracking
         self._icon = self.make_tray_icon()
         self._refresh()
 
@@ -97,7 +97,7 @@ class PollerTrayIcon:
                 # default: what a left click on the icon runs. Opens the dashboard.
                 pystray.MenuItem("Game Tracker", self.open_dashboard, default=True),
                 pystray.MenuItem(
-                    lambda item: "Resume" if self.paused.is_set() else "Pause",
+                    lambda item: "Pause" if self.tracking.is_set() else "Resume",
                     self.toggle_pause,
                 ),
                 pystray.MenuItem("Open log", self.open_log),
@@ -105,23 +105,23 @@ class PollerTrayIcon:
         )
 
     def _status(self) -> str:
-        return "Paused" if self.paused.is_set() else "Running"
+        return "Running" if self.tracking.is_set() else "Paused"
 
     def _refresh(self):
         self._icon.icon = status_image(
-            PAUSED_COLOUR if self.paused.is_set() else RUNNING_COLOUR
+            RUNNING_COLOUR if self.tracking.is_set() else PAUSED_COLOUR
         )
         self._icon.title = f"Game Tracker: {self._status()}\n{data_dir()}"[
             :TOOLTIP_MAX_LENGTH
         ]
 
     def toggle_pause(self):
-        if self.paused.is_set():
-            self.paused.clear()
-            logger.info("Tracking resumed from the tray icon")
-        else:
-            self.paused.set()
+        if self.tracking.is_set():
+            self.tracking.clear()
             logger.info("Tracking paused from the tray icon")
+        else:
+            self.tracking.set()
+            logger.info("Tracking resumed from the tray icon")
         self._refresh()
 
     def open_dashboard(self):
