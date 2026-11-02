@@ -18,40 +18,24 @@ logger = logging.getLogger(__name__)
 STARTUP_TASK_NAME = "GameTrackerPoller"  # Must match scripts/install_startup.ps1
 
 
-def close_session(sessions: GameSessionRegistry, name: str):
-    """
-    Write the session's end, then forget it: its window is gone, or tracking is paused.
-
-    Not foreground on purpose: the time since the previous poll is not counted,
-    as nothing tells whether the window was still used during it.
-    """
-    sessions.update_session(
-        name=name,
-        is_foreground=False,
-        last_input_at_unix=time.time(),  # To change once we use the real API value.
-    )
-    sessions.remove_session(name=name)
-
-
 def poll_and_register_windows(paused: threading.Event):
     """
     Main poller loop. Read all open windows at each poll,
     and translate window data to session data, writing or updating database rows.
 
-    While `paused` is set, nothing is tracked and no session stays open:
+    While `paused` is set, or after a gap between polls, no session stays open:
     GameSession.update counts the time since its previous update, so a session
-    kept open across a pause would count the whole pause as activity.
-    After a resume, the next poll starts new sessions.
+    kept open across a pause or a sleep would count all of it.
     """
 
     sessions = GameSessionRegistry(get_database_connection())
     while True:
+        sessions.start_poll()
 
         if paused.is_set():
             if sessions.game_sessions:
                 logger.debug(f"Paused, closing: {set(sessions.game_sessions)}")
-            for name in list(sessions.game_sessions):
-                close_session(sessions, name)
+            sessions.interrupt()
             time.sleep(POLLING_INTERVAL_SECONDS)
             continue
 
@@ -90,7 +74,7 @@ def poll_and_register_windows(paused: threading.Event):
             sessions.register_session(name=name)
 
         for name in to_remove:
-            close_session(sessions, name)
+            sessions.close_session(name)
 
         logger.debug(sessions)
 
