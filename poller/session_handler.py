@@ -1,5 +1,3 @@
-from typing import Optional
-
 from typing import TypedDict
 import time
 import datetime as dt
@@ -31,11 +29,10 @@ class GameSession:
     """
     In memory object representation of the current Session.
 
-    Time count definition : A game is considered active when in foreground, and idle when its last
-    input was after a given delay. A game can be both active and idle, both counters are independant.
-
-    Other possible definition : A game is either in background, foreground (active) or foreground (idle).
-    This can be relevant to have MECE statuses, but is only possible once the liability of the last input is tested.
+    Each second of the session counts as exactly one of:
+    - active: in the foreground, with an input in the last IDLE_THRESHOLD_SECONDS;
+    - idle: in the foreground, with no input for that long (AFK);
+    - background: everything else. Not stored: (last_updated_at - started_at) - active - idle.
     """
 
     def __init__(self, name: str):
@@ -46,49 +43,30 @@ class GameSession:
         self.__created_at_monotonic = time.monotonic()
 
         # Useful for DB
-        self.__time_in_foreground: float = 0
-        self.__is_foreground: bool = False
+        self.__time_active: float = 0
         self.__time_idle: float = 0
+        self.__is_foreground: bool = False
 
         # For internal tracking
         self.__last_updated_at_monotonic: float = self.__created_at_monotonic
-        self.__last_input_at_monotonic: float = self.__created_at_monotonic
 
-    def update(
-        self, cur, is_foreground: bool, last_input_at_unix: Optional[float] = None
-    ) -> None:
+    def update(self, cur, is_foreground: bool, seconds_since_input: float) -> None:
         """
-        Update the tracking attributes given what the windows context retrieved.
+        Count the time since the previous update as active, idle or background.
         For a better precision, we recompute the polling interval on each increment
         """
 
         now_monotonic: float = time.monotonic()
-        last_polling_interval = now_monotonic - self.__last_updated_at_monotonic
+        interval = now_monotonic - self.__last_updated_at_monotonic
 
         self.__is_foreground = is_foreground
 
         if is_foreground:
-            # Update time at front
-            self.__time_in_foreground += last_polling_interval
-
-        if last_input_at_unix is not None:
-            last_input_at_monotonic = self.get_monotonic(last_input_at_unix)
-            # We get the last input info (because window is at foreground)
-            # Do we need this check? we could directly rewrite without checking.
-            if last_input_at_monotonic > self.__last_input_at_monotonic:
-                # Last input changed, update accordingly
-                self.__last_input_at_monotonic = last_input_at_monotonic
-            else:
-                if last_input_at_monotonic < self.__last_input_at_monotonic:
-                    logger.warning(
-                        f"""Received last input below expected :"""
-                        f""" {last_input_at_monotonic} received, {self.__last_input_at_monotonic} recorded."""
-                        f""" Delay {round(last_input_at_monotonic - self.__last_input_at_monotonic,2)}s"""
-                    )
-
-            # Increment idle mode if no update
-            if now_monotonic > self.__last_input_at_monotonic + IDLE_THRESHOLD_SECONDS:
-                self.__time_idle += last_polling_interval
+            # AFK started IDLE_THRESHOLD_SECONDS after the last input: only the
+            # part of the interval past that point is idle.
+            idle_part = min(max(seconds_since_input - IDLE_THRESHOLD_SECONDS, 0), interval)
+            self.__time_idle += idle_part
+            self.__time_active += interval - idle_part
 
         self.__last_updated_at_monotonic = now_monotonic
         self.write_to_db(cur)
@@ -112,7 +90,7 @@ class GameSession:
                     self.get_unix(self.__last_updated_at_monotonic)
                 )
             ),
-            activity_duration_seconds=self.__time_in_foreground,
+            activity_duration_seconds=self.__time_active,
             is_active_window=1 if self.__is_foreground else 0,
             idle_duration_seconds=self.__time_idle,
         )
@@ -132,7 +110,7 @@ class GameSession:
 
     def has_been_active_once(self) -> bool:
         "before we have filter to remove backgrounds and overlays, small tool to filter on only the windows that were open"
-        return self.__time_in_foreground > 0
+        return self.__time_active + self.__time_idle > 0
 
     def get_unix(self, monotonic: float):
         """
@@ -146,11 +124,8 @@ class GameSession:
         """
         return monotonic - self.__created_at_monotonic + self.__created_at_unix
 
-    def get_monotonic(self, unix: float):
-        return unix - self.__created_at_unix + self.__created_at_monotonic
-
     def __repr__(self):
-        return f"Game Session : {self.name}, started {dt.datetime.fromtimestamp(self.__created_at_unix).time()}, active for {self.__time_in_foreground}s"
+        return f"Game Session : {self.name}, started {dt.datetime.fromtimestamp(self.__created_at_unix).time()}, active for {self.__time_active}s, idle for {self.__time_idle}s"
 
 
 class GameSessionRegistry:
@@ -217,7 +192,7 @@ class GameSessionRegistry:
             session.update(
                 cur,
                 is_foreground=False,
-                last_input_at_unix=time.time(),  # To change once we use the real API value.
+                seconds_since_input=0,  # Unused: not in the foreground.
             )
         self.connection.commit()
 
@@ -231,15 +206,13 @@ class GameSessionRegistry:
 
         self.game_sessions[name] = GameSession(name=name)
 
-    def update_session(
-        self, name: str, is_foreground: bool, last_input_at_unix: Optional[float]
-    ):
+    def update_session(self, name: str, is_foreground: bool, seconds_since_input: float):
         if name not in self.game_sessions:
             raise KeyError(f"Session {name} doesn't exists")
         self.game_sessions[name].update(
             cur=self.connection.cursor(),
             is_foreground=is_foreground,
-            last_input_at_unix=last_input_at_unix,
+            seconds_since_input=seconds_since_input,
         )
         self.connection.commit()
 

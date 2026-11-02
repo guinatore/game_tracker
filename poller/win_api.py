@@ -3,6 +3,7 @@ from ctypes import wintypes
 from dataclasses import dataclass
 
 import psutil
+import win32api
 import win32con
 import win32gui
 import win32process
@@ -72,6 +73,17 @@ def is_in_alt_tab(hwnd: int) -> bool:
         return False
 
     return True
+
+
+def get_seconds_since_input() -> float:
+    """
+    Seconds since the last keyboard, mouse or controller input, in any app.
+
+    Both values are GetTickCount() milliseconds, a 32-bit counter that wraps
+    every 49.7 days: the masked difference stays right across the wrap.
+    """
+    elapsed_ms = (win32api.GetTickCount() - win32api.GetLastInputInfo()) & 0xFFFFFFFF
+    return elapsed_ms / 1000
 
 
 @dataclass
