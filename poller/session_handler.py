@@ -32,7 +32,7 @@ class GameSession:
 
     Each second of the session counts as exactly one of:
     - active: in the foreground, with an input in the last IDLE_THRESHOLD_SECONDS;
-    - idle: in the foreground, with no input for that long (AFK);
+    - idle: in the foreground, with no input for that long;
     - background: everything else. Not stored: (last_updated_at - started_at) - active - idle.
     """
 
@@ -65,7 +65,7 @@ class GameSession:
         self.__is_idle = is_foreground and seconds_since_input >= IDLE_THRESHOLD_SECONDS
 
         if is_foreground:
-            # AFK started IDLE_THRESHOLD_SECONDS after the last input: only the
+            # Idle started IDLE_THRESHOLD_SECONDS after the last input: only the
             # part of the interval past that point is idle.
             idle_part = min(max(seconds_since_input - IDLE_THRESHOLD_SECONDS, 0), interval)
             self.__time_idle += idle_part

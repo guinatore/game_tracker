@@ -1,5 +1,5 @@
 POLLING_INTERVAL_SECONDS = 5
-# With no input for this long, the foreground app counts as idle (AFK).
+# With no input for this long, the foreground app counts as idle.
 IDLE_THRESHOLD_SECONDS = 5 * 60
 assert IDLE_THRESHOLD_SECONDS > POLLING_INTERVAL_SECONDS
 # A longer gap between two polls means the poller did not run (sleep, a frozen
