@@ -95,7 +95,7 @@ At this stage of the project, I'm not expecting complex models. We're mainly pla
 The complexity is in the poller that reads system data to infer sessions.
 
 Pros : No need to bother with sqlalchemy, alembic, sqlmodel. 
-Cons : Hand-written migrations (`database/migrations.py`, run by the poller at startup), doesn't scale well.
+Cons : Hand-written migrations, doesn't scale well.
 
 
 # run locally 
