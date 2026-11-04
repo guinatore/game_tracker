@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Start the poller and the dashboard server at logon via Task Scheduler.
-    Re-run to update, -Uninstall to remove.
+    Re-run to deploy the latest origin/main, -Uninstall to remove.
 
 .DESCRIPTION
     Not a Windows service on purpose: services run in session 0, which has no
@@ -15,9 +15,16 @@
 
     This is the real instance: it writes to -DataDir, not to the project folder,
     so a dev poller run from a terminal can record to its own DB at the same time.
+
+    It also runs its own code: -AppDir, a git worktree of this repo checked out
+    at origin/main. Checking out a branch in the project folder never changes
+    what the tasks run. Each run of this script moves -AppDir to the latest
+    origin/main, builds its frontend and restarts both tasks. -AppDir borrows
+    this project's .venv and frontend\node_modules.
 #>
 param(
     [string]$DataDir = (Join-Path $env:LOCALAPPDATA "GameTracker"),
+    [string]$AppDir = (Join-Path $env:LOCALAPPDATA "GameTracker\app"),
     [switch]$Uninstall
 )
 
@@ -27,6 +34,16 @@ $ServerTaskName = "GameTrackerServer"  # Must match STARTUP_TASK_NAME in backend
 # Passed explicitly so the task's command line shows it. Must match SERVER_PORT
 # in database/config.py, which a terminal run and the tray's Game Tracker item use.
 $ServerPort = 8765
+
+$ProjectRoot = Split-Path -Parent $PSScriptRoot
+$AppDir = [IO.Path]::GetFullPath($AppDir).TrimEnd('\')
+$AppNodeModules = Join-Path $AppDir "frontend\node_modules"
+
+# Native commands do not stop the script on failure, even with "Stop": check each one.
+function Invoke-Native([scriptblock]$Command) {
+    & $Command
+    if ($LASTEXITCODE) { throw "Failed (exit code $LASTEXITCODE): $Command" }
+}
 
 if ($Uninstall) {
     foreach ($TaskName in $PollerTaskName, $ServerTaskName) {
@@ -39,21 +56,45 @@ if ($Uninstall) {
         Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
         Write-Host "Removed task $TaskName."
     }
+    if (Test-Path $AppDir) {
+        # The junction first, on its own: removing the worktree must not follow it
+        # into this project's node_modules.
+        if (Test-Path $AppNodeModules) { [IO.Directory]::Delete($AppNodeModules) }
+        Invoke-Native { git -C $ProjectRoot worktree remove --force $AppDir }
+        Write-Host "Removed $AppDir."
+    }
     return
 }
 
-$ProjectRoot = Split-Path -Parent $PSScriptRoot
 # pythonw.exe is the windowless interpreter: python.exe would open a console at every logon.
 $Pythonw = Join-Path $ProjectRoot ".venv\Scripts\pythonw.exe"
 if (-not (Test-Path $Pythonw)) {
     throw "$Pythonw not found. Create the venv first (see README)."
 }
-# The server refuses to start without it, but only says so in server.log.
-# A warning, not an error: the poller does not need it, and the server task
-# picks the build up on its next 5-minute retry.
-if (-not (Test-Path (Join-Path $ProjectRoot "frontend\dist"))) {
-    Write-Warning "frontend\dist not found: the server will fail until you build the frontend (see README)."
+if (-not (Test-Path (Join-Path $ProjectRoot "frontend\node_modules"))) {
+    throw "frontend\node_modules not found. Install the frontend dependencies first (see README)."
 }
+
+# Deploy origin/main to its own worktree, detached: a branch can only be
+# checked out in one worktree, and main may be checked out here.
+Invoke-Native { git -C $ProjectRoot fetch --quiet origin }
+if (-not (Test-Path $AppDir)) {
+    Invoke-Native { git -C $ProjectRoot worktree add --quiet --detach $AppDir origin/main }
+} else {
+    if (git -C $AppDir status --porcelain) {
+        throw "$AppDir has local changes. It only runs origin/main: discard them, then re-run."
+    }
+    Invoke-Native { git -C $AppDir checkout --quiet --detach origin/main }
+}
+Write-Host "Deployed origin/main ($(git -C $AppDir log -1 --format='%h %s')) to $AppDir."
+
+# The borrowed .venv gets main's requirements; already installed ones are skipped.
+Invoke-Native { & (Join-Path $ProjectRoot ".venv\Scripts\python.exe") -m pip install --quiet -r (Join-Path $AppDir "requirements.txt") }
+if (-not (Test-Path $AppNodeModules)) {
+    New-Item -ItemType Junction -Path $AppNodeModules -Target (Join-Path $ProjectRoot "frontend\node_modules") | Out-Null
+}
+Push-Location (Join-Path $AppDir "frontend")
+try { Invoke-Native { npm run build --silent } } finally { Pop-Location }
 
 # Absolute, and no trailing backslash: in a Windows command line `\"` is an
 # escaped quote, so "D:\data\" would swallow the closing quote of --data-dir.
@@ -61,14 +102,14 @@ $DataDir = [IO.Path]::GetFullPath($DataDir).TrimEnd('\')
 
 $User = "$env:USERDOMAIN\$env:USERNAME"
 
-# `-m <module>` resolves the package from the working directory, so it must
-# be the project root. Task Scheduler defaults to C:\Windows\System32 otherwise.
+# `-m <module>` resolves the package from the working directory: -AppDir runs
+# its own code. Task Scheduler defaults to C:\Windows\System32 otherwise.
 # --tray: with no console window, the tray icon is the only sign the poller runs.
 $PollerAction = New-ScheduledTaskAction -Execute $Pythonw `
-    -Argument "-m poller.poller --data-dir `"$DataDir`" --tray" -WorkingDirectory $ProjectRoot
+    -Argument "-m poller.poller --data-dir `"$DataDir`" --tray" -WorkingDirectory $AppDir
 # Same data folder: the server reads the DB the poller writes, and logs next to it.
 $ServerAction = New-ScheduledTaskAction -Execute $Pythonw `
-    -Argument "-m backend.server --data-dir `"$DataDir`" --port $ServerPort" -WorkingDirectory $ProjectRoot
+    -Argument "-m backend.server --data-dir `"$DataDir`" --port $ServerPort" -WorkingDirectory $AppDir
 
 $LogonTrigger = New-ScheduledTaskTrigger -AtLogOn -User $User
 # Crash recovery. Task Scheduler's RestartCount only covers a failed launch, not
@@ -104,9 +145,17 @@ foreach ($Task in @(
     Write-Host "Registered task $($Task.Name)."
 }
 
-Write-Host "Both start at logon, and within 5 minutes from now."
-Write-Host "Start them now: Start-ScheduledTask $PollerTaskName; Start-ScheduledTask $ServerTaskName"
+# Restart on the new code. Wait in between: a poller started while the old one
+# still holds the lock exits at once.
+Stop-ScheduledTask -TaskName $PollerTaskName
+Stop-ScheduledTask -TaskName $ServerTaskName
+Start-Sleep -Seconds 3
+Start-ScheduledTask -TaskName $PollerTaskName
+Start-ScheduledTask -TaskName $ServerTaskName
+
+Write-Host "Both restarted, and start at every logon."
 Write-Host "Dashboard:      http://localhost:$ServerPort"
+Write-Host "Code:           $AppDir"
 Write-Host "Data folder:    $DataDir"
 Write-Host "Logs:           $DataDir\logs\poller.log, $DataDir\logs\server.log"
 Write-Host "Check they run: Get-ScheduledTask GameTracker*  (State: Running)"
