@@ -18,27 +18,27 @@ logger = logging.getLogger(__name__)
 STARTUP_TASK_NAME = "GameTrackerPoller"  # Must match scripts/install_startup.ps1
 
 
-def poll_and_register_windows(paused: threading.Event):
+def poll_and_register_windows(tracking: threading.Event):
     """
     Main poller loop. Read all open windows at each poll,
     and translate window data to session data, writing or updating database rows.
 
-    While `paused` is set, or after a gap between polls, no session stays open:
-    GameSession.update counts the time since its previous update, so a session
-    kept open across a pause or a sleep would count all of it.
+    While `tracking` is cleared (paused), or after a gap between polls, no
+    session stays open: GameSession.update counts the time since its previous
+    update, so a session kept open across a pause or a sleep would count all of it.
     """
 
     sessions = GameSessionRegistry(get_database_connection())
     while True:
-        sessions.start_poll()
-
-        if paused.is_set():
+        if not tracking.is_set():
             if sessions.game_sessions:
                 logger.debug(f"Paused, closing: {set(sessions.game_sessions)}")
             sessions.interrupt()
-            time.sleep(POLLING_INTERVAL_SECONDS)
+            # Sleeps until Resume sets it: nothing runs while paused.
+            tracking.wait()
             continue
 
+        sessions.start_poll()
         foreground_pids = get_foreground_pids()
         # Once per poll: input is system-wide, not per app.
         seconds_since_input = get_seconds_since_input()
@@ -155,16 +155,18 @@ if __name__ == "__main__":
         logger.info("Starting poller")
         setup_database()
         reset_active_windows()
-        paused = threading.Event()
+        # Set while tracking runs; the tray's Pause clears it.
+        tracking = threading.Event()
+        tracking.set()
         if args.tray:
             # Imported here so that without --tray, pystray and Pillow are not needed.
             from poller.tray import PollerTrayIcon
 
             # The poll loop keeps the main thread: only there do its exceptions and
             # Ctrl+C reach the except/finally below. The icon gets a thread of its own.
-            tray = PollerTrayIcon(paused)
+            tray = PollerTrayIcon(tracking)
             tray.start()
-        poll_and_register_windows(paused)
+        poll_and_register_windows(tracking)
     except Exception:
         logger.exception("Poller crashed")
         raise

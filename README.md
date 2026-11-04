@@ -74,7 +74,7 @@ the dashboard (http://localhost:8765, served by the server task). Right-click it
 
 - Game Tracker: opens the dashboard, as the left click;
 - Pause / Resume: pausing closes the open sessions and stops tracking, the process
-  keeps running. Resuming starts new sessions within one poll (5 s);
+  keeps running and does nothing until resumed. Resuming starts new sessions right away;
 - Open log: `<data folder>\logs\poller.log`.
 
 ### Frontend
