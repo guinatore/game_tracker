@@ -49,24 +49,28 @@ and `fastapi dev`).
 
 ### Launch the poller and the dashboard at logon
 
-`.\scripts\install_startup.ps1` registers two Task Scheduler tasks that run from this
-checkout's venv, with no console window, at every logon:
+`.\scripts\install_startup.ps1` registers two Task Scheduler tasks that run with no
+console window, at every logon:
 
 - `GameTrackerPoller`: the poller.
 - `GameTrackerServer`: the prod server. The dashboard is at `localhost:8765`, reachable
-  from this machine only. Build the frontend first, the server serves `frontend/dist`.
+  from this machine only.
+
+They run their own copy of the code: `%LOCALAPPDATA%\GameTracker\app` (`-AppDir` to
+change), a git worktree of this repo at `origin/main`. Checking out a branch here never
+changes what they run. Each run of the script deploys: it moves that worktree to the
+latest `origin/main`, installs `requirements.txt`, builds its frontend and restarts both
+tasks. It borrows this checkout's `.venv` and `frontend/node_modules`, so create them
+first (see above).
 
 Each task is re-triggered every 5 minutes, which relaunches its process if it crashed.
-No admin rights needed. Re-run the script after moving the project or pulling a change
-to it, `-Uninstall` to remove both tasks.
+No admin rights needed. Re-run the script after a merge, or after moving the project,
+`-Uninstall` to remove both tasks and the worktree.
 
 This is the real instance: its data folder is `%LOCALAPPDATA%\GameTracker`
 (`-DataDir` to change, applies to both tasks), so a dev poller and `fastapi dev` run
 from a terminal use the project folder at the same time.
 
-Neither task reloads code. After pulling a Python change, restart the task, e.g.
-`Stop-ScheduledTask GameTrackerServer; Start-ScheduledTask GameTrackerServer`.
-A frontend rebuild needs no restart: the files in `frontend/dist` are read at each request.
 
 The poller task passes `--tray`, which shows a dot in the notification area: green while
 tracking, grey while paused. Hover it for the status and data folder. Left-click it to open
