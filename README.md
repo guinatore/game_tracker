@@ -23,7 +23,7 @@ Setup packages `pip install -r requirements.txt`
 
 Setup DB : Install sql lite here https://www.sqlite.org/download.html add it to your path
 
-Run poller : `python -m poller.poller`
+Run poller : `python -m poller`
 
 Run backend : `fastapi dev`
 
@@ -101,4 +101,4 @@ Cons : Hand-written migrations (`database/migrations.py`, run by the poller at s
 # run locally 
 c:/Users/pacze/Documents/projects/game_tracker/.venv/Scripts/Activate.ps1
 fastapi dev
-python -m poller.poller 
+python -m poller 

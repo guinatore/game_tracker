@@ -1,22 +1,15 @@
-import argparse
 import time
 import sqlite3
 import os
-import sys
 import logging
 import threading
-from database.config import DATA_DIR_ENV_VAR, data_dir, database_path
+from database.config import database_path
 from database.migrations import migrate
 from poller.session_handler import GameSessionRegistry
-from poller.lock import acquire_single_instance_lock
-from database.logging_setup import setup_logging
 from poller.win_api import RichProcess, get_foreground_pids, get_seconds_since_input
 from poller.config import POLLING_INTERVAL_SECONDS
 
 logger = logging.getLogger(__name__)
-
-STARTUP_TASK_NAME = "GameTrackerPoller"  # Must match scripts/install_startup.ps1
-
 
 def poll_and_register_windows(tracking: threading.Event):
     """
@@ -118,62 +111,3 @@ def reset_active_windows():
         logger.info(
             f"Cleared is_active_window and is_idle on {cleared} session(s) left by a previous run"
         )
-
-
-if __name__ == "__main__":
-
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--data-dir",
-        help=f"Folder for everything the poller writes. Same as setting {DATA_DIR_ENV_VAR}. "
-        "Defaults to the project folder.",
-    )
-    parser.add_argument(
-        "--tray",
-        action="store_true",
-        help="Show an icon in the notification area to see the status and pause tracking.",
-    )
-    args = parser.parse_args()
-    if args.data_dir:
-        # Through the environment so that every data_dir() call agrees.
-        os.environ[DATA_DIR_ENV_VAR] = args.data_dir
-
-    setup_logging("poller.log")
-    logger.info(f"Attempting to start poller, data folder: {data_dir()}")
-
-    tray = None
-    try:
-        # Keep a reference: the mutex is released when the handle is garbage collected.
-        lock = acquire_single_instance_lock(data_dir())
-        if lock is None:
-            logger.warning(
-                f"Another poller is already writing to {data_dir()}. "
-                f"If it is the startup task: Stop-ScheduledTask {STARTUP_TASK_NAME}"
-            )
-            sys.exit(0)
-
-        logger.info("Starting poller")
-        setup_database()
-        reset_active_windows()
-        # Set while tracking runs; the tray's Pause clears it.
-        tracking = threading.Event()
-        tracking.set()
-        if args.tray:
-            # Imported here so that without --tray, pystray and Pillow are not needed.
-            from poller.tray import PollerTrayIcon
-
-            # The poll loop keeps the main thread: only there do its exceptions and
-            # Ctrl+C reach the except/finally below. The icon gets a thread of its own.
-            tray = PollerTrayIcon(tracking)
-            tray.start()
-        poll_and_register_windows(tracking)
-    except Exception:
-        logger.exception("Poller crashed")
-        raise
-    finally:
-        # Covers a normal exit, a refused start, a crash and Ctrl+C. Not a kill
-        # (Stop-ScheduledTask, Task Manager): the process gets no chance to run
-        # code, and its tray icon lingers until the mouse hovers over it.
-        if tray is not None:
-            tray.stop()
-        logger.info("Exiting")

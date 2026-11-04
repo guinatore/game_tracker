@@ -29,7 +29,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$PollerTaskName = "GameTrackerPoller"  # Must match STARTUP_TASK_NAME in poller/poller.py
+$PollerTaskName = "GameTrackerPoller"  # Must match STARTUP_TASK_NAME in poller/__main__.py
 $ServerTaskName = "GameTrackerServer"  # Must match STARTUP_TASK_NAME in backend/server.py
 # Passed explicitly so the task's command line shows it. Must match SERVER_PORT
 # in database/config.py, which a terminal run and the tray's Game Tracker item use.
@@ -106,7 +106,7 @@ $User = "$env:USERDOMAIN\$env:USERNAME"
 # its own code. Task Scheduler defaults to C:\Windows\System32 otherwise.
 # --tray: with no console window, the tray icon is the only sign the poller runs.
 $PollerAction = New-ScheduledTaskAction -Execute $Pythonw `
-    -Argument "-m poller.poller --data-dir `"$DataDir`" --tray" -WorkingDirectory $AppDir
+    -Argument "-m poller --data-dir `"$DataDir`" --tray" -WorkingDirectory $AppDir
 # Same data folder: the server reads the DB the poller writes, and logs next to it.
 $ServerAction = New-ScheduledTaskAction -Execute $Pythonw `
     -Argument "-m backend.server --data-dir `"$DataDir`" --port $ServerPort" -WorkingDirectory $AppDir
