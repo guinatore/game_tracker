@@ -52,13 +52,17 @@ def acquire_lock_or_exit():
 
 
 def start_tray(tracking: threading.Event):
-    """Show the tray icon, and return it."""
-    # Imported here so that without --tray, pystray and Pillow are not needed.
-    from poller.tray import PollerTrayIcon
+    """Show the tray icon and return it, or None if it fails: the icon is optional."""
+    try:
+        # Imported here so that without --tray, pystray and Pillow are not needed.
+        from poller.tray import PollerTrayIcon
 
-    tray = PollerTrayIcon(tracking)
-    tray.start()
-    return tray
+        tray = PollerTrayIcon(tracking)
+        tray.start()
+        return tray
+    except Exception:
+        logger.exception("Could not show the tray icon, tracking goes on without it")
+        return None
 
 
 def main():
@@ -70,30 +74,32 @@ def main():
     setup_logging("poller.log")
     logger.info(f"Attempting to start poller, data folder: {data_dir()}")
 
-    tray = None
+    lock = acquire_lock_or_exit()  # Held until main() returns.
+    logger.info("Starting poller")
+    prepare_database()
+    # Set while tracking runs; the tray's Pause clears it.
+    tracking = threading.Event()
+    tracking.set()
+    # The poll loop keeps the main thread: only there do its exceptions and
+    # Ctrl+C reach the handlers below. The icon gets a thread of its own.
+    tray = start_tray(tracking) if args.tray else None
     try:
-        lock = acquire_lock_or_exit()  # Held until main() returns.
-        logger.info("Starting poller")
-        prepare_database()
-        # Set while tracking runs; the tray's Pause clears it.
-        tracking = threading.Event()
-        tracking.set()
-        if args.tray:
-            # The poll loop keeps the main thread: only there do its exceptions and
-            # Ctrl+C reach the except/finally below. The icon gets a thread of its own.
-            tray = start_tray(tracking)
         poll_and_register_windows(tracking)
+    finally:
+        # Covers a normal exit, a crash and Ctrl+C. Not a kill (Stop-ScheduledTask,
+        # Task Manager): the process gets no chance to run code, and its tray icon
+        # lingers until the mouse hovers over it.
+        if tray is not None:
+            tray.stop()
+
+
+if __name__ == "__main__":
+    # Under pythonw (the startup task) nothing shows an uncaught exception:
+    # log whatever ends the process, startup included.
+    try:
+        main()
     except Exception:
         logger.exception("Poller crashed")
         raise
     finally:
-        # Covers a normal exit, a refused start, a crash and Ctrl+C. Not a kill
-        # (Stop-ScheduledTask, Task Manager): the process gets no chance to run
-        # code, and its tray icon lingers until the mouse hovers over it.
-        if tray is not None:
-            tray.stop()
         logger.info("Exiting")
-
-
-if __name__ == "__main__":
-    main()
