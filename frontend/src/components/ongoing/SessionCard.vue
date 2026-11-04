@@ -5,9 +5,11 @@ import { formatDuration } from '@/utils/format'
 
 const props = defineProps<{
   name: string
-  /** Foreground seconds as of the last reconcile. */
+  /** Active seconds (foreground, with recent input) as of the last reconcile. */
   activitySeconds: number
   isActiveWindow: boolean
+  /** In the foreground, with no input for 5 minutes. */
+  isIdle: boolean
   /** performance.now() of the last reconcile. */
   reconciledAt: number
 }>()
@@ -15,17 +17,18 @@ const props = defineProps<{
 const now = useLiveClock()
 const elapsed = computed(() => secondsSince(props.reconciledAt, now.value))
 
-/* Foreground time only advances while the window is actually in front. */
+/* Active time only advances while the window is in front and not idle. */
 const activity = computed(
-  () => props.activitySeconds + (props.isActiveWindow ? elapsed.value : 0),
+  () => props.activitySeconds + (props.isActiveWindow && !props.isIdle ? elapsed.value : 0),
 )
 </script>
 
 <template>
-  <article class="session-card" :class="{ 'is-active': isActiveWindow }">
+  <article class="session-card" :class="{ 'is-active': isActiveWindow, 'is-idle': isIdle }">
     <header class="session-card__head">
       <h3 class="session-card__name" :title="name">{{ name }}</h3>
-      <span v-if="isActiveWindow" class="session-card__badge">focused</span>
+      <span v-if="isIdle" class="session-card__badge session-card__badge--idle">afk</span>
+      <span v-else-if="isActiveWindow" class="session-card__badge">focused</span>
     </header>
 
     <p class="session-card__chrono">{{ formatDuration(activity) }}</p>
@@ -44,6 +47,10 @@ const activity = computed(
 
 .session-card.is-active {
   border-left-color: var(--good);
+}
+
+.session-card.is-idle {
+  border-left-color: var(--warning);
 }
 
 .session-card__head {
@@ -68,6 +75,10 @@ const activity = computed(
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--good);
+}
+
+.session-card__badge--idle {
+  color: var(--warning);
 }
 
 .session-card__chrono {
