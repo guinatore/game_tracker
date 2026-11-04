@@ -12,14 +12,14 @@ import threading
 from database.config import DATA_DIR_ENV_VAR, data_dir
 from database.logging_setup import setup_logging
 from poller.lock import acquire_single_instance_lock
-from poller.poller import poll_and_register_windows, reset_active_windows, setup_database
+from poller.poller import poll_and_register_windows, prepare_database
 
 logger = logging.getLogger(__name__)
 
 STARTUP_TASK_NAME = "GameTrackerPoller"  # Must match scripts/install_startup.ps1
 
 
-def main():
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m poller")
     parser.add_argument(
         "--data-dir",
@@ -31,7 +31,38 @@ def main():
         action="store_true",
         help="Show an icon in the notification area to see the status and pause tracking.",
     )
-    args = parser.parse_args()
+    return parser
+
+
+def acquire_lock_or_exit():
+    """
+    Take the data folder's single-instance lock, or exit if another poller holds it.
+
+    Returns the lock: keep a reference, the mutex is released when the handle is
+    garbage collected.
+    """
+    lock = acquire_single_instance_lock(data_dir())
+    if lock is None:
+        logger.warning(
+            f"Another poller is already writing to {data_dir()}. "
+            f"If it is the startup task: Stop-ScheduledTask {STARTUP_TASK_NAME}"
+        )
+        sys.exit(0)
+    return lock
+
+
+def start_tray(tracking: threading.Event):
+    """Show the tray icon, and return it."""
+    # Imported here so that without --tray, pystray and Pillow are not needed.
+    from poller.tray import PollerTrayIcon
+
+    tray = PollerTrayIcon(tracking)
+    tray.start()
+    return tray
+
+
+def main():
+    args = build_parser().parse_args()
     if args.data_dir:
         # Through the environment so that every data_dir() call agrees.
         os.environ[DATA_DIR_ENV_VAR] = args.data_dir
@@ -41,29 +72,16 @@ def main():
 
     tray = None
     try:
-        # Keep a reference: the mutex is released when the handle is garbage collected.
-        lock = acquire_single_instance_lock(data_dir())
-        if lock is None:
-            logger.warning(
-                f"Another poller is already writing to {data_dir()}. "
-                f"If it is the startup task: Stop-ScheduledTask {STARTUP_TASK_NAME}"
-            )
-            sys.exit(0)
-
+        lock = acquire_lock_or_exit()  # Held until main() returns.
         logger.info("Starting poller")
-        setup_database()
-        reset_active_windows()
+        prepare_database()
         # Set while tracking runs; the tray's Pause clears it.
         tracking = threading.Event()
         tracking.set()
         if args.tray:
-            # Imported here so that without --tray, pystray and Pillow are not needed.
-            from poller.tray import PollerTrayIcon
-
             # The poll loop keeps the main thread: only there do its exceptions and
             # Ctrl+C reach the except/finally below. The icon gets a thread of its own.
-            tray = PollerTrayIcon(tracking)
-            tray.start()
+            tray = start_tray(tracking)
         poll_and_register_windows(tracking)
     except Exception:
         logger.exception("Poller crashed")

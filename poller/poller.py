@@ -93,6 +93,12 @@ def setup_database():
         con.close()
 
 
+def prepare_database():
+    """Bring the DB's schema up to date, and clear what a previous run left live."""
+    setup_database()
+    reset_active_windows()
+
+
 def reset_active_windows():
     """
     Clear is_active_window and is_idle on every stored session.
