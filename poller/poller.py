@@ -10,7 +10,7 @@ from database.migrations import migrate
 from poller.session_handler import GameSessionRegistry
 from poller.lock import acquire_single_instance_lock
 from database.logging_setup import setup_logging
-from poller.win_api import RichProcess, get_foreground_pids
+from poller.win_api import RichProcess, get_foreground_pids, get_seconds_since_input
 from poller.config import POLLING_INTERVAL_SECONDS
 
 logger = logging.getLogger(__name__)
@@ -40,6 +40,8 @@ def poll_and_register_windows(paused: threading.Event):
             continue
 
         foreground_pids = get_foreground_pids()
+        # Once per poll: input is system-wide, not per app.
+        seconds_since_input = get_seconds_since_input()
 
         # Should this logic live in session handler? would require to move richProcess
         foreground_pids_dict: dict[str, RichProcess] = {}
@@ -67,7 +69,7 @@ def poll_and_register_windows(paused: threading.Event):
             sessions.update_session(
                 name=name,
                 is_foreground=foreground_pids_dict[name].is_foreground,
-                last_input_at_unix=time.time(),  # To change once we use the real API value.
+                seconds_since_input=seconds_since_input,
             )
 
         for name in to_register:
@@ -100,7 +102,7 @@ def setup_database():
 
 def reset_active_windows():
     """
-    Clear is_active_window on every stored session.
+    Clear is_active_window and is_idle on every stored session.
 
     A poller that is killed (Stop-ScheduledTask, shutdown) cannot write the end
     of its sessions, so the app in the foreground at that moment stays flagged.
@@ -109,10 +111,13 @@ def reset_active_windows():
     """
     with get_database_connection() as con:
         cleared = con.execute(
-            "UPDATE game_session SET is_active_window = 0 WHERE is_active_window = 1"
+            "UPDATE game_session SET is_active_window = 0, is_idle = 0 "
+            "WHERE is_active_window = 1 OR is_idle = 1"
         ).rowcount
     if cleared:
-        logger.info(f"Cleared is_active_window on {cleared} session(s) left by a previous run")
+        logger.info(
+            f"Cleared is_active_window and is_idle on {cleared} session(s) left by a previous run"
+        )
 
 
 if __name__ == "__main__":
