@@ -30,9 +30,10 @@ class GameSession:
     """
     In memory object representation of the current Session.
 
-    Each second of the session counts as exactly one of:
+    Each poll interval counts as a whole as exactly one of, from what the poll
+    at its end sees:
     - active: in the foreground, with an input in the last IDLE_THRESHOLD_SECONDS;
-    - idle: in the foreground, with no input for that long;
+    - idle: in the foreground, with no input for that long (is_idle);
     - background: everything else. Not stored: (last_updated_at - started_at) - active - idle.
     """
 
@@ -54,7 +55,7 @@ class GameSession:
 
     def update(self, cur, is_foreground: bool, seconds_since_input: float) -> None:
         """
-        Count the time since the previous update as active, idle or background.
+        Count the whole time since the previous update as active, idle or background.
         For a better precision, we recompute the polling interval on each increment
         """
 
@@ -65,11 +66,10 @@ class GameSession:
         self.__is_idle = is_foreground and seconds_since_input >= IDLE_THRESHOLD_SECONDS
 
         if is_foreground:
-            # Idle started IDLE_THRESHOLD_SECONDS after the last input: only the
-            # part of the interval past that point is idle.
-            idle_part = min(max(seconds_since_input - IDLE_THRESHOLD_SECONDS, 0), interval)
-            self.__time_idle += idle_part
-            self.__time_active += interval - idle_part
+            if self.__is_idle:
+                self.__time_idle += interval
+            else:
+                self.__time_active += interval
 
         self.__last_updated_at_monotonic = now_monotonic
         self.write_to_db(cur)
