@@ -40,9 +40,17 @@ $AppDir = [IO.Path]::GetFullPath($AppDir).TrimEnd('\')
 $AppNodeModules = Join-Path $AppDir "frontend\node_modules"
 
 # Native commands do not stop the script on failure, even with "Stop": check each one.
+# Their stderr must not stop it either: when the output is redirected (2>&1, *> file),
+# Windows PowerShell turns each stderr line into an error, even when the command succeeds.
 function Invoke-Native([scriptblock]$Command) {
+    $ErrorActionPreference = "Continue"  # This function's scope only.
+    # A command that cannot start (not installed, wrong path) sets no exit code,
+    # and "Continue" lets it pass: clear the code first, so that fails too.
+    $global:LASTEXITCODE = $null
     & $Command
-    if ($LASTEXITCODE) { throw "Failed (exit code $LASTEXITCODE): $Command" }
+    $ExitCode = $global:LASTEXITCODE
+    if ($null -eq $ExitCode) { throw "Could not run: $Command" }
+    if ($ExitCode -ne 0) { throw "Failed (exit code $ExitCode): $Command" }
 }
 
 if ($Uninstall) {
@@ -89,7 +97,7 @@ if (-not (Test-Path $AppDir)) {
 Write-Host "Deployed origin/main ($(git -C $AppDir log -1 --format='%h %s')) to $AppDir."
 
 # The borrowed .venv gets main's requirements; already installed ones are skipped.
-Invoke-Native { & (Join-Path $ProjectRoot ".venv\Scripts\python.exe") -m pip install --quiet -r (Join-Path $AppDir "requirements.txt") }
+Invoke-Native { & (Join-Path $ProjectRoot ".venv\Scripts\python.exe") -m pip install --quiet --disable-pip-version-check -r (Join-Path $AppDir "requirements.txt") }
 if (-not (Test-Path $AppNodeModules)) {
     New-Item -ItemType Junction -Path $AppNodeModules -Target (Join-Path $ProjectRoot "frontend\node_modules") | Out-Null
 }
