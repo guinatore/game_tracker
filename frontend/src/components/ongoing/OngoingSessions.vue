@@ -35,7 +35,7 @@ const sessions = computed(() =>
       v-else-if="sessions.length === 0"
       kind="empty"
       message="No sessions right now."
-      hint="Start the poller with `python -m poller.poller` and open an app."
+      hint="Start the poller with `python -m poller` and open an app."
     />
 
     <div v-else class="ongoing-grid">
