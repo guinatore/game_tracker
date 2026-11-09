@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from typing import TypedDict
 import time
 import datetime as dt
@@ -137,29 +138,59 @@ class GameSessionRegistry:
     def __init__(self, connection):
         self.game_sessions: dict[str, GameSession] = {}
         self.connection = connection
+        # The open transaction's cursor, None outside one: see __transaction.
+        self.__cursor = None
         # time.time() and time.monotonic() at the start of the last poll. None
         # before the first poll and after an interruption.
         self.__last_poll_wall, self.__last_poll_monotonic = None, None
 
-    def start_poll(self):
+    @contextmanager
+    def poll(self):
         """
-        Call at the start of every poll. If the previous poll is too far back,
-        the poller did not run (sleep, a frozen machine): interrupt first.
+        Wrap every poll: session writes happen inside, in one transaction,
+        committed on exit and rolled back on error.
+
+        On entry, if the previous poll is too far back, the poller did not run
+        (sleep, a frozen machine): interrupt first.
 
         Both clocks: the wall clock always advances during sleep, the gap in
         time.monotonic() tells whether it does too.
         """
-        poll_wall, poll_monotonic = time.time(), time.monotonic()
-        if self.__last_poll_wall is not None:
-            wall_gap = poll_wall - self.__last_poll_wall
-            monotonic_gap = poll_monotonic - self.__last_poll_monotonic
-            if max(wall_gap, monotonic_gap) > MAX_EXPECTED_POLLING_INTERVAL_SECONDS:
-                logger.warning(
-                    f"Poll gap: {wall_gap:.0f} s wall clock, {monotonic_gap:.0f} s monotonic. "
-                    "Tracking was interrupted: open sessions end at their last poll"
-                )
-                self.interrupt()
-        self.__last_poll_wall, self.__last_poll_monotonic = poll_wall, poll_monotonic
+        with self.__transaction():
+            poll_wall, poll_monotonic = time.time(), time.monotonic()
+            if self.__last_poll_wall is not None:
+                wall_gap = poll_wall - self.__last_poll_wall
+                monotonic_gap = poll_monotonic - self.__last_poll_monotonic
+                if max(wall_gap, monotonic_gap) > MAX_EXPECTED_POLLING_INTERVAL_SECONDS:
+                    logger.warning(
+                        f"Poll gap: {wall_gap:.0f} s wall clock, {monotonic_gap:.0f} s monotonic. "
+                        "Tracking was interrupted: open sessions end at their last poll"
+                    )
+                    self.__interrupt()
+            self.__last_poll_wall, self.__last_poll_monotonic = poll_wall, poll_monotonic
+            yield
+
+    @contextmanager
+    def __transaction(self):
+        """
+        The only place that commits. Hands out the cursor that session writes
+        need (__write_cursor), so a write outside a transaction fails instead of
+        staying uncommitted.
+        """
+        if self.__cursor is not None:
+            raise RuntimeError("Already in a transaction")
+        self.__cursor = self.connection.cursor()
+        try:
+            # Commits on exit, rolls back if the block raises.
+            with self.connection:
+                yield
+        finally:
+            self.__cursor = None
+
+    def __write_cursor(self):
+        if self.__cursor is None:
+            raise RuntimeError("Session writes happen inside poll() or interrupt()")
+        return self.__cursor
 
     def interrupt(self):
         """
@@ -170,26 +201,31 @@ class GameSessionRegistry:
         happened during it. The next poll starts new sessions, with no previous
         poll to compare with.
         """
+        with self.__transaction():
+            self.__interrupt()
+
+    def __interrupt(self):
+        """interrupt(), inside the current transaction: poll() calls it on a gap."""
         for name in list(self.game_sessions):
             self.__end_session(name, interrupted=True)
         self.__last_poll_wall, self.__last_poll_monotonic = None, None
 
     def close_session(self, name: str):
-        """End a session whose window is gone, as of now."""
+        """End a session whose window is gone, as of now. Inside poll()."""
         self.__end_session(name, interrupted=False)
 
     def __end_session(self, name: str, interrupted: bool):
         """
         The only way a session leaves the registry: write its last state with the
-        live flags cleared, commit, then forget it.
+        live flags cleared, then forget it. The caller's transaction commits it.
 
         interrupted: end it at its last update. Otherwise as of now. Both save the
         session as not in the foreground.
         """
         if name not in self.game_sessions:
             raise KeyError(f"Session {name} doesn't exists")
+        cur = self.__write_cursor()
         session = self.game_sessions.pop(name)
-        cur = self.connection.cursor()
         if interrupted:
             session.clear_live_flags(cur)
         else:
@@ -199,7 +235,6 @@ class GameSessionRegistry:
                 is_foreground=False,
                 seconds_since_input=0,  # Unused: not in the foreground.
             )
-        self.connection.commit()
 
     def register_session(self, name: str):
         """
@@ -212,14 +247,14 @@ class GameSessionRegistry:
         self.game_sessions[name] = GameSession(name=name)
 
     def update_session(self, name: str, is_foreground: bool, seconds_since_input: float):
+        """Count the time since the session's last update. Inside poll()."""
         if name not in self.game_sessions:
             raise KeyError(f"Session {name} doesn't exists")
         self.game_sessions[name].update(
-            cur=self.connection.cursor(),
+            cur=self.__write_cursor(),
             is_foreground=is_foreground,
             seconds_since_input=seconds_since_input,
         )
-        self.connection.commit()
 
     def __repr__(self):
         return """Registered sessions:\n""" + "\n".join(
