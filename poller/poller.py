@@ -31,45 +31,46 @@ def poll_and_register_windows(tracking: threading.Event):
             tracking.wait()
             continue
 
-        sessions.start_poll()
-        foreground_pids = get_foreground_pids()
-        # Once per poll: input is system-wide, not per app.
-        seconds_since_input = get_seconds_since_input()
+        # One transaction per poll: every session write below commits together.
+        with sessions.poll():
+            foreground_pids = get_foreground_pids()
+            # Once per poll: input is system-wide, not per app.
+            seconds_since_input = get_seconds_since_input()
 
-        # Should this logic live in session handler? would require to move richProcess
-        foreground_pids_dict: dict[str, RichProcess] = {}
-        for p in foreground_pids:
-            # Two different executables can resolve to the same display name
-            # (e.g. "Launcher.exe" from two games). Keep the first one seen.
-            if p.display_name in foreground_pids_dict:
-                logger.warning(
-                    "Display name collision on %r: keeping %s, ignoring %s",
-                    p.display_name,
-                    foreground_pids_dict[p.display_name].process.exe(),
-                    p.process.exe(),
+            # Should this logic live in session handler? would require to move richProcess
+            foreground_pids_dict: dict[str, RichProcess] = {}
+            for p in foreground_pids:
+                # Two different executables can resolve to the same display name
+                # (e.g. "Launcher.exe" from two games). Keep the first one seen.
+                if p.display_name in foreground_pids_dict:
+                    logger.warning(
+                        "Display name collision on %r: keeping %s, ignoring %s",
+                        p.display_name,
+                        foreground_pids_dict[p.display_name].process.exe(),
+                        p.process.exe(),
+                    )
+                    continue
+                foreground_pids_dict[p.display_name] = p
+
+            pid_names = set(foreground_pids_dict.keys())
+            session_names = set(sessions.game_sessions.keys())
+
+            to_update = set.intersection(pid_names, session_names)
+            to_register = set.difference(pid_names, session_names)
+            to_remove = set.difference(session_names, pid_names)
+            logger.debug(f"new: {to_register},\ndied: {to_remove},\nkept: {to_update}")
+            for name in to_update:
+                sessions.update_session(
+                    name=name,
+                    is_foreground=foreground_pids_dict[name].is_foreground,
+                    seconds_since_input=seconds_since_input,
                 )
-                continue
-            foreground_pids_dict[p.display_name] = p
 
-        pid_names = set(foreground_pids_dict.keys())
-        session_names = set(sessions.game_sessions.keys())
+            for name in to_register:
+                sessions.register_session(name=name)
 
-        to_update = set.intersection(pid_names, session_names)
-        to_register = set.difference(pid_names, session_names)
-        to_remove = set.difference(session_names, pid_names)
-        logger.debug(f"new: {to_register},\ndied: {to_remove},\nkept: {to_update}")
-        for name in to_update:
-            sessions.update_session(
-                name=name,
-                is_foreground=foreground_pids_dict[name].is_foreground,
-                seconds_since_input=seconds_since_input,
-            )
-
-        for name in to_register:
-            sessions.register_session(name=name)
-
-        for name in to_remove:
-            sessions.close_session(name)
+            for name in to_remove:
+                sessions.close_session(name)
 
         logger.debug(sessions)
 
