@@ -16,7 +16,7 @@ import argparse
 import datetime as dt
 import time
 
-from poller.win_api import get_foreground_pids, get_seconds_since_input
+from poller.win_api import get_alt_tab_windows, get_seconds_since_input
 
 
 def main() -> None:
@@ -28,7 +28,7 @@ def main() -> None:
     previous = None
     while True:
         seconds_since_input = get_seconds_since_input()
-        foreground = next((p for p in get_foreground_pids() if p.is_foreground), None)
+        foreground = next((p for p in get_alt_tab_windows() if p.is_foreground), None)
         is_foreground = foreground is not None
         # Same rule as GameSession.update.
         is_idle = is_foreground and seconds_since_input >= args.threshold

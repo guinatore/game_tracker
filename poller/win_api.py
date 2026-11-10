@@ -1,4 +1,5 @@
 import ctypes
+import logging
 from ctypes import wintypes
 from dataclasses import dataclass
 
@@ -7,6 +8,8 @@ import win32api
 import win32con
 import win32gui
 import win32process
+
+logger = logging.getLogger(__name__)
 
 executable_to_game: dict[str, str] = {"Code.exe": "VS Code"}
 
@@ -48,7 +51,7 @@ def is_in_alt_tab(hwnd: int) -> bool:
     if not win32gui.IsWindowVisible(hwnd):
         return False
 
-    ex_style = win32gui.GetWindowLong(hwnd, win32con.GWL_EXSTYLE)  # read once, used twice
+    ex_style = win32gui.GetWindowLong(hwnd, win32con.GWL_EXSTYLE)
 
     # UI furniture -- the program declares "I am not an application window".
     # Excludes: shells, overlays, floating toolbars.
@@ -87,17 +90,37 @@ def get_seconds_since_input() -> float:
 
 
 @dataclass
-class RichProcess:
+class AppWindow:
+    """
+    A process, enriched with display information
+    Answers the question : "Is this process' window in the foreground?"
+    """
+
     process: psutil.Process
     is_foreground: bool
 
     @property
     def display_name(self) -> str:
-        name = self.process.name()
+        name = self.process.name()  # Example : "chrome.exe"
         if name in executable_to_game:
             return executable_to_game[name]
         else:
             return name.replace(".exe", "")
+
+    def __repr__(self):
+        return self.display_name + (" *" if self.is_foreground else "")
+
+
+@dataclass
+class App:
+    """
+    An App is what a session tracks. Broader than an AppWindow: AppWindow are merged
+    into Apps in apps_from_windows()
+    """
+
+    display_name: str
+    # In the foreground if any of its windows is.
+    is_foreground: bool
 
     def __repr__(self):
         return self.display_name + (" *" if self.is_foreground else "")
@@ -108,14 +131,12 @@ def get_process_from_hwnd(hwnd):
     return psutil.Process(pid)
 
 
-def get_foreground_pids() -> list[RichProcess]:
+def get_alt_tab_windows() -> list[AppWindow]:
     """
-    Collect deduplicated pids from the windows the user would see in Alt+Tab.
-
-    We identify processes by their executable path.
+    One entry per window the user would see in Alt+Tab: an app with several
+    windows appears several times. apps_from_windows() makes them one.
     """
-    processes: list[RichProcess] = []
-    seen_executables = set()
+    windows: list[AppWindow] = []
 
     # Read once, outside the callback: the foreground window cannot change
     # halfway through an enumeration without making the results inconsistent.
@@ -129,26 +150,52 @@ def get_foreground_pids() -> list[RichProcess]:
 
         try:
             process = get_process_from_hwnd(hwnd)
-            executable = process.exe()
-            # psutil caches name() on Windows after the first call, so warming
-            # it here keeps display_name from hitting a dead process later.
+            # psutil caches exe() and name() on the Process after the first
+            # call, so warming them here keeps display_name and
+            # apps_from_windows from hitting a dead process later.
+            process.exe()
             process.name()
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             # The window outlived our lookup, or it belongs to a process we are
             # not allowed to inspect.
             return
 
-        if executable in seen_executables:
-            return
-
-        processes.append(
-            RichProcess(
-                process=process,
-                is_foreground=hwnd == foreground_hwnd,
-            )
+        windows.append(
+            AppWindow(process=process, is_foreground=hwnd == foreground_hwnd)
         )
-        seen_executables.add(executable)
 
     win32gui.EnumWindows(callback, None)
 
-    return processes
+    return windows
+
+
+def apps_from_windows(windows: list[AppWindow]) -> dict[str, App]:
+    """
+    Deduplicate the process by display name. A merged process is in the foreground if
+    one of its process is.
+
+    Since display_name only depends on the executable name, this effectively merges :
+    - 2 instances of the same app (2 chrome windows),
+    - 2 different window whose executable has the same name (2 windows running Launcher.exe)
+    The latter is logged as a warning, that's a limitation of the model.
+    """
+    apps: dict[str, App] = {}
+    # Record the executable first seen for each display name to detect collisions.
+    first_executables: dict[str, str] = {}
+    for window in windows:
+        name = window.display_name
+        app = apps.get(name)
+        if app is None:
+            apps[name] = App(display_name=name, is_foreground=window.is_foreground)
+            first_executables[name] = window.process.exe()
+            continue
+        first_executable = first_executables[name]
+        if window.process.exe() != first_executable:
+            logger.warning(
+                "Display name collision on %r: %s and %s count as one session",
+                name,
+                first_executable,
+                window.process.exe(),
+            )
+        app.is_foreground |= window.is_foreground
+    return apps
