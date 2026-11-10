@@ -75,10 +75,9 @@ the summary. Same for the over-time chart, as long as `/api/timeseries` keeps it
    putting each old session's active time in the hour it started (approximate, same
    limitation as today).
 4. **Large gaps between polls.** If the PC sleeps while an app is in the foreground, the
-   next `last_polling_interval` may be hours, all landing in one bucket. The session table
-   already has this issue. Not yet checked: whether `time.monotonic()` advances during sleep
-   on Windows. Capping one increment at about twice `POLLING_INTERVAL_SECONDS` is cheap
-   protection either way.
+   next `last_polling_interval` may be hours, all landing in one bucket. The poll-gap check
+   now ends open sessions instead, so no increment spans a sleep. `time.monotonic()` does
+   advance during sleep on Windows (measured: docs/power-states.md).
 5. **Daylight saving.** Local hour keys merge the repeated hour when clocks go back: two real
    hours share one row. Sums stay correct.
 
