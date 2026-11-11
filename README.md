@@ -9,45 +9,54 @@ Lightweight utilitary to track and report on app usage.
 - [ ] Resolve app name and icon
 - [x] Monitor the ongoing session
 - [x] Monitor the top apps
-- [ ] Dynamic dashboard filters
-- [ ] Automatically launches on startup
+- [x] Dynamic dashboard filters
+- [x] Automatically launches on startup
 - [ ] One-click install
 
-## Dev Installation & Run
+## Installation
 
-Setup a venv `python -m venv .venv`
+First install the python setup from the root (tested with *python 3.13*) : 
+- Setup a venv `python -m venv .venv`
+- Activate it `source .venv/bin/activate` (Mac/Linux) `.venv\Scripts\activate` (Windows)
+- Setup packages `pip install -r requirements.txt`
 
-Activate it `source .venv/bin/activate` (Mac/Linux) `.venv\Scripts\activate` (Windows)
+Then build the frontend from the `frontend/` folder :
+- `npm install && npm run build`
 
-Setup packages `pip install -r requirements.txt`
 
-Setup DB : Install sql lite here https://www.sqlite.org/download.html add it to your path
+## Run the project & Access the dashboard
 
-Run poller : `python -m poller`
+### Dev
 
-Run backend : `fastapi dev`
+- Run poller : `python -m poller`
+- Run backend : `fastapi dev`
+- Visit `localhost:8000`
 
-Visit `localhost:8000`
+### Production
+- Deploy poller & backend as scheduled startup tasks : `.\scripts\install_startup.ps1`
+- Visit `localhost:8765`
 
-### Data folder
 
-Everything an instance writes lives in its data folder, and at most one poller per
-data folder can run. The data folder is the project folder by default, or the one given
-by `--data-dir` (poller and prod server) or `GAME_TRACKER_DATA_DIR` (poller, prod server
+## Database
+
+SQLite: **nothing to install**, Python ships its own, which the poller and server use. To inspect the DB by hand, **optionally** get the "command-line tools" bundle from https://www.sqlite.org/download.html.
+
+## Data folder
+
+Everything written by a poller/backend instance lives in its data folder. 
+At most one poller per data folder can run. The data folder is the project folder by default, the one given
+by `--data-dir` (poller and prod server) or the `GAME_TRACKER_DATA_DIR` env variable (poller, prod server
 and `fastapi dev`).
 
 - DB: `<data folder>\database\game_tracker.db`
 - Logs: `<data folder>\logs\poller.log` and `server.log` (prod server only, `fastapi dev`
   logs to its terminal), info level and above. The per-poll debug output only shows
   in a terminal.
-- One poller per data folder: a second one on the same folder exits immediately.
-- Prod server, as the startup task runs it: `python -m backend.server` (no reload, no
-  access log), on `localhost:8765` (`--port` to change). It only reads the DB, so it
-  needs no lock: a second one on the same port fails to bind and exits.
+
 - Browse another instance's data from a dev backend:
   `$env:GAME_TRACKER_DATA_DIR = "<data folder>"; fastapi dev`
 
-### Launch the poller and the dashboard at logon
+## The poller and backend are startup tasks
 
 `.\scripts\install_startup.ps1` registers two Task Scheduler tasks that run with no
 console window, at every logon:
@@ -60,8 +69,7 @@ They run their own copy of the code: `%LOCALAPPDATA%\GameTracker\app` (`-AppDir`
 change), a git worktree of this repo at `origin/main`. Checking out a branch here never
 changes what they run. Each run of the script deploys: it moves that worktree to the
 latest `origin/main`, installs `requirements.txt`, builds its frontend and restarts both
-tasks. It borrows this checkout's `.venv` and `frontend/node_modules`, so create them
-first (see above).
+tasks. It borrows this checkout's `.venv` and `frontend/node_modules`.
 
 Each task is re-triggered every 5 minutes, which relaunches its process if it crashed.
 No admin rights needed. Re-run the script after a merge, or after moving the project,
@@ -71,6 +79,7 @@ This is the real instance: its data folder is `%LOCALAPPDATA%\GameTracker`
 (`-DataDir` to change, applies to both tasks), so a dev poller and `fastapi dev` run
 from a terminal use the project folder at the same time.
 
+## The poller has a tray icon
 
 The poller task passes `--tray`, which shows a dot in the notification area: green while
 tracking, grey while paused. Hover it for the status and data folder. Left-click it to open
@@ -81,13 +90,28 @@ the dashboard (http://localhost:8765, served by the server task). Right-click it
   keeps running and does nothing until resumed. Resuming starts new sessions right away;
 - Open log: `<data folder>\logs\poller.log`.
 
-### Frontend
+## Frontend
 
 `frontend/` — Vue 3 + Vite + TypeScript, served at `/`. Needs a one-off
 `npm install && npm run build` (see `frontend/README.md`).
 
 
 ## Architecture notes
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 500}}}%%
+flowchart TD
+    windows["Windows: Alt+Tab windows, foreground window, last input"]
+    poller["<b>Poller</b> · python -m poller<br/>GameSessionRegistry: one GameSession per open app, in memory<br/>each poll counts the time since the previous one as active,<br/>idle or background (time.monotonic()), then upserts every<br/>open session in one transaction<br/>a pause or a gap between polls (sleep) ends open sessions"]
+    db[("<b>SQLite</b> · #lt;data folder#gt;\database\game_tracker.db<br/>game_session: name, started_at, last_updated_at,<br/>active and idle seconds, is_active_window, is_idle")]
+    backend["<b>Backend</b> · FastAPI<br/>/api/ongoing: open sessions = updated in the last 2 polls<br/>/api/summary, /api/timeseries: seconds per app over a range<br/>also serves the built frontend at /"]
+    frontend["<b>Frontend</b> · Vue<br/>usePolling: the last response, and reconciledAt<br/>between fetches, live values tick locally:<br/>shown = backend value + (now - reconciledAt), at 1 Hz"]
+
+    windows -- "read every 5 s" --> poller
+    poller -- "upsert: one row per session" --> db
+    db -- "SQL, read only" --> backend
+    backend -- "JSON, fetched every 30 s" --> frontend
+```
 
 Voluntarily no ORM on this project to keep it simple. 
 The poller inserts to the DB directly, the backend queries it directly with SQL to serve the data.
@@ -97,8 +121,3 @@ The complexity is in the poller that reads system data to infer sessions.
 Pros : No need to bother with sqlalchemy, alembic, sqlmodel. 
 Cons : Hand-written migrations, doesn't scale well.
 
-
-# run locally 
-c:/Users/pacze/Documents/projects/game_tracker/.venv/Scripts/Activate.ps1
-fastapi dev
-python -m poller 
