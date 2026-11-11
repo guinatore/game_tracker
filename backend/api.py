@@ -12,15 +12,8 @@ api_router = APIRouter(prefix="/api")
 
 def get_open_session_clause():
     """
-    Sessions the poller updated in the last two polls. Revisit when the poller changes:
-    - /ongoing: the only definition of an open session: the table has no ended_at or is_open.
-    - Compares the OS clock (now) with last_updated_at, derived from time.monotonic()
-      (GameSession.get_unix): an OS clock adjustment during a session shifts one against the other.
-    - About one polling interval of headroom: a few seconds forward drops an open session
-      from /ongoing until it ends; backward keeps a closed one live for that long.
-    - Forward steps over 2 polling intervals already end sessions (poll gap check).
-    - Possible fix: in poll(), interrupt when time.time() - get_unix(time.monotonic())
-      exceeds a couple of seconds for any open session.
+    Sessions the poller updated in the last two polls. Revisit when the poller changes.
+    Compares now() with last_updated_at: both must stay on the OS clock (see GameSession).
     """
     cutoff = dt.datetime.now() - dt.timedelta(seconds=2 * POLLING_INTERVAL_SECONDS)
 

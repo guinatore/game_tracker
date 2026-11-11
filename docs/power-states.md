@@ -24,8 +24,7 @@ the System event log (Kernel-Power, Winlogon).
   display timeout, the first ~2 min without input count as active.
 - **Sleep.** A 299 s Modern Standby (Kernel-Power 506 to 507) left a 299 s gap between two
   polls on both clocks: `Poll gap: 299 s wall clock, 299 s monotonic`. `time.monotonic()`
-  is `QueryPerformanceCounter()` here, and it advances during sleep, so `get_unix()`, which
-  derives `last_updated_at` from it, does not drift after a sleep. Not tested: hibernate.
+  is `QueryPerformanceCounter()` here, and it advances during sleep. Not tested: hibernate.
 - **Shutdown.** With Fast Startup, "Shut down" logs off the user session (Winlogon 7002)
   and hibernates the kernel (Kernel-Power 42, `TargetState=6`), so `LastBootUpTime` does
   not change. The logoff kills the poller without running any of its code: no "Exiting" in
