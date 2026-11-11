@@ -37,7 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=DEV_SERVER_PORT,
         help="Port of the server reading this data folder, notified when the foreground "
-        "app changes so the dashboards refresh. Defaults to `fastapi dev`'s.",
+        "app changes so the dashboards refresh. Defaults to the dev server's.",
     )
     return parser
 

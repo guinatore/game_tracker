@@ -12,12 +12,12 @@ npm install
 npm run build      # emits dist/, which backend/main.py picks up automatically
 ```
 
-Then `fastapi dev` from the repo root and visit `localhost:8000`.
+Then `python -m backend.server --dev` from the repo root and visit `localhost:8000`.
 
 ## Developing
 
 ```
-fastapi dev              # terminal 1, repo root - serves the API on :8000
+python -m backend.server --dev   # terminal 1, repo root - serves the API on :8000
 cd frontend && npm run dev   # terminal 2 - HMR on :5173
 ```
 
