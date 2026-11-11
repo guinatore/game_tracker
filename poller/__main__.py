@@ -9,9 +9,10 @@ import os
 import sys
 import threading
 
-from database.config import DATA_DIR_ENV_VAR, data_dir
+from database.config import DATA_DIR_ENV_VAR, DEV_SERVER_PORT, data_dir
 from database.logging_setup import setup_logging
 from poller.lock import acquire_single_instance_lock
+from poller.notify import ServerNotifier
 from poller.poller import poll_and_register_windows, prepare_database
 
 logger = logging.getLogger(__name__)
@@ -30,6 +31,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--tray",
         action="store_true",
         help="Show an icon in the notification area to see the status and pause tracking.",
+    )
+    parser.add_argument(
+        "--server-port",
+        type=int,
+        default=DEV_SERVER_PORT,
+        help="Port of the server reading this data folder, notified when the foreground "
+        "app changes so the dashboards refresh. Defaults to `fastapi dev`'s.",
     )
     return parser
 
@@ -84,7 +92,7 @@ def main():
     # Ctrl+C reach the handlers below. The icon gets a thread of its own.
     tray = start_tray(tracking) if args.tray else None
     try:
-        poll_and_register_windows(tracking)
+        poll_and_register_windows(tracking, ServerNotifier(args.server_port))
     finally:
         # Covers a normal exit, a crash and Ctrl+C. Not a kill (Stop-ScheduledTask,
         # Task Manager): the process gets no chance to run code, and its tray icon

@@ -114,7 +114,7 @@ $User = "$env:USERDOMAIN\$env:USERNAME"
 # its own code. Task Scheduler defaults to C:\Windows\System32 otherwise.
 # --tray: with no console window, the tray icon is the only sign the poller runs.
 $PollerAction = New-ScheduledTaskAction -Execute $Pythonw `
-    -Argument "-m poller --data-dir `"$DataDir`" --tray" -WorkingDirectory $AppDir
+    -Argument "-m poller --data-dir `"$DataDir`" --tray --server-port $ServerPort" -WorkingDirectory $AppDir
 # Same data folder: the server reads the DB the poller writes, and logs next to it.
 $ServerAction = New-ScheduledTaskAction -Execute $Pythonw `
     -Argument "-m backend.server --data-dir `"$DataDir`" --port $ServerPort" -WorkingDirectory $AppDir

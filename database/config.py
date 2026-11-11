@@ -6,6 +6,8 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATABASE_NAME = "game_tracker.db"
 # The production server's port. Must match scripts/install_startup.ps1.
 SERVER_PORT = 8765
+# `fastapi dev`'s default port, which the Vite dev server proxies to.
+DEV_SERVER_PORT = 8000
 
 
 def data_dir() -> str:

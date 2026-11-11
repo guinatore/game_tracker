@@ -40,11 +40,13 @@ build`, so a type error never blocks you from seeing the app.
 
 ## Live durations
 
-Backend values are authoritative, fetched every 30s. Between fetches the UI
+Backend values are authoritative, fetched every 30s, and right away when the
+backend sends a `sessions-changed` server-sent event (`useServerEvents`): the
+poller reports focus and idle changes. Between fetches the UI
 ticks locally: `displayed = value_from_backend + (now - reconciledAt)`, driven
 by one shared `performance.now()` clock (`useLiveClock`). Monotonic, so a system
 clock adjustment can't make a running chronometer jump backwards.
 
-Swapping polling for SSE later means rewriting `usePolling.ts` only —
-components consume `data` / `reconciledAt` either way.
+Both triggers live in `usePolling.ts`: components consume `data` /
+`reconciledAt` either way.
 

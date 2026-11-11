@@ -111,6 +111,8 @@ flowchart TD
     poller -- "upsert: one row per session" --> db
     db -- "SQL, read only" --> backend
     backend -- "JSON, fetched every 30 s" --> frontend
+    poller -. "POST /api/events: focus or idle changed" .-> backend
+    backend -. "SSE: sessions-changed, refetch now" .-> frontend
 ```
 
 Voluntarily no ORM on this project to keep it simple. 
