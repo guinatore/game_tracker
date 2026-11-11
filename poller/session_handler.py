@@ -35,15 +35,18 @@ class GameSession:
     at its end sees:
     - active: in the foreground, with an input in the last IDLE_THRESHOLD_SECONDS;
     - idle: in the foreground, with no input for that long (is_idle);
-    - background: everything else. Not stored: (last_updated_at - started_at) - active - idle.
+    - background: everything else, not stored.
+
+    Two separate measures, from two clocks:
+    - started_at, last_updated_at: the OS clock (time.time()), as times of day.
+    - active, idle: sums of time.monotonic() intervals, so OS clock adjustments don't change them.
+    Not guaranteed: last_updated_at - started_at = active + idle + background. An OS clock
+    adjustment during the session, or a DST change (naive local time), breaks it.
     """
 
     def __init__(self, name: str):
         self.name: str = name
-        # Keep in memory both clocks to be able to reconcile unix from monotonic
-        # Also useful to compute process start and end
         self.__created_at_unix = time.time()
-        self.__created_at_monotonic = time.monotonic()
 
         # Useful for DB
         self.__time_active: float = 0
@@ -51,8 +54,9 @@ class GameSession:
         self.__is_foreground: bool = False
         self.__is_idle: bool = False
 
-        # For internal tracking
-        self.__last_updated_at_monotonic: float = self.__created_at_monotonic
+        # Both clocks at the last update: monotonic for the next interval, unix for the DB.
+        self.__last_updated_at_monotonic: float = time.monotonic()
+        self.__last_updated_at_unix: float = self.__created_at_unix
 
     def update(self, cur, is_foreground: bool, seconds_since_input: float) -> None:
         """
@@ -61,6 +65,7 @@ class GameSession:
         """
 
         now_monotonic: float = time.monotonic()
+        now_unix: float = time.time()
         interval = now_monotonic - self.__last_updated_at_monotonic
 
         self.__is_foreground = is_foreground
@@ -73,6 +78,7 @@ class GameSession:
                 self.__time_active += interval
 
         self.__last_updated_at_monotonic = now_monotonic
+        self.__last_updated_at_unix = now_unix
         self.write_to_db(cur)
 
     def clear_live_flags(self, cur) -> None:
@@ -91,9 +97,7 @@ class GameSession:
                 dt.datetime.fromtimestamp(self.__created_at_unix)
             ),
             last_updated_at=datetime_to_naive_sqlite(
-                dt.datetime.fromtimestamp(
-                    self.get_unix(self.__last_updated_at_monotonic)
-                )
+                dt.datetime.fromtimestamp(self.__last_updated_at_unix)
             ),
             activity_duration_seconds=self.__time_active,
             is_active_window=1 if self.__is_foreground else 0,
@@ -117,18 +121,6 @@ class GameSession:
     def has_been_active_once(self) -> bool:
         "before we have filter to remove backgrounds and overlays, small tool to filter on only the windows that were open"
         return self.__time_active + self.__time_idle > 0
-
-    def get_unix(self, monotonic: float):
-        """
-        Return the wall clock, from the session creation wall clock and elapsed time since creation.
-
-        This computation ensures timestamps are consistent within a session, and will be off-sync
-        with the OS clock if it gets adjusted.
-
-        What we're trying to achieve here is that elapsed_time =  session_last_update - session_start,
-        which isn't necessarily true if session_last_update is re-evaluated from the OS clock.
-        """
-        return monotonic - self.__created_at_monotonic + self.__created_at_unix
 
     def __repr__(self):
         return f"Game Session : {self.name}, started {dt.datetime.fromtimestamp(self.__created_at_unix).time()}, active for {self.__time_active}s, idle for {self.__time_idle}s"

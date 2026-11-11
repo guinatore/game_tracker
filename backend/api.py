@@ -2,23 +2,23 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 from fastapi.exceptions import RequestValidationError
-from backend.db_helper import dictify_rows, get_database_connection, merge_params
+from backend.db_helper import dictify_rows, get_database_connection
 import datetime as dt
 from poller.session_handler import datetime_to_naive_sqlite
 from poller.config import POLLING_INTERVAL_SECONDS
-import datetime as dt
-import time
 
 api_router = APIRouter(prefix="/api")
 
 
-def get_active_window_clause():
-    cutoff = dt.datetime.fromtimestamp(time.time()) - dt.timedelta(
-        seconds=2 * POLLING_INTERVAL_SECONDS
-    )
+def get_open_session_clause():
+    """
+    Sessions the poller updated in the last two polls. Revisit when the poller changes.
+    Compares now() with last_updated_at: both must stay on the OS clock (see GameSession).
+    """
+    cutoff = dt.datetime.now() - dt.timedelta(seconds=2 * POLLING_INTERVAL_SECONDS)
 
-    return "last_updated_at > :active_cutoff", {
-        "active_cutoff": datetime_to_naive_sqlite(cutoff)
+    return "last_updated_at > :open_cutoff", {
+        "open_cutoff": datetime_to_naive_sqlite(cutoff)
     }
 
 
@@ -26,7 +26,7 @@ def get_active_window_clause():
 def get_active_sessions():
     with get_database_connection() as connection:
         cur = connection.cursor()
-        clause, params = get_active_window_clause()
+        clause, params = get_open_session_clause()
         rows = cur.execute(
             f"""
             select *,
@@ -52,7 +52,9 @@ def to_local_naive(moment: dt.datetime) -> dt.datetime:
     return moment.replace(microsecond=0)
 
 
-def normalize_range(from_: dt.datetime, to: dt.datetime) -> tuple[dt.datetime, dt.datetime]:
+def normalize_range(
+    from_: dt.datetime, to: dt.datetime
+) -> tuple[dt.datetime, dt.datetime]:
     """Convert and check the `from`/`to` pair shared by the range endpoints."""
     start, end = to_local_naive(from_), to_local_naive(to)
     if start >= end:
@@ -90,26 +92,24 @@ def get_app_totals(start: dt.datetime, end: dt.datetime):
     when it runs past `end`: a session only stores one total of active
     seconds, so it cannot be split across days.
 
-    is_active_window only counts sessions the poller still updates: a session
-    keeps the flag it had at its last poll, so an app closed while in the
-    foreground would otherwise show as live forever.
+    is_active_window is the stored flag: the poller clears it when a session
+    ends. A crashed poller leaves it set on its last foreground app until it restarts.
     """
     with get_database_connection() as connection:
         cur = connection.cursor()
-        active_clause, active_params = get_active_window_clause()
         range_clause, range_params = get_started_in_range_clause(start, end)
         rows = cur.execute(
             f"""
             select
                 name,
                 sum(activity_duration_seconds) AS duration,
-                sum(is_active_window AND {active_clause}) != 0 AS is_active_window
+                max(is_active_window) AS is_active_window
             from game_session
             where {range_clause}
             group by name
             ;
         """,
-            merge_params(active_params, range_params),
+            range_params,
         ).fetchall()
 
     return dictify_rows(rows)
