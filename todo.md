@@ -5,7 +5,6 @@
 - dev DB: a script to copy the prod DB over the dev one. SQLite's backup API on the prod DB opened read-only (a consistent snapshot while the prod poller writes); refuse while a dev poller holds the dev data folder's lock. The copy keeps schema_migration, so the dev poller then runs the branch's own migrations. It is the way out of a MigrationMismatch in dev.
 - detect sleep from Windows events instead of poll gaps (WM_POWERBROADCAST: PBT_APMSUSPEND / PBT_APMRESUMEAUTOMATIC, from a hidden-window thread). Low value: the poll-gap check already ends sessions at most one poll late, a lock already counts as background, and gaps are rare (docs/power-states.md).
 - rename is_active_window to is_foreground_window: "active" now means foreground with recent input, so an idle session has is_active_window = 1 without being active. A column rename is not additive (older code breaks on the renamed DB): change the backend queries and the frontend types in the same PR.
-- migrations: when two PRs both append migration N, the second to merge renumbers its own. Git won't conflict on two appends, and the poller would refuse a DB that ran the other one.
 - automatically get display name from executable. how? From registered start menu entries. From app metadata. From window shortcut.
 - better name detection
 - app icon detection
@@ -15,9 +14,7 @@
 - charts: make the number of apps shown before "Other" configurable (maxNamed = 7 in rankEntries, shared by the doughnut and the bars)
 - filter on which apps to retrieve: an apps parameter on /api/summary and /api/timeseries, and a picker in the dashboard
 - key by game id instead of game name. We need a game registery at some point.
-- make a schema in readme. poller, in-memory- representation with session logic, db, backend, frontend with in memory representation & reconciliation
 - instead of constantly polling the DB : poller hooks the API when the user changed focus, the backend sends a SSE.
-- set logging to debug
 - custom filtering for time period. currently the "today" view gets wiped when going from 11:59pm to midnight.
 - tag app : game, web, productivity...
 - linux compatibility?
