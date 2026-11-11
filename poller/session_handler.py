@@ -127,6 +127,9 @@ class GameSession:
 
         What we're trying to achieve here is that elapsed_time =  session_last_update - session_start,
         which isn't necessarily true if session_last_update is re-evaluated from the OS clock.
+
+        The API compares last_updated_at with the OS clock to tell open sessions:
+        see backend.api.get_open_session_clause before changing this.
         """
         return monotonic - self.__created_at_monotonic + self.__created_at_unix
 
