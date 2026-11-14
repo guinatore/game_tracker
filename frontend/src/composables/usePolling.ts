@@ -1,6 +1,13 @@
 import { onScopeDispose, ref, shallowRef, watch, type Ref, type WatchSource } from 'vue'
 import { onSessionsChanged } from './useServerEvents'
 
+/*
+How long a tab back from hidden waits for the poller's next event before
+refetching anyway: a bit more than one poll (POLLING_INTERVAL_SECONDS in
+poller/config.py, not known here).
+*/
+const RETURN_GRACE_MS = 1_500
+
 export interface PollingOptions {
   /* Milliseconds between automatic refreshes. */
   intervalMs?: number
@@ -28,6 +35,9 @@ overtaken by the next tick and write a stale value.
 
 Also refetches on every `sessions-changed` server-sent event (useServerEvents).
 Components consume `data`/`reconciledAt` either way.
+
+A hidden tab fetches nothing: back to visible, it catches up on what it
+skipped (see onVisibilityChange).
 */
 export function usePolling<T>(fetcher: () => Promise<T>, options: PollingOptions = {}): Polling<T> {
   const { intervalMs = 30_000, watchSources = [], immediate = true } = options
@@ -65,22 +75,60 @@ export function usePolling<T>(fetcher: () => Promise<T>, options: PollingOptions
     }
   }
 
+  // Record what the tab skipped while not visible, for onVisibilityChange.
+  let missedTick = false
+  let missedEvent = false
+  // Set while a tab back from hidden waits for the poller's next event.
+  let graceTimer: number | undefined
+
+  function cancelGraceRefresh(): void {
+    window.clearTimeout(graceTimer)
+    graceTimer = undefined
+  }
+
   const timer = window.setInterval(() => {
     if (document.visibilityState === 'visible') void refresh()
+    else missedTick = true
   }, intervalMs)
 
-  // Pause while the tab is hidden - no point polling a dashboard nobody is
-  // looking at - and reconcile immediately when it comes back.
+  // On top of the interval polling, refetch as soon as the poller reports a change.
+  onSessionsChanged(() => {
+    if (document.visibilityState !== 'visible') {
+      missedEvent = true
+      return
+    }
+    cancelGraceRefresh() // Cancel any planned additional refresh.
+    void refresh()
+  })
+
   function onVisibilityChange(): void {
-    if (document.visibilityState === 'visible') void refresh()
+    if (document.visibilityState !== 'visible') {
+      // Hidden again before the grace ended: the refetch is still owed.
+      if (graceTimer !== undefined) {
+        cancelGraceRefresh()
+        missedEvent = true
+      }
+      return
+    }
+    // The tab is currently visible
+    if (missedEvent) {
+      // The sessions changed while hidden. 
+      // If we're coming from another window, the SSE will refresh anyway. The gracetimer prevents a double refresh.
+      // If we're coming from another tab, there won't be any SSE. So we refresh manually after a delay.
+      graceTimer = window.setTimeout(() => {
+        graceTimer = undefined
+        void refresh()
+      }, RETURN_GRACE_MS)
+    } else if (missedTick) {
+      // Back from another tab with no change in the background: only the durations moved, refetch them.
+      // We don't risk a double refresh here.
+      void refresh()
+    }
+    // Neither: the DB still holds what we show, and live values ticked locally.
+    missedEvent = false
+    missedTick = false
   }
   document.addEventListener('visibilitychange', onVisibilityChange)
-
-  // On top of the interval: refetch as soon as the poller reports a change.
-  // A hidden tab skips it, onVisibilityChange catches up.
-  onSessionsChanged(() => {
-    if (document.visibilityState === 'visible') void refresh()
-  })
 
   for (const source of watchSources) {
     watch(source, () => void refresh())
@@ -90,6 +138,7 @@ export function usePolling<T>(fetcher: () => Promise<T>, options: PollingOptions
 
   onScopeDispose(() => {
     window.clearInterval(timer)
+    cancelGraceRefresh()
     document.removeEventListener('visibilitychange', onVisibilityChange)
   })
 
