@@ -1,41 +1,29 @@
 # frontend
 
-Vue 3 + Vite + TypeScript frontend. Builds to static files; FastAPI serves them.
+Vue 3 + Vite + TypeScript frontend. Builds to static files (`dist/`), which
+`backend/main.py` serves at `/`.
 
-## First run
+Installing, building and running it: see the [main README](../README.md).
 
-Node 20+ is required (`winget install OpenJS.NodeJS.LTS`).
+## Tooling notes
 
-```
-cd frontend
-npm install
-npm run build      # emits dist/, which backend/main.py picks up automatically
-```
-
-Then `python -m backend.server --dev` from the repo root and visit `localhost:8000`.
-
-## Developing
-
-```
-python -m backend.server --dev   # terminal 1, repo root - serves the API on :8000
-cd frontend && npm run dev   # terminal 2 - HMR on :5173
-```
-
-Visit `localhost:5173`. Vite proxies `/api` through to FastAPI, so both
-frontends talk to the same backend.
-
-`npm run typecheck` runs `vue-tsc` — it is deliberately not part of `npm run
-build`, so a type error never blocks you from seeing the app.
+- `npm run dev` serves on `:5173` and proxies `/api` to the dev backend on
+  `:8000` (`vite.config.ts`), so the dev and built frontends talk to the same
+  backend.
+- `npm run typecheck` runs `vue-tsc`. It is deliberately not part of
+  `npm run build`, so a type error never blocks you from seeing the app.
 
 ## Where things live
 
 | Path | Role |
 |---|---|
 | `src/api/` | Typed fetch wrappers + the response shapes from `backend/api.py` |
-| `src/composables/` | Shared reactive state: filters, the 1 Hz clock, polling |
+| `src/composables/` | Shared reactive state: filters, the 1 Hz clock, polling, server events |
 | `src/charts/` | Chart.js registration and the CSS-token → Chart.js colour bridge |
-| `src/components/` | Presentational pieces, grouped by feature |
-| `src/views/` | The two pages |
+| `src/components/` | Presentational pieces, grouped by feature (`dashboard/`, `ongoing/`, `ui/`) |
+| `src/views/` | The two pages: Live and Dashboard |
+| `src/router/` | Hash-history routes, so FastAPI's static serving needs no catch-all |
+| `src/utils/` | Date (local timezone) and duration formatting helpers |
 | `src/styles/tokens.css` | **Every colour in the app.** Dark by default |
 
 ## Live durations
@@ -49,4 +37,3 @@ clock adjustment can't make a running chronometer jump backwards.
 
 Both triggers live in `usePolling.ts`: components consume `data` /
 `reconciledAt` either way.
-

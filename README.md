@@ -20,7 +20,7 @@ First install the python setup from the root (tested with *python 3.13*) :
 - Activate it `source .venv/bin/activate` (Mac/Linux) `.venv\Scripts\activate` (Windows)
 - Setup packages `pip install -r requirements.txt`
 
-Then build the frontend from the `frontend/` folder :
+Then build the frontend from the `frontend/` folder (requires Node 20+, `winget install OpenJS.NodeJS.LTS`) :
 - `npm install && npm run build`
 
 
@@ -30,7 +30,12 @@ Then build the frontend from the `frontend/` folder :
 
 - Run poller : `python -m poller`
 - Run backend : `python -m backend.server --dev`
-- Visit `localhost:8000`
+- If you want to work on the latest frontend version,
+  - Build it : `cd frontend && npm run build`
+  - Visit `localhost:8000`
+- If you intend on making changes on the frontend,
+  - Run the auto-reloading dev frontend : `cd frontend && npm run dev`
+  - Visit `localhost:5173`
 
 ### Production
 - Deploy poller & backend as scheduled startup tasks : `.\scripts\install_startup.ps1`
