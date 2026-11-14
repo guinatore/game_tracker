@@ -3,12 +3,13 @@ import os
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from backend.api import api_router
+from backend.events import events_router
+
 app = FastAPI()
 
-
-from backend.api import api_router
-
 app.include_router(api_router)
+app.include_router(events_router)
 
 
 # Paths are resolved from this file rather than the working directory, so the

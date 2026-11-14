@@ -14,10 +14,10 @@
 - charts: make the number of apps shown before "Other" configurable (maxNamed = 7 in rankEntries, shared by the doughnut and the bars)
 - filter on which apps to retrieve: an apps parameter on /api/summary and /api/timeseries, and a picker in the dashboard
 - key by game id instead of game name. We need a game registery at some point.
-- instead of constantly polling the DB : poller hooks the API when the user changed focus, the backend sends a SSE.
 - custom filtering for time period. currently the "today" view gets wiped when going from 11:59pm to midnight.
 - tag app : game, web, productivity...
 - linux compatibility?
+- dev tools in the venv: a requirements-dev.txt with black (26.5.1 here, installed by hand) and isort (VS Code's isort.path points to .venv, not installed). Then one formatting commit: at 88, black reformats 5 committed files.
 - number of sessions
 - custom per-app metadata (easy plugin implementation)
 - rewrite with states, but first decide what our states are. just idle and active?

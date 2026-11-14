@@ -20,7 +20,7 @@ First install the python setup from the root (tested with *python 3.13*) :
 - Activate it `source .venv/bin/activate` (Mac/Linux) `.venv\Scripts\activate` (Windows)
 - Setup packages `pip install -r requirements.txt`
 
-Then build the frontend from the `frontend/` folder :
+Then build the frontend from the `frontend/` folder (requires Node 20+, `winget install OpenJS.NodeJS.LTS`) :
 - `npm install && npm run build`
 
 
@@ -29,8 +29,13 @@ Then build the frontend from the `frontend/` folder :
 ### Dev
 
 - Run poller : `python -m poller`
-- Run backend : `fastapi dev`
-- Visit `localhost:8000`
+- Run backend : `python -m backend.server --dev`
+- If you want to work on the latest frontend version,
+  - Build it : `cd frontend && npm run build`
+  - Visit `localhost:8000`
+- If you intend on making changes on the frontend,
+  - Run the auto-reloading dev frontend : `cd frontend && npm run dev`
+  - Visit `localhost:5173`
 
 ### Production
 - Deploy poller & backend as scheduled startup tasks : `.\scripts\install_startup.ps1`
@@ -45,16 +50,15 @@ SQLite: **nothing to install**, Python ships its own, which the poller and serve
 
 Everything written by a poller/backend instance lives in its data folder. 
 At most one poller per data folder can run. The data folder is the project folder by default, the one given
-by `--data-dir` (poller and prod server) or the `GAME_TRACKER_DATA_DIR` env variable (poller, prod server
-and `fastapi dev`).
+by `--data-dir` or the `GAME_TRACKER_DATA_DIR` env variable (poller and server).
 
 - DB: `<data folder>\database\game_tracker.db`
-- Logs: `<data folder>\logs\poller.log` and `server.log` (prod server only, `fastapi dev`
+- Logs: `<data folder>\logs\poller.log` and `server.log` (prod server only, the dev server
   logs to its terminal), info level and above. The per-poll debug output only shows
   in a terminal.
 
 - Browse another instance's data from a dev backend:
-  `$env:GAME_TRACKER_DATA_DIR = "<data folder>"; fastapi dev`
+  `python -m backend.server --dev --data-dir "<data folder>"`
 
 ## The poller and backend are startup tasks
 
@@ -76,7 +80,7 @@ No admin rights needed. Re-run the script after a merge, or after moving the pro
 `-Uninstall` to remove both tasks and the worktree.
 
 This is the real instance: its data folder is `%LOCALAPPDATA%\GameTracker`
-(`-DataDir` to change, applies to both tasks), so a dev poller and `fastapi dev` run
+(`-DataDir` to change, applies to both tasks), so a dev poller and dev server run
 from a terminal use the project folder at the same time.
 
 ## The poller has a tray icon
@@ -111,6 +115,8 @@ flowchart TD
     poller -- "upsert: one row per session" --> db
     db -- "SQL, read only" --> backend
     backend -- "JSON, fetched every 30 s" --> frontend
+    poller -. "POST /api/events: focus or idle changed" .-> backend
+    backend -. "SSE: sessions-changed, refetch now" .-> frontend
 ```
 
 Voluntarily no ORM on this project to keep it simple. 

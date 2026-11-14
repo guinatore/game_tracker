@@ -28,6 +28,11 @@ async function getJson<T>(path: string, params?: Record<string, string>): Promis
   return (await response.json()) as T
 }
 
+/* Server-sent events: `sessions-changed` when the poller sees a change (backend/events.py). */
+export function openServerEvents(): EventSource {
+  return new EventSource(`${API_URL}/events`)
+}
+
 /* Live sessions */
 export function fetchOngoing(): Promise<OngoingSession[]> {
   return getJson<OngoingSession[]>('/ongoing')

@@ -118,8 +118,15 @@ class GameSession:
         """
         cur.execute(statement, row)
 
+    def live_state(self) -> tuple[bool, bool]:
+        """is_active_window and is_idle, as last written. If they ever move, the frontend needs to be updated."""
+        return self.__is_foreground, self.__is_idle
+
     def has_been_active_once(self) -> bool:
-        "before we have filter to remove backgrounds and overlays, small tool to filter on only the windows that were open"
+        """
+        Only sessions that were in the foreground at least once are written (and notified).
+        Without this, each poller start, resume and pause would write a zero-duration row per background app.
+        """
         return self.__time_active + self.__time_idle > 0
 
     def __repr__(self):
@@ -159,7 +166,10 @@ class GameSessionRegistry:
                         "Tracking was interrupted: open sessions end at their last poll"
                     )
                     self.__interrupt()
-            self.__last_poll_wall, self.__last_poll_monotonic = poll_wall, poll_monotonic
+            self.__last_poll_wall, self.__last_poll_monotonic = (
+                poll_wall,
+                poll_monotonic,
+            )
             yield
 
     @contextmanager
@@ -238,7 +248,9 @@ class GameSessionRegistry:
 
         self.game_sessions[name] = GameSession(name=name)
 
-    def update_session(self, name: str, is_foreground: bool, seconds_since_input: float):
+    def update_session(
+        self, name: str, is_foreground: bool, seconds_since_input: float
+    ):
         """Count the time since the session's last update. Inside poll()."""
         if name not in self.game_sessions:
             raise KeyError(f"Session {name} doesn't exists")
@@ -246,6 +258,18 @@ class GameSessionRegistry:
             cur=self.__write_cursor(),
             is_foreground=is_foreground,
             seconds_since_input=seconds_since_input,
+        )
+
+    def live_state(self) -> frozenset[tuple[str, bool, bool]]:
+        """
+        What the dashboard shows of the open sessions, besides their durations:
+        the ones written to the DB, with their live flags. A change is worth
+        notifying the server (poller.notify).
+        """
+        return frozenset(
+            (name, *session.live_state())
+            for name, session in self.game_sessions.items()
+            if session.has_been_active_once()
         )
 
     def __repr__(self):
