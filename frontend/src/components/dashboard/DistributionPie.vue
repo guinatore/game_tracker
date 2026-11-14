@@ -107,6 +107,13 @@ function share(seconds: number): string {
   height: 240px;
 }
 
+.distribution__chart canvas {
+  /* giving the canvas (root element of the chart) a position
+   to be able to specify its z-index */
+  position: relative;
+  z-index: 1; /* above the center text */
+}
+
 .distribution__center {
   position: absolute;
   inset: 0;
