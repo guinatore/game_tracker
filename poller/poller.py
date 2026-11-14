@@ -81,7 +81,29 @@ def poll_and_register_windows(
 
 
 def get_database_connection():
-    return sqlite3.connect(database_path())
+    """
+    A connection with synchronous=NORMAL, set on every connection: SQLite doesn't store it in
+    the DB file.
+    Paired with the wal mode, this offers better performance (see docs/cost.md)
+    """
+    con = sqlite3.connect(database_path())
+    con.execute("PRAGMA synchronous=NORMAL")
+    return con
+
+
+def enable_wal(con: sqlite3.Connection):
+    """
+    Switch the DB to the WAL journal, stored in the DB file: done once, then a no-op.
+
+    Raises if the switch fails: synchronous=NORMAL is only safe with WAL.
+    """
+    previous = con.execute("PRAGMA journal_mode").fetchone()[0]
+    if previous == "wal":
+        return
+    mode = con.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+    if mode != "wal":
+        raise RuntimeError(f"Could not switch the DB to WAL: it stays in {mode}")
+    logger.info(f"Switched the DB from the {previous} journal to WAL")
 
 
 def setup_database():
@@ -92,6 +114,7 @@ def setup_database():
     os.makedirs(os.path.dirname(database_path()), exist_ok=True)
     con = get_database_connection()
     try:
+        enable_wal(con)
         migrate(con)
     finally:
         con.close()
