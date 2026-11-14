@@ -4,6 +4,9 @@ Measured on 2026-11-11 on the dev machine (Windows 11, Intel hybrid CPU, 20 core
 threads, Python 3.13.2), to decide whether `POLLING_INTERVAL_SECONDS` (5 s) can go down.
 227 top-level windows open, 4 of them in Alt+Tab, 4 apps.
 
+**Outcome:** the poller now polls every 1 s, with the DB in WAL mode (see "The commit is the
+lever"). The figures below were measured at 5 s on the rollback journal, unless stated.
+
 ## At a glance
 
 | Part | CPU (% of one core) | Other |
@@ -77,7 +80,7 @@ polling frequency. From the prod figures, while logged on:
 
 | Interval | CPU (one core) | Written per day (24 h of polling) |
 |---|---|---|
-| 5 s (now) | 0.23% | 1.6 GiB |
+| 5 s (as measured) | 0.23% | 1.6 GiB |
 | 2 s | 0.6% | 4.0 GiB |
 | 1 s | 1.2% | 8.1 GiB |
 
@@ -90,15 +93,43 @@ The same benchmark, with only the SQLite settings changed:
 
 | Setting | DB commit | Whole poll (CPU) | Written per poll |
 |---|---|---|---|
-| `journal_mode=delete`, `synchronous=FULL` (now) | 1.49 ms | 0.88 ms | 24.5 KiB |
+| `journal_mode=delete`, `synchronous=FULL` (before) | 1.49 ms | 0.88 ms | 24.5 KiB |
 | `synchronous=OFF` | 0.45 ms | 0.66 ms | not measured |
 | `journal_mode=WAL`, `synchronous=NORMAL` | 0.03 ms | 0.21 ms | 8.1 KiB |
 
-WAL with `synchronous=NORMAL` makes the commit 50× faster and writes a third as much: it
-appends to a `-wal` file instead of creating and deleting a journal, and skips the flush on
-most commits.
+WAL with `synchronous=NORMAL` makes the commit 50× faster and writes a third as much. Two
+independent settings, each with its share:
 
-Not measured: prod with WAL. Its 4 spread-out rows would give a different count.
+- `journal_mode` decides where a commit goes. `delete` (the default) copies each page it
+  changes to a rollback journal, created and deleted on every commit. `WAL` appends the new
+  pages to a `-wal` file instead.
+- `synchronous` decides when the disk is flushed. `FULL` (the default) flushes after every
+  commit. In WAL mode, `NORMAL` only flushes around checkpoints: "no sync operations occur
+  during most transactions" ([pragma docs](https://www.sqlite.org/pragma.html)).
+
+#### Measured on real pollers
+
+On 2026-11-14, two real pollers side by side, both polling every 1 s, each on its own copy
+of the dev DB (backup API), sampled from outside over the same 2 minutes after a 10 s
+warm-up: one on the rollback journal, one with WAL and `synchronous=NORMAL`.
+
+| Poller, 1 s | CPU per poll | % of one core | Written per poll | Write calls (2 min) |
+|---|---|---|---|---|
+| `journal_mode=delete`, `synchronous=FULL` | 3.8 ms | 0.38% | 24.9 KiB | 1904 |
+| `journal_mode=WAL`, `synchronous=NORMAL` | 1.6 ms | 0.16% | 8.4 KiB | 720 |
+
+Same ratios as the benchmark: WAL writes a third as much, and the poller uses less than half
+the CPU.
+
+- **No checkpoint in the window.** The WAL reached 1.05 MiB in 2 minutes (119 polls × 8.4
+  KiB), short of the 4 MiB that triggers one. A checkpoint copies each changed page once
+  into the DB: at most the whole 92 KiB DB every ~8 minutes, a fraction of a KiB per poll.
+- **Rows that sit together.** As with the second poller above, the new sessions' rows of a
+  freshly started poller are next to each other. Prod's spread-out rows wrote 4× more per
+  poll than the benchmark on the rollback journal. Not measured: prod with WAL. The rollback
+  journal writes each changed page twice (journal, then DB), WAL once, so the third should
+  hold: about 33 KiB per poll, 2.7 GiB per day at 1 s. A projection, to check on prod after
+  the deploy.
 
 #### Turning the journal off is not an option
 
@@ -123,8 +154,10 @@ From the [pragma docs](https://www.sqlite.org/pragma.html):
   following a power loss or system crash." At worst, the last polls before a power cut.
 - "Transactions are durable across application crashes regardless of the synchronous
   setting or journal mode." The poller killed at shutdown loses nothing.
-- "The WAL journaling mode is persistent": set once, it stays in the DB file. The docs don't
-  say whether `synchronous` persists: test it, or set it on every connection.
+- "The WAL journaling mode is persistent": set once, it stays in the DB file. `synchronous`
+  does not: tested on SQLite 3.45.3, a second connection reads back FULL. The poller sets it
+  on each of its connections (`get_database_connection()`); the server only reads, where it
+  doesn't matter.
 
 #### The WAL file stays bounded
 
@@ -132,8 +165,8 @@ From the [WAL docs](https://www.sqlite.org/wal.html):
 
 - SQLite checkpoints (copies the logged pages back into the DB) "whenever a COMMIT occurs
   that causes the WAL file to be 1000 pages or more in size". With 4 KiB pages and the
-  benchmark's 8 KiB per poll, about every 500 polls (40 min at 5 s). The measured writes
-  include these checkpoints.
+  benchmark's 8 KiB per poll, about every 500 polls (40 min at 5 s, 8 min at 1 s). The
+  measured writes include these checkpoints.
 - After a checkpoint the file is reused from the start, not truncated, so it levels off
   around 4 MiB. `PRAGMA journal_size_limit` makes the checkpoint truncate it to that size,
   if 4 MiB is too much. Lowering `wal_autocheckpoint` would also keep it smaller, at the cost
@@ -144,10 +177,20 @@ From the [WAL docs](https://www.sqlite.org/wal.html):
 - It only grows without bound "if there is always at least one active reader". The server
   opens a connection per request and closes it within milliseconds: there are gaps.
 
-#### The DB becomes two files
+#### The DB comes with two more files
 
-"If a database file is separated from its WAL file, then transactions that were previously
-committed to the database might be lost, or the database file might become corrupted."
+While a connection is open, `game_tracker.db` comes with:
+
+- `game_tracker.db-wal`: the WAL itself, the commits not yet checkpointed into the DB.
+- `game_tracker.db-shm`: shared memory between the connections, to coordinate them and find
+  pages in the WAL without scanning it. The first connection rebuilds it from the WAL: "The
+  shm file does not contain any database content and is not required to recover the
+  database following a crash" ([WAL file format](https://www.sqlite.org/walformat.html)).
+  A copy doesn't need it.
+
+The `-wal` is the one that must stay with the DB: "If a database file is separated from its
+WAL file, then transactions that were previously committed to the database might be lost, or
+the database file might become corrupted."
 
 - Copying `database\game_tracker.db` alone is only safe after the poller stopped cleanly.
   After a kill, the WAL is still there.
@@ -158,11 +201,13 @@ committed to the database might be lost, or the database file might become corru
 These values depend on `POLLING_INTERVAL_SECONDS`:
 
 - **Poll-gap check** (`MAX_EXPECTED_POLLING_INTERVAL_SECONDS`, 3 intervals): at 1 s, any
-  3 s freeze of the poller ends the open sessions.
-- **Open-session cutoff** (`get_open_session_clause`, 2 intervals): timestamps are stored to
-  the second, so `last_updated_at` and the cutoff are each up to 1 s off. At 1 s, a row
-  updated 1 s ago can already look closed, and sessions would flicker on the live tab. Below
-  about 3 s, the cutoff needs a margin that doesn't scale with the interval.
+  3 s freeze of the poller would end the open sessions. Hence a 15 s floor: unchanged at
+  5 s, and a freeze must last 15 s at 1 s.
+- **Open-session cutoff** (`get_open_session_clause`, 2 intervals): timestamps stored to
+  the second made `last_updated_at` and the cutoff each up to 1 s off, so at 1 s a row
+  updated 1 s ago could already look closed, and sessions flickered on the live tab. They
+  are now stored to the millisecond: a row is at most one poll (~1.01 s) old when read, well
+  within 2 intervals.
 - **SSE delay**: the dashboard learns of a focus change one poll later at most.
 - **Accuracy**: a new session counts nothing on its first poll, so each one loses up to an
   interval.

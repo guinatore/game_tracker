@@ -1,13 +1,13 @@
 # What the poller sees: lock, screen off, sleep, shutdown
 
 Measured on 2026-11-10 on the dev machine (Windows 11, Modern Standby: S0 low-power idle,
-no S3; Fast Startup on), with a dev poller at debug level and a 60 s idle threshold, against
+no S3; Fast Startup on), with a dev poller at debug level, polling every 5 s, and a 60 s idle threshold, against
 the System event log (Kernel-Power, Winlogon).
 
 | Machine state | Polls | Foreground app counted as | Sessions |
 |---|---|---|---|
-| Locked (Win+L), screen on | Continue every 5 s | Background: no app is in the foreground | Stay open |
-| Screen off, then Modern Standby (no input for the display timeout) | Continue every 5 s, standby included | Idle after the idle threshold, then background from the standby on | Stay open |
+| Locked (Win+L), screen on | Continue at every poll | Background: no app is in the foreground | Stay open |
+| Screen off, then Modern Standby (no input for the display timeout) | Continue at every poll, standby included | Idle after the idle threshold, then background from the standby on | Stay open |
 | Sleep (Start → Sleep: Modern Standby) | Stop: a gap as long as the sleep | Nothing during the gap | End at their last poll (poll-gap check) |
 | Shut down (Fast Startup) | The poller is killed: the session logs off | Nothing | Last row written at the last poll; `reset_active_windows()` clears the live flags at the next start |
 
