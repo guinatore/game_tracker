@@ -52,10 +52,9 @@ Everything written by a poller/backend instance lives in its data folder.
 At most one poller per data folder can run. The data folder is the project folder by default, the one given
 by `--data-dir` or the `GAME_TRACKER_DATA_DIR` env variable (poller and server).
 
-- DB: `<data folder>\database\game_tracker.db`. While a poller runs, it comes with
-  `game_tracker.db-wal` and `game_tracker.db-shm` (the WAL journal, see `docs/cost.md`):
-  the recent commits are only in the `-wal` file. Copy the DB with SQLite's backup API, or
-  all three files with the poller stopped, never `game_tracker.db` alone.
+- DB: `<data folder>\database\game_tracker.db`, with `game_tracker.db-wal` and
+  `game_tracker.db-shm` next to it (SQLite's WAL journal, see `docs/cost.md`). The `-wal`
+  holds the latest commits. To copy the DB alone, use SQLite's backup API that handles these.
 - Logs: `<data folder>\logs\poller.log` and `server.log` (prod server only, the dev server
   logs to its terminal), info level and above. The per-poll debug output only shows
   in a terminal.

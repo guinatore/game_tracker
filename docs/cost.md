@@ -173,13 +173,16 @@ From the [WAL docs](https://www.sqlite.org/wal.html):
   of more writes.
 - "When the last connection to a database closes, that connection does one last checkpoint
   and then deletes the WAL". The poller keeps its connection open, so the WAL lives as long
-  as the poller. After a kill it stays on disk, and the next connection recovers it.
+  as the poller. A killed poller doesn't checkpoint: the WAL stays on disk until another
+  connection opens and closes, which recovers it, checkpoints and deletes it. Seen on dev:
+  after a kill, the dev server's next request removed the WAL, with the last poll in the DB.
 - It only grows without bound "if there is always at least one active reader". The server
   opens a connection per request and closes it within milliseconds: there are gaps.
 
 #### The DB comes with two more files
 
-While a connection is open, `game_tracker.db` comes with:
+While a connection is open, and after a kill until the next connection closes,
+`game_tracker.db` comes with:
 
 - `game_tracker.db-wal`: the WAL itself, the commits not yet checkpointed into the DB.
 - `game_tracker.db-shm`: shared memory between the connections, to coordinate them and find
@@ -192,8 +195,9 @@ The `-wal` is the one that must stay with the DB: "If a database file is separat
 WAL file, then transactions that were previously committed to the database might be lost, or
 the database file might become corrupted."
 
-- Copying `database\game_tracker.db` alone is only safe after the poller stopped cleanly.
-  After a kill, the WAL is still there.
+- The poller is killed at every shutdown (docs/power-states.md) and by every deploy
+  (`Stop-ScheduledTask`): in prod, a `-wal` is nearly always there. Copy the three files
+  together, or use the backup API. Never delete the `-wal`.
 - The todo's prod-to-dev copy uses SQLite's backup API, which handles the WAL.
 
 ### What else a shorter interval changes
