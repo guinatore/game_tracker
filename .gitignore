@@ -219,4 +219,9 @@ __marimo__/
 
 # Project Specific:
 *.db
+# SQLite's journals, next to the DB: the rollback journal during a commit, the WAL and its
+# index while a connection is open (docs/cost.md)
+*.db-journal
+*.db-wal
+*.db-shm
 logs/
