@@ -26,6 +26,8 @@ export interface AppTotal {
   duration: number
   /** SQLite boolean: 0 or 1. */
   is_active_window: number // to check
+  /** SQLite boolean: in the foreground with no input for 5 minutes. */
+  is_idle: number
 }
 
 export type BucketKey = 'day' | 'week' | 'month'

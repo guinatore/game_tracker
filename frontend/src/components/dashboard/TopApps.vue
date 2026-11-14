@@ -30,13 +30,16 @@ const grandTotal = computed(() =>
 
 const top = computed(() =>
   ranked.value.slice(0, props.count ?? 3).map((entry, index) => {
-    const live = entry.is_active_window === 1
-    const seconds = entry.duration + (live ? elapsed.value : 0)
+    const focused = entry.is_active_window === 1
+    const idle = entry.is_idle === 1
+    // Active time only advances while the app is in front and not idle, as on the Live page.
+    const seconds = entry.duration + (focused && !idle ? elapsed.value : 0)
 
     return {
       name: entry.name,
       color: palette.value[index],
-      live,
+      focused,
+      idle,
       value: formatShort(seconds),
       detail:
         grandTotal.value > 0
@@ -56,7 +59,8 @@ const top = computed(() =>
       :value="app.value"
       :color="app.color"
       :detail="app.detail"
-      :live="app.live"
+      :focused="app.focused"
+      :idle="app.idle"
     />
   </div>
 </template>

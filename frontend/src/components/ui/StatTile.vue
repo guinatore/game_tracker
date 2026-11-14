@@ -8,18 +8,21 @@ withDefaults(
     value: string
     color?: string
     detail?: string
-    live?: boolean  // True while the app is in the foreground right now. 
+    focused?: boolean  // True while the app is in the foreground right now.
+    idle?: boolean  // In the foreground, with no input for 5 minutes. Shown over focused.
   }>(),
-  { color: undefined, detail: undefined, live: false },
+  { color: undefined, detail: undefined, focused: false, idle: false },
 )
 </script>
 
 <template>
-  <div class="stat-tile" :class="{ 'is-live': live }">
+  <div class="stat-tile" :class="{ 'is-focused': focused && !idle, 'is-idle': idle }">
     <div class="stat-tile__label">
       <span v-if="color" class="stat-tile__dot" :style="{ background: color }" aria-hidden="true" />
       <span class="stat-tile__name" :title="label">{{ label }}</span>
-      <span v-if="live" class="stat-tile__live" title="In the foreground now">live</span>
+      <span v-if="idle" class="stat-tile__badge stat-tile__badge--idle"
+        title="In the foreground, no input for 5 minutes">afk</span>
+      <span v-else-if="focused" class="stat-tile__badge" title="In the foreground now">focused</span>
     </div>
     <div class="stat-tile__value">{{ value }}</div>
     <div v-if="detail" class="stat-tile__detail">{{ detail }}</div>
@@ -35,8 +38,12 @@ withDefaults(
   min-width: 0;
 }
 
-.stat-tile.is-live {
+.stat-tile.is-focused {
   border-color: color-mix(in srgb, var(--good) 45%, transparent);
+}
+
+.stat-tile.is-idle {
+  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
 }
 
 .stat-tile__label {
@@ -61,13 +68,17 @@ withDefaults(
   text-overflow: ellipsis;
 }
 
-.stat-tile__live {
+.stat-tile__badge {
   margin-left: auto;
   flex: none;
   font-size: 10px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--good);
+}
+
+.stat-tile__badge--idle {
+  color: var(--warning);
 }
 
 .stat-tile__value {
