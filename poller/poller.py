@@ -94,22 +94,16 @@ def get_database_connection():
 def enable_wal(con: sqlite3.Connection):
     """
     Switch the DB to the WAL journal, stored in the DB file: done once, then a no-op.
+
+    Raises if the switch fails: synchronous=NORMAL is only safe with WAL.
     """
     previous = con.execute("PRAGMA journal_mode").fetchone()[0]
     if previous == "wal":
         return
-    try:
-        # Needs every other connection out of its transaction: waits for the server's
-        # reads up to the connection's busy timeout (5 s), then raises "database is locked".
-        mode = con.execute("PRAGMA journal_mode=WAL").fetchone()[0]
-    except sqlite3.OperationalError as exc:
-        mode = f"error: {exc}"
-    if mode == "wal":
-        logger.info(f"Switched the DB from the {previous} journal to WAL")
-    else:
-        logger.warning(
-            f"Could not switch the DB to WAL ({mode}), it stays in {previous}"
-        )
+    mode = con.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+    if mode != "wal":
+        raise RuntimeError(f"Could not switch the DB to WAL: it stays in {mode}")
+    logger.info(f"Switched the DB from the {previous} journal to WAL")
 
 
 def setup_database():
