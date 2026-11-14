@@ -92,8 +92,9 @@ def get_app_totals(start: dt.datetime, end: dt.datetime):
     when it runs past `end`: a session only stores one total of active
     seconds, so it cannot be split across days.
 
-    is_active_window is the stored flag: the poller clears it when a session
-    ends. A crashed poller leaves it set on its last foreground app until it restarts.
+    is_active_window and is_idle are the stored flags: the poller clears both when a
+    session ends, so only the app's open session can set them. A crashed poller leaves
+    them set on its last foreground app until it restarts.
     """
     with get_database_connection() as connection:
         cur = connection.cursor()
@@ -103,7 +104,8 @@ def get_app_totals(start: dt.datetime, end: dt.datetime):
             select
                 name,
                 sum(activity_duration_seconds) AS duration,
-                max(is_active_window) AS is_active_window
+                max(is_active_window) AS is_active_window,
+                max(is_idle) AS is_idle
             from game_session
             where {range_clause}
             group by name
