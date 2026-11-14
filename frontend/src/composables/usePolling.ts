@@ -1,4 +1,5 @@
 import { onScopeDispose, ref, shallowRef, watch, type Ref, type WatchSource } from 'vue'
+import { onSessionsChanged } from './useServerEvents'
 
 export interface PollingOptions {
   /* Milliseconds between automatic refreshes. */
@@ -25,8 +26,8 @@ Fetch on an interval, reconciling local state with the backend.
 Deliberately never runs two requests at once: a slow response cannot be
 overtaken by the next tick and write a stale value.
 
-When the poller is swapped for server-sent events, this file is the only
-thing that changes - components consume `data`/`reconciledAt` either way.
+Also refetches on every `sessions-changed` server-sent event (useServerEvents).
+Components consume `data`/`reconciledAt` either way.
 */
 export function usePolling<T>(fetcher: () => Promise<T>, options: PollingOptions = {}): Polling<T> {
   const { intervalMs = 30_000, watchSources = [], immediate = true } = options
@@ -37,9 +38,15 @@ export function usePolling<T>(fetcher: () => Promise<T>, options: PollingOptions
   const reconciledAt = ref(performance.now())
 
   let inFlight = false
+  // A refresh asked for while one is in flight: that one may have read the DB
+  // before the change, so another runs when it ends.
+  let rerun = false
 
   async function refresh(): Promise<void> {
-    if (inFlight) return
+    if (inFlight) {
+      rerun = true
+      return
+    }
     inFlight = true
 
     try {
@@ -51,6 +58,10 @@ export function usePolling<T>(fetcher: () => Promise<T>, options: PollingOptions
     } finally {
       inFlight = false
       initialLoading.value = false
+      if (rerun) {
+        rerun = false
+        void refresh()
+      }
     }
   }
 
@@ -64,6 +75,12 @@ export function usePolling<T>(fetcher: () => Promise<T>, options: PollingOptions
     if (document.visibilityState === 'visible') void refresh()
   }
   document.addEventListener('visibilitychange', onVisibilityChange)
+
+  // On top of the interval: refetch as soon as the poller reports a change.
+  // A hidden tab skips it, onVisibilityChange catches up.
+  onSessionsChanged(() => {
+    if (document.visibilityState === 'visible') void refresh()
+  })
 
   for (const source of watchSources) {
     watch(source, () => void refresh())
