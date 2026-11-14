@@ -11,8 +11,15 @@ logger = logging.getLogger(__name__)
 
 
 def datetime_to_naive_sqlite(dt: dt.datetime | dt.date) -> str:
-    # To move somewhere else
+    """Whole seconds: for range bounds. See datetime_to_naive_sqlite_ms for stored timestamps."""
     return dt.strftime("%Y-%m-%d %H:%M:%S")
+
+
+def datetime_to_naive_sqlite_ms(value: dt.datetime) -> str:
+    """
+    With milliseconds, e.g. "2026-11-14 15:20:17.123"
+    """
+    return value.isoformat(sep=" ", timespec="milliseconds")
 
 
 class DatabaseGameSession(TypedDict):
@@ -93,10 +100,10 @@ class GameSession:
     def to_database_session(self) -> DatabaseGameSession:
         return DatabaseGameSession(
             name=self.name,
-            started_at=datetime_to_naive_sqlite(
+            started_at=datetime_to_naive_sqlite_ms(
                 dt.datetime.fromtimestamp(self.__created_at_unix)
             ),
-            last_updated_at=datetime_to_naive_sqlite(
+            last_updated_at=datetime_to_naive_sqlite_ms(
                 dt.datetime.fromtimestamp(self.__last_updated_at_unix)
             ),
             activity_duration_seconds=self.__time_active,

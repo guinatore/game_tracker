@@ -4,7 +4,7 @@ from fastapi import APIRouter, Query
 from fastapi.exceptions import RequestValidationError
 from backend.db_helper import dictify_rows, get_database_connection
 import datetime as dt
-from poller.session_handler import datetime_to_naive_sqlite
+from poller.session_handler import datetime_to_naive_sqlite, datetime_to_naive_sqlite_ms
 from poller.config import POLLING_INTERVAL_SECONDS
 
 api_router = APIRouter(prefix="/api")
@@ -18,7 +18,7 @@ def get_open_session_clause():
     cutoff = dt.datetime.now() - dt.timedelta(seconds=2 * POLLING_INTERVAL_SECONDS)
 
     return "last_updated_at > :open_cutoff", {
-        "open_cutoff": datetime_to_naive_sqlite(cutoff)
+        "open_cutoff": datetime_to_naive_sqlite_ms(cutoff)
     }
 
 
