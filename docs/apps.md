@@ -1,0 +1,146 @@
+# Apps: identity, name and icon
+
+What makes two windows the same app, and where its name and icon come from.
+Code: [poller/app_resolver.py](../poller/app_resolver.py). To see it on the apps open
+right now: `python -m debug.resolve_apps --icons-dir icons`.
+
+## An app is its exe name
+
+`AppResolver.key` keys an app by its exe file name, lowercased: `discord.exe`.
+
+The full path would be more precise, but it changes while the app stays the same:
+
+- Updates: Discord runs from `%LOCALAPPDATA%\Discord\app-1.0.9268\Discord.exe`, and the
+  `app-<version>` folder changes with every update.
+- Moves: a Steam library moved to another drive moves every game in it.
+
+Lowercased because Windows file names are case-insensitive.
+
+### Limitation: apps sharing an exe name are one app
+
+Two different apps with the same exe name share a key: two games that both ship a
+`Launcher.exe` count as one app, with one name, one icon and one play time.
+Sessions already merge them the same way: `apps_from_windows()` logs a
+"Display name collision" warning when it happens.
+
+If it becomes a problem, the full path can disambiguate later: keep the exe name as the
+key, and split an app only when two of its paths are open at the same time.
+
+### The key is a lookup, not the primary key
+
+The `app` table gets `id INTEGER PRIMARY KEY`, the key goes in `key TEXT NOT NULL UNIQUE`,
+and sessions point to the app with `app_id`.
+
+The key is going to change: Store apps move to their AUMID (below), and two apps with the
+same exe name may be split by path. With the key as primary key, each change rewrites
+every session pointing to it, and changing a primary key in SQLite rebuilds the table.
+With an id, it only changes the `app` table, and sessions keep their `app_id`.
+
+No `AUTOINCREMENT`: `INTEGER PRIMARY KEY` already numbers rows. `AUTOINCREMENT` only
+stops a deleted id from being reused, at the cost of an extra internal table.
+
+## Name
+
+`AppResolver.name()` reads the exe's version resource: `FileDescription`, else `ProductName`,
+else `None`. The caller then falls back to the exe name without `.exe`.
+
+It isn't always a good name for a game:
+
+- Geometry Dash has no version resource at all: `None`.
+- Steam's window belongs to `steamwebhelper.exe`: "Steam Client WebHelper".
+
+So a hand-written name (`executable_to_game` in `poller/win_api.py`) has to stay first.
+Order when displaying: hand-written name, resolved name, exe name.
+
+## Icon
+
+`AppResolver.icon_png()` returns the exe's first icon as a PNG: its largest image, up to
+`ICON_SIZE` (256 px). An uninstalled app can't be read again, so it keeps the best image,
+and the browser shrinks it.
+
+Which sizes an exe holds is up to its author: of 295 exes with an icon in Windows and
+Program Files, 218 go up to 256 px, the others stop between 16 and 166 px. Asked for a
+size the exe lacks, Windows scales the closest image without saying so. So
+`AppResolver.largest_icon_size()` reads the icon's directory first, and the icon is never upscaled.
+On those 295 exes, the PNG has the same pixels as the image stored in the exe.
+
+The directory lists the icon's images. Discord's, 62 bytes:
+
+```
+00 00 01 00 04 00                          header: reserved, type 1 (icon), 4 images
+10 10 00 00 01 00 20 00 68 04 00 00 01 00  image 1: width 16, height 16, ...,
+                                           32 bits a pixel, 1128 bytes, resource 1
+...                                        images 2 to 4: width 32, 48, 0 (= 256)
+```
+
+| Size | 5 apps, total | Per app |
+| --- | --- | --- |
+| 32 px | 7.9 KB | 1.1 to 2.4 KB |
+| 64 px | 24.0 KB | 2.2 to 7.2 KB |
+| 256 px | 132.8 KB | 6.7 to 55.3 KB |
+
+A browser can shrink a bigger icon. Shrinking the 256 px images of these 5 apps to 32 px
+gave the same look as their own 32 px image.
+
+It reads the icon's pixels instead of drawing it, since drawing onto a bitmap loses the
+alpha channel. Icons older than Windows XP have no alpha: their 1-bit mask gives the
+transparency instead.
+
+No other source gives desktop apps a ready-made PNG:
+
+- The window's icon, which the taskbar shows, has the same pixels as the exe's.
+- Shortcuts store no image, only where to find one: an `.exe`, `.dll` or `.ico`
+  (98 `.lnk` and 27 `.url` checked in the Start menu and on the desktop).
+
+### Where icons are stored
+
+Not decided yet: `AppResolver.resolve()` returns the PNG in memory and writes nothing. The choice
+comes with the `app` table migration. Two options:
+
+| | BLOB column in the `app` table (recommended) | PNG files, `<data dir>/icons/<key>.png` |
+| --- | --- | --- |
+| Consistency | Same transaction as the name: both or neither | A crash can leave a file without its row, or a row without its file |
+| Backup | One file: `games.db` | `games.db` and the icons folder |
+| Size | 4 to 46 KB per app: about 5 MB for 200 apps | Same, on disk |
+| Serving | A backend endpoint, like `GET /apps/{id}/icon` | Static files from the backend |
+
+## Cost
+
+Measured on 7 open apps (`debug.resolve_apps`):
+
+| Step | Time |
+| --- | --- |
+| Name | 0.2 to 0.7 ms |
+| Icon, up to 256 px | 0.5 to 15 ms |
+| One poll's window scan, for comparison | 1.1 ms |
+
+Resolving runs once per new app, so the poller can do it: at worst it delays one poll by
+some milliseconds. Polls are 1 s apart, and only a gap of more than 15 s counts as an
+interruption.
+
+## Store apps and AppUserModelID
+
+Store (UWP) apps all run inside `ApplicationFrameHost.exe`, so by exe name they are all
+one app, with no icon. Their real identity is their AppUserModelID (AUMID).
+
+Read on the windows open while writing this, with `SHGetPropertyStoreForWindow`:
+
+| Window | Window AUMID | Process AUMID (`GetApplicationUserModelId`) |
+| --- | --- | --- |
+| Paramètres (ApplicationFrameHost.exe) | `windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel` | none |
+| Chrome | `Chrome` | none |
+| VS Code, Discord | none | none |
+
+- For Store apps, the window AUMID is reliable: it is `<package family>!<app>`, with
+  no version in it, so it survives updates. The host process has none: read it from
+  the window.
+- Most desktop apps have none. Windows only exposes one when the app sets it, as Chrome
+  does.
+
+So the AUMID can't replace the exe name. Plan: key an app by its window AUMID when it
+has one, else by its exe name. Its icon then comes from the package, not the exe.
+
+Store packages ship their icon as PNG files, named by the manifest
+(`AppxManifest.xml`, `Square44x44Logo`), in every size: Calculator has
+`Assets\CalculatorAppList.targetsize-64_altform-unplated.png`. Copy the file, no
+conversion needed. `unplated` has no colored tile behind it.

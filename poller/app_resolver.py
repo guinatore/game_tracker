@@ -1,0 +1,270 @@
+"""
+Identify an app from its executable path and retrieve its name and icon, from that executable
+
+The icons are deliberately extracted at a big size to make sure we don't display pixelated icons.
+It results in rewriting logic that wouldn't have been needed if we used pywin32's ExtractIconEx (which gives the 32px version of the icons)
+- largest_icon_size() reads the exe to get the size of the largest stored icon
+- _extract_icon(size) reads the icon at the specified size
+
+See docs/apps.md for more detail.
+"""
+
+import ctypes
+import io
+import logging
+import os
+import struct
+from ctypes import wintypes
+from dataclasses import dataclass
+from typing import Any, cast
+
+import pywintypes
+import win32api
+import win32con
+import win32gui
+import win32ui
+from PIL import Image
+
+logger = logging.getLogger(__name__)
+
+# Largest stored icon size, in px. It is the largest size exes hold. An uninstalled
+# app can't be read again, so we keep the best image: the browser shrinks it.
+ICON_SIZE = 256
+
+LOAD_LIBRARY_AS_DATAFILE = 0x2
+LOAD_LIBRARY_AS_IMAGE_RESOURCE = 0x20
+# Map the exe file into this process to read its resources, without loading it as
+# code: none of it runs. Microsoft's docs advise both flags for reading resources.
+LOAD_AS_RESOURCES = LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE
+
+# Identifier of the group icon resources.
+RT_GROUP_ICON: Any = win32con.RT_GROUP_ICON
+
+_user32 = ctypes.windll.user32
+_user32.PrivateExtractIconsW.argtypes = [
+    wintypes.LPCWSTR,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.POINTER(wintypes.HICON),
+    ctypes.POINTER(wintypes.UINT),
+    wintypes.UINT,
+    wintypes.UINT,
+]
+_user32.PrivateExtractIconsW.restype = wintypes.UINT
+
+
+@dataclass(frozen=True)
+class ResolvedApp:
+    """
+    What the exe tells about its app: the columns the resolver fills in the app
+    table. The DB adds its own: the row id, and the names a person chose.
+    """
+
+    key: str  # The identity, e.g 'discord.exe'
+    exe_path: str  # Input of the other fields. Changes over the app's life
+    name: str | None
+    icon_png: bytes | None
+
+
+class AppResolver:
+    """
+    Reads an app's identity, name and icon from its executable path.
+
+    Never raises on an unreadable exe: a part that can't be read is None, and the
+    caller falls back to the exe name. About 1 ms for the name and 0.5 to 15 ms for
+    the icon (docs/apps.md).
+    """
+
+    def __init__(self, exe_path: str):
+        self.exe_path = exe_path
+
+    def resolve(self) -> ResolvedApp:
+        return ResolvedApp(
+            key=self.key,
+            exe_path=self.exe_path,
+            name=self.name(),
+            icon_png=self.icon_png(),
+        )
+
+    @property
+    def key(self) -> str:
+        """
+        What identifies an app: its exe name, lowercased ("discord.exe").
+        """
+        return os.path.basename(self.exe_path).lower()
+
+    def name(self) -> str | None:
+        """
+        The App name, as shown by Explorer in the exe's Properties > Details: FileDescription,
+        else ProductName. None when the exe has no version resource.
+
+        1. GetFileVersionInfo(\\VarFileInfo\\Translation): list the string tables,
+           one per language. Discord: ((1033, 1200),), US English in Unicode.
+        2. GetFileVersionInfo(\\StringFileInfo\\<table>\\<field>): read the field
+           from each table. Discord: \\StringFileInfo\\040904b0\\FileDescription
+           gives "Discord".
+        """
+        try:
+            translations = win32api.GetFileVersionInfo(
+                self.exe_path, r"\VarFileInfo\Translation"
+            )
+        except pywintypes.error:
+            return None
+        for field in ("FileDescription", "ProductName"):
+            for language, codepage in translations:
+                try:
+                    value = win32api.GetFileVersionInfo(
+                        self.exe_path,
+                        rf"\StringFileInfo\{language:04x}{codepage:04x}\{field}",
+                    )
+                except pywintypes.error:
+                    continue  # This table lacks the field.
+                # Typed as a union of every query's result: a string query gives str.
+                if isinstance(value, str) and value.strip():
+                    return value.strip()
+        return None
+
+    def icon_png(self, max_size: int = ICON_SIZE) -> bytes | None:
+        """
+        The exe's first icon as a PNG, or None if it has none.
+
+        An exe stores one image per size, but which sizes is up to its author: many
+        stop at 32 or 48 px. Asked for a size the exe lacks, Windows scales the
+        closest image without saying so. So the size is the largest one stored, up
+        to max_size: never upscaled, the browser can do that as well.
+
+        1. largest_icon_size: which size to ask for.
+        2. _extract_icon: an icon handle at that size.
+        3. _icon_to_image: its pixels, then Pillow encodes the PNG.
+        """
+        largest = self.largest_icon_size()
+        size = min(max_size, largest) if largest else max_size
+        hicon = self._extract_icon(size)
+        if hicon is None:
+            return None
+        try:
+            image = _icon_to_image(hicon)
+        except (pywintypes.error, win32ui.error, ValueError) as error:
+            logger.warning(f"Could not read the icon of {self.exe_path}: {error}")
+            return None
+        finally:
+            win32gui.DestroyIcon(hicon)
+        buffer = io.BytesIO()
+        image.save(buffer, "PNG")
+        return buffer.getvalue()
+
+    def largest_icon_size(self) -> int | None:
+        """
+        The largest available icon size contained in this .exe, in px, or None if unreadable.
+
+        Among all the resources contained in the .exe, there are multiple icons. The one
+        displayed to represent the .exe on the UI is the first icon of this list. We iterate over
+        the directory to list all sizes and retrieve the biggest one.
+
+        1. LoadLibraryEx: map the exe file's resources into this process, as data.
+        2. EnumResourceNames: list its icons (Chrome has 14). The first is the one
+           Explorer shows.
+        3. LoadResource: read that icon's directory, one entry per stored image.
+           Each entry starts with the image's width, one byte, where 0 means 256.
+           Byte layout: docs/apps.md.
+        """
+        try:
+
+            module = win32api.LoadLibraryEx(self.exe_path, 0, LOAD_AS_RESOURCES)
+        except pywintypes.error:
+            return None
+        try:
+            icon_groups: list[Any] = win32api.EnumResourceNames(module, RT_GROUP_ICON)
+            if not icon_groups:
+                return None
+            # The first icon of the icon groups is the main icon directory
+            directory = cast(
+                bytes, win32api.LoadResource(module, RT_GROUP_ICON, icon_groups[0], 0)
+            )
+            # Header: reserved (2 bytes), type (2), image count (2). Then one 14-byte
+            # entry per image, starting with its width.
+            count_offset = 4
+            header_size = 6
+            entry_size = 14
+            (count,) = struct.unpack_from("<H", directory, count_offset)
+            widths = [
+                directory[header_size + entry_size * entry] or 256  # 0 means 256 here
+                for entry in range(count)
+            ]
+            return max(widths, default=None)
+        except (pywintypes.error, struct.error, IndexError):
+            return None
+        finally:
+            win32api.FreeLibrary(module)
+
+    def _extract_icon(self, size: int) -> int | None:
+        """
+        The exe's first icon at a given size, as an HICON the caller destroys.
+        """
+        hicon = wintypes.HICON()
+        icon_id = wintypes.UINT()
+        # Returns how many icons it extracted: 0 when the exe has none, 0xFFFFFFFF when
+        # the file can't be read.
+        count = _user32.PrivateExtractIconsW(
+            self.exe_path,
+            0,  # First icon index.
+            size,  # Width.
+            size,  # Height.
+            ctypes.byref(hicon),  # Out: the icon handle.
+            ctypes.byref(icon_id),  # Out: its resource id, unused.
+            1,  # How many icons.
+            0,  # Flags.
+        )
+        if count in (0, 0xFFFFFFFF) or not hicon.value:
+            return None
+        return hicon.value
+
+
+def _icon_to_image(hicon) -> Image.Image:
+    """
+    An icon's pixels as an RGBA image.
+
+    1. GetIconInfo: the icon's two bitmaps, as copies to delete: color, and a
+       1-bit mask where 1 means transparent.
+    2. CreateBitmapFromHandle, GetInfo, GetBitmapBits: the color bitmap's size and
+       raw pixels, 4 bytes each in blue, green, red, alpha order.
+    3. Icons from before Windows XP have no alpha (all 0): the mask gives it, with
+       the same three calls.
+    """
+    # The first three values are for cursor icons (is an icon, click point x and y)
+    _, _, _, mask_handle, color_handle = win32gui.GetIconInfo(hicon)
+    try:
+        # Create the image (colors only)
+        if not color_handle:
+            # Skipped because monochrome icons are encoded in a specific way
+            raise ValueError("monochrome icon")
+        color = win32ui.CreateBitmapFromHandle(int(color_handle))
+        info = color.GetInfo()
+        width, height = info["bmWidth"], info["bmHeight"]
+        if info["bmBitsPixel"] != 32:
+            raise ValueError(f"{info['bmBitsPixel']}-bit color bitmap")
+        image = Image.frombuffer(
+            "RGBA", (width, height), color.GetBitmapBits(True), "raw", "BGRA", 0, 1
+        )
+        # If no alpha channel was provided in the color_handle, create one from the mask_handle (old standard)
+        if image.getchannel("A").getextrema() == (0, 0):
+            mask = win32ui.CreateBitmapFromHandle(int(mask_handle))
+            mask_info = mask.GetInfo()
+            # Rows padded to bmWidthBytes. "1;I" inverts: mask 1 becomes alpha 0.
+            alpha = Image.frombuffer(
+                "1",
+                (width, height),
+                mask.GetBitmapBits(True),
+                "raw",
+                "1;I",
+                mask_info["bmWidthBytes"],
+                1,
+            ).convert("L")
+            image.putalpha(alpha)
+        return image.copy()  # frombuffer shares the bytes: own them.
+    finally:
+        if mask_handle:
+            win32gui.DeleteObject(mask_handle)
+        if color_handle:
+            win32gui.DeleteObject(color_handle)
