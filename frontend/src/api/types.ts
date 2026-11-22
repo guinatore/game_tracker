@@ -14,8 +14,6 @@ export interface AppRef {
   app_id: number
   /** The name read from the exe, else one of the app's session names. */
   name: string
-  /** SQLite boolean: 0 or 1. 1 when GET /api/apps/{app_id}/icon has a PNG. */
-  has_icon: number
 }
 
 /* GET /api/ongoing - one row per live session. */

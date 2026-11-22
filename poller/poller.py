@@ -71,12 +71,12 @@ def poll_and_register_windows(
             for name in to_remove:
                 sessions.close_session(name)
 
-        # After the commit: the server reads what the notification announces.
+        # Fetch new names and icons before notifying the backend
+        sessions.resolve_new_apps()
+        # After the commits: the server reads what the notification announces.
         # The first poll always notifies because the startup cleared the live flags.
         if notifier is not None:
             notifier.notify_if_changed(sessions.live_state())
-        # After the notification: reading exes takes up to 15 ms per new app.
-        sessions.resolve_new_apps()
         logger.debug(sessions)
 
         time.sleep(POLLING_INTERVAL_SECONDS)

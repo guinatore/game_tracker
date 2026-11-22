@@ -25,18 +25,14 @@ def get_open_session_clause():
     }
 
 
-def get_app_columns(session_name: str):
+def get_app_name_column(session_name: str):
     """
-    The app's columns every endpoint adds to its rows, for a query joining `app`.
+    `name` column every endpoint adds to its rows, for a query joining `app`.
+    The name is read from the exe, else from the session name.
 
-    name: the name read from the exe, else `session_name`, the SQL giving the app's
-    session name. Never NULL: the front shows it as is.
-    has_icon: 1 when /apps/{app_id}/icon has a PNG, without sending it.
+    It should never be NULL because the front shows it as is.
     """
-    return (
-        f"COALESCE(app.name, {session_name}) AS name, "
-        "app.icon_png IS NOT NULL AS has_icon"
-    )
+    return f"COALESCE(app.name, {session_name}) AS name"
 
 
 @api_router.get("/ongoing")
@@ -48,7 +44,7 @@ def get_active_sessions():
             f"""
             select
                 game_session.app_id,
-                {get_app_columns("game_session.name")},
+                {get_app_name_column("game_session.name")},
                 game_session.started_at,
                 game_session.last_updated_at,
                 game_session.activity_duration_seconds,
@@ -163,7 +159,7 @@ def get_app_totals(start: dt.datetime, end: dt.datetime):
             )
             select
                 totals.app_id,
-                {get_app_columns("totals.session_name")},
+                {get_app_name_column("totals.session_name")},
                 totals.duration,
                 totals.is_active_window,
                 totals.is_idle
@@ -256,7 +252,7 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
                 totals.bucket_start,
                 totals.bucket_end,
                 totals.app_id,
-                {get_app_columns("totals.session_name")},
+                {get_app_name_column("totals.session_name")},
                 totals.duration
             from totals
             left join app on app.id = totals.app_id
@@ -280,7 +276,7 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
         app_id = row["app_id"]
         if app_id is not None:
             durations.setdefault(app_id, {})[len(buckets) - 1] = row["duration"]
-            apps[app_id] = {key: row[key] for key in ("app_id", "name", "has_icon")}
+            apps[app_id] = {key: row[key] for key in ("app_id", "name")}
 
     if len(buckets) > MAX_BUCKETS:
         raise RequestValidationError(
