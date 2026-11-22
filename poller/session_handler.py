@@ -295,7 +295,7 @@ class GameSessionRegistry:
     def resolve_new_apps(self):
         """
         Read the name and icon of the apps registered since the last call that
-        lack either, and write them.
+        lack either, and write them. Up to 15ms per new app, and nothing for existing apps.
 
         Never raises: a failure is logged, and the app is read again on the next
         run.

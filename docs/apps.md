@@ -138,9 +138,10 @@ The poller, in two steps (`GameSessionRegistry` in `poller/session_handler.py`):
 1. **Register**, in the poll's transaction: when a session starts, its app gets a row
    (exe name and path) if it has none, and the session gets its `app_id`. One query per app
    per run, nothing read from the exe.
-2. **Resolve**, after the poll's commit: the apps registered in that poll that lack a
-   name or an icon get both read from their exe. A failure is logged and never stops
-   tracking. A part that can't be read keeps its stored value.
+2. **Resolve**, after the poll's commit and before the dashboard is notified: the apps
+   registered in that poll that lack a name or an icon get both read from their exe. A
+   failure is logged and never stops tracking. A part that can't be read keeps its
+   stored value. Notified after, the dashboard fetches a new app with its name and icon.
 
 An app without a name or an icon is resolved again at each poller start: Geometry Dash,
 which has no name to read, costs one read per start. The exe path is updated at each
@@ -170,10 +171,10 @@ session's name instead.
 | --- | --- |
 | `app_id` | The `app` row. The dashboard's key: two apps can share a name |
 | `name` | The name read from the exe, else one of the app's session names. Never `null` |
-| `has_icon` | `1` when `GET /api/apps/{app_id}/icon` has a PNG, else `0` |
 
 `GET /api/apps/{app_id}/icon` returns the PNG, or 404. Browsers cache it for a day, so
-dashboard refreshes don't fetch it again.
+dashboard refreshes don't fetch it again. A 404 isn't cached, so an app without an icon
+costs one request per page load.
 
 `/api/summary` and `/api/timeseries` have one row per app. An app's sessions all have
 the same name, so the fallback name is the same in every bucket and range.
