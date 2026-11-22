@@ -1,9 +1,12 @@
 <script setup lang="ts">
 /*
- An app's stat tile: its name, a value, optional additionnal details.
+ An app's stat tile: its icon and name, a value, optional additionnal details.
 */
+import AppIcon from '@/components/ui/AppIcon.vue'
+
 withDefaults(
   defineProps<{
+    appId: number
     label: string
     value: string
     color?: string
@@ -19,6 +22,7 @@ withDefaults(
   <div class="stat-tile" :class="{ 'is-focused': focused && !idle, 'is-idle': idle }">
     <div class="stat-tile__label">
       <span v-if="color" class="stat-tile__dot" :style="{ background: color }" aria-hidden="true" />
+      <AppIcon :app-id="appId" />
       <span class="stat-tile__name" :title="label">{{ label }}</span>
       <span v-if="idle" class="stat-tile__badge stat-tile__badge--idle"
         title="In the foreground, no input for 5 minutes">afk</span>

@@ -42,6 +42,7 @@ const sessions = computed(() =>
       <SessionCard
         v-for="session in sessions"
         :key="`${session.app_id} ${session.started_at}`"
+        :app-id="session.app_id"
         :name="session.name"
         :activity-seconds="session.activity_duration_seconds"
         :is-active-window="session.is_active_window === 1"
