@@ -56,9 +56,15 @@ It isn't always a good name for a game:
 
 - Geometry Dash has no version resource at all: `None`.
 - Steam's window belongs to `steamwebhelper.exe`: "Steam Client WebHelper".
+- League of Legends: the game, `League of Legends.exe`, is "League of Legends (TM) Client",
+  and its launcher, `LeagueClientUx.exe`, is "League of Legends".
 
-So a hand-written name (`executable_to_game` in `poller/win_api.py`) has to stay first.
-Order when displaying: hand-written name, resolved name, exe name.
+The dashboard shows the resolved name, else the session's name. A resolved
+name wins over a hand-written one: VS Code shows as "Visual Studio Code".
+
+Two apps can get the same name: until the League of Legends game was resolved, it showed
+its session name, "League of Legends", the launcher's resolved name. The dashboard keys
+apps by `app_id`, so they stay two entries, with the same label.
 
 ## Icon
 
@@ -158,23 +164,25 @@ session's name instead.
 ## Serving apps to the dashboard
 
 `backend/api.py`. Every row of `/api/ongoing` and `/api/summary`, and every series of
-`/api/timeseries`, also has its app:
+`/api/timeseries`, has its app:
 
 | Key | Value |
 | --- | --- |
-| `app_id` | The `app` row |
-| `app_name` | The name read from the exe: `null` until resolved, or when the exe has none |
+| `app_id` | The `app` row. The dashboard's key: two apps can share a name |
+| `name` | The name read from the exe, else one of the app's session names. Never `null` |
 | `has_icon` | `1` when `GET /api/apps/{app_id}/icon` has a PNG, else `0` |
 
 `GET /api/apps/{app_id}/icon` returns the PNG, or 404. Browsers cache it for a day, so
 dashboard refreshes don't fetch it again.
 
-Rows are still one per session name, not per app: a name always gives the same app, but an
-app can have two names. Old `Code` sessions and `VS Code` are two rows with the same
-`app_id`.
+`/api/summary` and `/api/timeseries` have one row per app. An app's sessions all have
+the same name, so the fallback name is the same in every bucket and range.
+Grouping by app relies on every session having one:
+`game_session.app_id` is `NOT NULL` since migration 7. Without it, sessions with a NULL
+`app_id` would all add up in one row.
 
-Measured on a copy of the prod DB (1014 sessions, 43 apps), before and after, as the mean
-of 20 requests through FastAPI's `TestClient`:
+Measured when the app columns were added (#46), on a copy of the prod DB (1014 sessions,
+43 apps), before and after, as the mean of 20 requests through FastAPI's `TestClient`:
 
 | Endpoint | Size | Time |
 | --- | --- | --- |

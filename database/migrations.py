@@ -110,6 +110,43 @@ MIGRATIONS = [
         DROP TABLE session_exe;
         """,
     ),
+    Migration(
+        # Every session has an app since migration 6, and the API groups sessions by
+        # app: a NULL app_id would merge sessions of unrelated apps. SQLite can't add a
+        # NOT NULL: the table is copied into a new one, by column name. DBs made before
+        # migrations had another column order, and no CHECK on is_active_window: they
+        # get the same table as a new DB.
+        "game_session.app_id NOT NULL",
+        """
+        CREATE TABLE game_session_new (
+            name TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            last_updated_at TEXT NOT NULL,
+            activity_duration_seconds REAL NOT NULL,
+            is_active_window BOOL NOT NULL
+                CHECK (
+                    typeof(is_active_window) = 'integer'
+                    AND is_active_window IN (0, 1)
+                ),
+            idle_duration_seconds REAL NOT NULL,
+            is_idle BOOL NOT NULL DEFAULT 0
+                CHECK (typeof(is_idle) = 'integer' AND is_idle IN (0, 1)),
+            app_id INTEGER NOT NULL REFERENCES app (id),
+
+            PRIMARY KEY (name, started_at)
+        );
+        INSERT INTO game_session_new (
+            name, started_at, last_updated_at, activity_duration_seconds,
+            is_active_window, idle_duration_seconds, is_idle, app_id
+        )
+        SELECT
+            name, started_at, last_updated_at, activity_duration_seconds,
+            is_active_window, idle_duration_seconds, is_idle, app_id
+        FROM game_session;
+        DROP TABLE game_session;
+        ALTER TABLE game_session_new RENAME TO game_session;
+        """,
+    ),
 ]
 
 
