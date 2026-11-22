@@ -31,7 +31,11 @@ const activity = computed(
       <span v-else-if="isActiveWindow" class="session-card__badge">focused</span>
     </header>
 
-    <p class="session-card__chrono">{{ formatDuration(activity) }}</p>
+    <div class="session-card__content">
+        <p class="session-card__chrono">{{ formatDuration(activity) }}</p>
+        <img v-if="isActiveWindow" src="../../img/Scavputer.gif" width="40px">
+    </div>
+
   </article>
 </template>
 
@@ -79,6 +83,11 @@ const activity = computed(
 
 .session-card__badge--idle {
   color: var(--warning);
+}
+
+.session-card__content {
+  display: flex;
+  justify-content: space-between;
 }
 
 .session-card__chrono {

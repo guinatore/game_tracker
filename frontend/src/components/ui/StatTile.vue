@@ -24,8 +24,13 @@ withDefaults(
         title="In the foreground, no input for 5 minutes">afk</span>
       <span v-else-if="focused" class="stat-tile__badge" title="In the foreground now">focused</span>
     </div>
-    <div class="stat-tile__value">{{ value }}</div>
-    <div v-if="detail" class="stat-tile__detail">{{ detail }}</div>
+    <div class="stat-tile__content">
+        <div>
+            <div class="stat-tile__value">{{ value }}</div>
+            <div v-if="detail" class="stat-tile__detail">{{ detail }}</div>
+        </div>
+        <img v-if="focused" src="../../img/Scavputer.gif" width="62px">
+    </div>
   </div>
 </template>
 
@@ -79,6 +84,11 @@ withDefaults(
 
 .stat-tile__badge--idle {
   color: var(--warning);
+}
+
+.stat-tile__content {
+  display: flex;
+  justify-content: space-between;
 }
 
 .stat-tile__value {
