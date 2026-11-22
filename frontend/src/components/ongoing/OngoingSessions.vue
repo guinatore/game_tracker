@@ -41,7 +41,7 @@ const sessions = computed(() =>
     <div v-else class="ongoing-grid">
       <SessionCard
         v-for="session in sessions"
-        :key="session.name + session.started_at"
+        :key="`${session.app_id} ${session.started_at}`"
         :name="session.name"
         :activity-seconds="session.activity_duration_seconds"
         :is-active-window="session.is_active_window === 1"
