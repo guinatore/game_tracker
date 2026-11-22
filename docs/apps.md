@@ -125,6 +125,27 @@ Resolving runs once per new app, so the poller can do it: at worst it delays one
 some milliseconds. Polls are 1 s apart, and only a gap of more than 15 s counts as an
 interruption.
 
+## Who registers and resolves an app
+
+The poller, in two steps (`GameSessionRegistry` in `poller/session_handler.py`):
+
+1. **Register**, in the poll's transaction: when a session starts, its app gets a row
+   (exe name and path) if it has none, and the session gets its `app_id`. One query per app
+   per run, nothing read from the exe.
+2. **Resolve**, after the poll's commit: the apps registered in that poll that lack a
+   name or an icon get both read from their exe. A failure is logged and never stops
+   tracking. A part that can't be read keeps its stored value.
+
+An app without a name or an icon is resolved again at each poller start: Geometry Dash,
+which has no name to read, costs one read per start. The exe path is updated at each
+registration, so a retry reads the current exe, not one a Discord update deleted.
+
+Measured at a first start with 4 apps open: 80 ms from the start of the first poll to
+the last app resolved, once.
+Importing the resolver adds about 50 ms to the poller's start and 3 MB of RAM.
+
+Sessions from before the `app` table have no `app_id`.
+
 ## Store apps and AppUserModelID
 
 Store (UWP) apps all run inside `ApplicationFrameHost.exe`, so by exe name they are all
