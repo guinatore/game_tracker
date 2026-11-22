@@ -4,6 +4,7 @@ import time
 import datetime as dt
 import logging
 
+from poller.app_resolver import AppResolver
 from poller.config import IDLE_THRESHOLD_SECONDS, MAX_EXPECTED_POLLING_INTERVAL_SECONDS
 from typing import Literal
 
@@ -32,6 +33,7 @@ class DatabaseGameSession(TypedDict):
     is_active_window: Literal[0, 1]
     idle_duration_seconds: float
     is_idle: Literal[0, 1]
+    app_id: int
 
 
 class GameSession:
@@ -51,8 +53,9 @@ class GameSession:
     adjustment during the session, or a DST change (naive local time), breaks it.
     """
 
-    def __init__(self, name: str):
+    def __init__(self, name: str, app_id: int):
         self.name: str = name
+        self.app_id: int = app_id
         self.__created_at_unix = time.time()
 
         # Useful for DB
@@ -110,6 +113,7 @@ class GameSession:
             is_active_window=1 if self.__is_foreground else 0,
             idle_duration_seconds=self.__time_idle,
             is_idle=1 if self.__is_idle else 0,
+            app_id=self.app_id,
         )
 
     def write_to_db(self, cur):
@@ -149,6 +153,10 @@ class GameSessionRegistry:
         # time.time() and time.monotonic() at the start of the last poll. None
         # before the first poll and after an interruption.
         self.__last_poll_wall, self.__last_poll_monotonic = None, None
+        # Exe name -> app id cached lookup. For the apps registered over time during this run. See __get_or_create_app_id.
+        self.__app_ids: dict[str, int] = {}
+        # App id -> exe path, for the apps resolve_new_apps() has to read.
+        self.__apps_to_resolve: dict[int, str] = {}
 
     @contextmanager
     def poll(self):
@@ -245,15 +253,77 @@ class GameSessionRegistry:
                 seconds_since_input=0,  # Unused: not in the foreground.
             )
 
-    def register_session(self, name: str):
-        """
-        Update DB with end date, and remove from registry.
-        """
+    def register_session(self, name: str, exe_path: str):
+        """Start tracking a session, and give it an app_id. Inside poll()."""
 
         if name in self.game_sessions:
             raise KeyError(f"Session {name} already exists")
 
-        self.game_sessions[name] = GameSession(name=name)
+        app_id = self.__get_or_create_app_id(exe_path)
+        self.game_sessions[name] = GameSession(name=name, app_id=app_id)
+
+    def __get_or_create_app_id(self, exe_path: str) -> int:
+        """
+        Add a new app to the table if it doesn't exist. Return the app_id eitherway.
+        The only place that adds an app.
+
+        This is a cheap method: there is no exe parsing here, we're just registering the path and id.
+        The icon and name are resolved at the end of the poll.
+        """
+        exe_name = AppResolver(exe_path).exe_name
+        if exe_name in self.__app_ids:
+            return self.__app_ids[exe_name]
+        # Keeps the latest path: it changes on updates (docs/apps.md). fetchall():
+        # RETURNING's write completes once every row is read.
+        [(app_id, unresolved)] = (
+            self.__write_cursor()
+            .execute(
+                """
+                INSERT INTO app (exe_name, exe_path) VALUES (?, ?)
+                ON CONFLICT (exe_name) DO UPDATE SET exe_path = excluded.exe_path
+                RETURNING id, name IS NULL OR icon_png IS NULL
+                """,
+                (exe_name, exe_path),
+            )
+            .fetchall()
+        )
+        self.__app_ids[exe_name] = app_id
+        if unresolved:
+            self.__apps_to_resolve[app_id] = exe_path
+        return app_id
+
+    def resolve_new_apps(self):
+        """
+        Read the name and icon of the apps registered since the last call that
+        lack either, and write them.
+
+        Never raises: a failure is logged, and the app is read again on the next
+        run.
+        """
+        if not self.__apps_to_resolve:
+            return
+        apps, self.__apps_to_resolve = self.__apps_to_resolve, {}
+        try:
+            resolved = {
+                app_id: AppResolver(path).resolve() for app_id, path in apps.items()
+            }
+            with self.__transaction():
+                cur = self.__write_cursor()
+                for app_id, app in resolved.items():
+                    cur.execute(
+                        """
+                        UPDATE app SET name = COALESCE(:name, name),
+                            icon_png = COALESCE(:icon_png, icon_png)
+                        WHERE id = :id
+                        """,
+                        {"id": app_id, "name": app.name, "icon_png": app.icon_png},
+                    )
+        except Exception:
+            logger.exception(f"Could not resolve the apps {sorted(apps.values())}")
+            return
+        for app in resolved.values():
+            icon = f"{len(app.icon_png)} B icon" if app.icon_png else "no icon"
+            logger.info(f"Resolved app {app.exe_name}: {app.name!r}, {icon}")
 
     def update_session(
         self, name: str, is_foreground: bool, seconds_since_input: float

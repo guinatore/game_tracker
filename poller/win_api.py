@@ -119,6 +119,7 @@ class App:
     """
 
     display_name: str
+    exe_path: str
     # In the foreground if any of its windows is.
     is_foreground: bool
 
@@ -180,21 +181,22 @@ def apps_from_windows(windows: list[AppWindow]) -> dict[str, App]:
     The latter is logged as a warning, that's a limitation of the model.
     """
     apps: dict[str, App] = {}
-    # Record the executable first seen for each display name to detect collisions.
-    first_executables: dict[str, str] = {}
     for window in windows:
         name = window.display_name
         app = apps.get(name)
         if app is None:
-            apps[name] = App(display_name=name, is_foreground=window.is_foreground)
-            first_executables[name] = window.process.exe()
+            apps[name] = App(
+                display_name=name,
+                exe_path=window.process.exe(),
+                is_foreground=window.is_foreground,
+            )
             continue
-        first_executable = first_executables[name]
-        if window.process.exe() != first_executable:
+        # app.exe_path is the first one seen: a different one is a collision.
+        if window.process.exe() != app.exe_path:
             logger.warning(
                 "Display name collision on %r: %s and %s count as one session",
                 name,
-                first_executable,
+                app.exe_path,
                 window.process.exe(),
             )
         app.is_foreground |= window.is_foreground

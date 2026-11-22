@@ -46,6 +46,29 @@ MIGRATIONS = [
             CHECK (typeof(is_idle) = 'integer' AND is_idle IN (0, 1));
         """,
     ),
+    Migration(
+        # exe_name: see AppResolver.exe_name. name and icon_png: NULL until resolved,
+        # or when the exe has none. A unique index, not a UNIQUE column: an index can
+        # be dropped, when Store apps make exe_name non-unique. See docs/apps.md.
+        "app table: one row per exe name, with the name and icon read from the exe",
+        """
+        CREATE TABLE app (
+            id INTEGER PRIMARY KEY,
+            exe_name TEXT NOT NULL,
+            exe_path TEXT NOT NULL,
+            name TEXT,
+            icon_png BLOB
+        );
+        CREATE UNIQUE INDEX app_exe_name ON app (exe_name);
+        """,
+    ),
+    Migration(
+        # NULL for sessions written before it. Not enforced: foreign_keys is off.
+        "game_session.app_id: the app the session tracks",
+        """
+        ALTER TABLE game_session ADD COLUMN app_id INTEGER REFERENCES app (id);
+        """,
+    ),
 ]
 
 

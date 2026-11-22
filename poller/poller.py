@@ -66,7 +66,7 @@ def poll_and_register_windows(
                 )
 
             for name in to_register:
-                sessions.register_session(name=name)
+                sessions.register_session(name=name, exe_path=apps[name].exe_path)
 
             for name in to_remove:
                 sessions.close_session(name)
@@ -75,6 +75,8 @@ def poll_and_register_windows(
         # The first poll always notifies because the startup cleared the live flags.
         if notifier is not None:
             notifier.notify_if_changed(sessions.live_state())
+        # After the notification: reading exes takes up to 15 ms per new app.
+        sessions.resolve_new_apps()
         logger.debug(sessions)
 
         time.sleep(POLLING_INTERVAL_SECONDS)

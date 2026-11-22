@@ -61,7 +61,7 @@ class ResolvedApp:
     table. The DB adds its own: the row id, and the names a person chose.
     """
 
-    key: str  # The identity, e.g 'discord.exe'
+    exe_name: str  # The identity, e.g 'discord.exe'
     exe_path: str  # Input of the other fields. Changes over the app's life
     name: str | None
     icon_png: bytes | None
@@ -81,16 +81,16 @@ class AppResolver:
 
     def resolve(self) -> ResolvedApp:
         return ResolvedApp(
-            key=self.key,
+            exe_name=self.exe_name,
             exe_path=self.exe_path,
             name=self.name(),
             icon_png=self.icon_png(),
         )
 
     @property
-    def key(self) -> str:
+    def exe_name(self) -> str:
         """
-        What identifies an app: its exe name, lowercased ("discord.exe").
+        What identifies an app: its exe file name, lowercased ("discord.exe").
         """
         return os.path.basename(self.exe_path).lower()
 

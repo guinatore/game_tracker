@@ -6,7 +6,8 @@ right now: `python -m debug.resolve_apps --icons-dir icons`.
 
 ## An app is its exe name
 
-`AppResolver.key` keys an app by its exe file name, lowercased: `discord.exe`.
+`AppResolver.exe_name` identifies an app by its exe file name, lowercased: `discord.exe`.
+It is the `app` table's `exe_name` column.
 
 The full path would be more precise, but it changes while the app stays the same:
 
@@ -14,27 +15,34 @@ The full path would be more precise, but it changes while the app stays the same
   `app-<version>` folder changes with every update.
 - Moves: a Steam library moved to another drive moves every game in it.
 
-Lowercased because Windows file names are case-insensitive.
+Lowercased because Windows file names are case-insensitive. The `.exe` stays: the value is
+the file name as Windows has it, not a name to display.
 
 ### Limitation: apps sharing an exe name are one app
 
-Two different apps with the same exe name share a key: two games that both ship a
+Two different apps with the same exe name are one app: two games that both ship a
 `Launcher.exe` count as one app, with one name, one icon and one play time.
 Sessions already merge them the same way: `apps_from_windows()` logs a
 "Display name collision" warning when it happens.
 
-If it becomes a problem, the full path can disambiguate later: keep the exe name as the
-key, and split an app only when two of its paths are open at the same time.
+If it becomes a problem, the full path can disambiguate later: keep the exe name, and
+split an app only when two of its paths are open at the same time.
 
-### The key is a lookup, not the primary key
+### The exe name is a lookup, not the primary key
 
-The `app` table gets `id INTEGER PRIMARY KEY`, the key goes in `key TEXT NOT NULL UNIQUE`,
-and sessions point to the app with `app_id`.
+The `app` table has `id INTEGER PRIMARY KEY`, and sessions point to the app with `app_id`.
+`exe_name` is unique through a separate index, `app_exe_name`.
 
-The key is going to change: Store apps move to their AUMID (below), and two apps with the
-same exe name may be split by path. With the key as primary key, each change rewrites
-every session pointing to it, and changing a primary key in SQLite rebuilds the table.
-With an id, it only changes the `app` table, and sessions keep their `app_id`.
+What identifies an app is going to change: Store apps get identified by their AUMID
+(below), and two apps with the same exe name may be split by path. With the exe name as
+primary key, each change rewrites every session pointing to it. With an id, it only
+changes the `app` table, and sessions keep their `app_id`.
+
+Store apps all share `applicationframehost.exe`, so with them `exe_name` stops being
+unique. A separate index can be dropped in one statement; a `UNIQUE` column constraint
+can't be dropped without rebuilding the table. The AUMID migration then adds an `aumid`
+column, drops `app_exe_name`, and adds two partial unique indexes: `exe_name` among the
+apps without an AUMID, `aumid` among the others.
 
 No `AUTOINCREMENT`: `INTEGER PRIMARY KEY` already numbers rows. `AUTOINCREMENT` only
 stops a deleted id from being reused, at the cost of an extra internal table.
@@ -94,10 +102,9 @@ No other source gives desktop apps a ready-made PNG:
 
 ### Where icons are stored
 
-Not decided yet: `AppResolver.resolve()` returns the PNG in memory and writes nothing. The choice
-comes with the `app` table migration. Two options:
+In the `app` table, as a BLOB: `icon_png`. The options compared:
 
-| | BLOB column in the `app` table (recommended) | PNG files, `<data dir>/icons/<key>.png` |
+| | BLOB column in the `app` table (recommended) | PNG files, `<data dir>/icons/<exe name>.png` |
 | --- | --- | --- |
 | Consistency | Same transaction as the name: both or neither | A crash can leave a file without its row, or a row without its file |
 | Backup | One file: `games.db` | `games.db` and the icons folder |
@@ -118,6 +125,27 @@ Resolving runs once per new app, so the poller can do it: at worst it delays one
 some milliseconds. Polls are 1 s apart, and only a gap of more than 15 s counts as an
 interruption.
 
+## Who registers and resolves an app
+
+The poller, in two steps (`GameSessionRegistry` in `poller/session_handler.py`):
+
+1. **Register**, in the poll's transaction: when a session starts, its app gets a row
+   (exe name and path) if it has none, and the session gets its `app_id`. One query per app
+   per run, nothing read from the exe.
+2. **Resolve**, after the poll's commit: the apps registered in that poll that lack a
+   name or an icon get both read from their exe. A failure is logged and never stops
+   tracking. A part that can't be read keeps its stored value.
+
+An app without a name or an icon is resolved again at each poller start: Geometry Dash,
+which has no name to read, costs one read per start. The exe path is updated at each
+registration, so a retry reads the current exe, not one a Discord update deleted.
+
+Measured at a first start with 4 apps open: 80 ms from the start of the first poll to
+the last app resolved, once.
+Importing the resolver adds about 50 ms to the poller's start and 3 MB of RAM.
+
+Sessions from before the `app` table have no `app_id`.
+
 ## Store apps and AppUserModelID
 
 Store (UWP) apps all run inside `ApplicationFrameHost.exe`, so by exe name they are all
@@ -137,7 +165,7 @@ Read on the windows open while writing this, with `SHGetPropertyStoreForWindow`:
 - Most desktop apps have none. Windows only exposes one when the app sets it, as Chrome
   does.
 
-So the AUMID can't replace the exe name. Plan: key an app by its window AUMID when it
+So the AUMID can't replace the exe name. Plan: identify an app by its window AUMID when it
 has one, else by its exe name. Its icon then comes from the package, not the exe.
 
 Store packages ship their icon as PNG files, named by the manifest
