@@ -69,6 +69,47 @@ MIGRATIONS = [
         ALTER TABLE game_session ADD COLUMN app_id INTEGER REFERENCES app (id);
         """,
     ),
+    Migration(
+        # To prepare the app backfill, we allow exe_path to be NULL
+        # We want old sessions to get an app id, but we can't guess their exe_path
+        # until they're re-run.
+        "app.exe_path nullable : re-build the table",
+        """
+        CREATE TABLE app_new (
+            id INTEGER PRIMARY KEY,
+            exe_name TEXT NOT NULL,
+            exe_path TEXT,
+            name TEXT,
+            icon_png BLOB
+        );
+        INSERT INTO app_new (id, exe_name, exe_path, name, icon_png)
+            SELECT id, exe_name, exe_path, name, icon_png FROM app;
+        DROP TABLE app;
+        ALTER TABLE app_new RENAME TO app;
+        CREATE UNIQUE INDEX app_exe_name ON app (exe_name);
+        """,
+    ),
+    Migration(
+        # Session names are converted back into exe, which is the key of the app table.
+        "Backfill the app table for every session with no app_id",
+        """
+        CREATE TEMP TABLE session_exe AS
+            SELECT DISTINCT
+                name,
+                CASE name WHEN 'VS Code' THEN 'code.exe' ELSE lower(name) || '.exe' END
+                    AS exe_name
+            FROM game_session
+            WHERE app_id IS NULL;
+        INSERT INTO app (exe_name) SELECT exe_name FROM session_exe WHERE true
+            ON CONFLICT (exe_name) DO NOTHING;
+        UPDATE game_session SET app_id = (
+            SELECT app.id FROM session_exe JOIN app USING (exe_name)
+            WHERE session_exe.name = game_session.name
+        )
+        WHERE app_id IS NULL;
+        DROP TABLE session_exe;
+        """,
+    ),
 ]
 
 
@@ -105,7 +146,9 @@ def migrate(con: sqlite3.Connection):
                 f"Migration {number} differs from the one the DB ran ({description})"
             )
 
-    for number, migration in enumerate(MIGRATIONS[len(applied) :], start=len(applied) + 1):
+    for number, migration in enumerate(
+        MIGRATIONS[len(applied) :], start=len(applied) + 1
+    ):
         try:
             # executescript() takes no parameters: its BEGIN stays open for the insert.
             con.executescript(f"BEGIN; {migration.sql}")

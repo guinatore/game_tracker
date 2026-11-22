@@ -144,7 +144,16 @@ Measured at a first start with 4 apps open: 80 ms from the start of the first po
 the last app resolved, once.
 Importing the resolver adds about 50 ms to the poller's start and 3 MB of RAM.
 
-Sessions from before the `app` table have no `app_id`.
+### Sessions from before the `app` table
+
+Migration 6 gives them an `app_id`. A session's name gives its exe name, the reverse of
+`AppWindow.display_name`: `Discord` → `discord.exe`, and `VS Code` → `code.exe` through
+`executable_to_game`. `Code`, the name VS Code had before that mapping, gets the same app.
+
+Their path isn't stored anywhere, so these apps start with `exe_path` NULL (nullable since
+migration 5), and no name or icon. The first time one runs, registration sets its path and resolution reads it. An app
+that never runs again, like an uninstalled game, keeps NULL: the dashboard shows the
+session's name instead.
 
 ## Store apps and AppUserModelID
 
