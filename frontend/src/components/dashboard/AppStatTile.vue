@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /*
- Stat tile: label, value, optional additionnal details.
+ An app's stat tile: its name, a value, optional additionnal details.
 */
 withDefaults(
   defineProps<{

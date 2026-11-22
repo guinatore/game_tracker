@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import StatTile from '@/components/ui/StatTile.vue'
+import AppStatTile from '@/components/dashboard/AppStatTile.vue'
 import type { AppTotal } from '@/api/types'
 import { seriesPalette } from '@/charts/theme'
 import { secondsSince, useLiveClock } from '@/composables/useLiveClock'
@@ -53,7 +53,7 @@ const top = computed(() =>
 
 <template>
   <div class="top-apps">
-    <StatTile
+    <AppStatTile
       v-for="app in top"
       :key="app.appId"
       :label="app.name"
