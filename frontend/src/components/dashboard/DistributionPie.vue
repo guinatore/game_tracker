@@ -3,12 +3,12 @@ import { computed } from 'vue'
 import { Doughnut } from 'vue-chartjs'
 import type { ChartData, ChartOptions, TooltipItem } from 'chart.js'
 import { chartTheme } from '@/charts/theme'
-import { toSlices } from '@/charts/slices'
+import { OTHER_LABEL, toSlices, type Entry } from '@/charts/slices'
 import { registerChartJs } from '@/charts/register'
 import { formatHours, formatPercent, formatShort } from '@/utils/format'
 
 const props = defineProps<{
-  entries: { name: string; seconds: number }[]
+  entries: Entry[]
 }>()
 
 registerChartJs()
@@ -78,7 +78,7 @@ function share(seconds: number): string {
     <!-- Doubles as the table view: every slice carries its own value, so the
          chart never relies on color alone. -->
     <ul class="distribution__legend">
-      <li v-for="slice in slices" :key="slice.name" class="distribution__item">
+      <li v-for="slice in slices" :key="slice.appId ?? OTHER_LABEL" class="distribution__item">
         <span class="distribution__swatch" :style="{ background: slice.color }" aria-hidden="true" />
         <span class="distribution__name" :title="slice.name">{{ slice.name }}</span>
         <span class="distribution__value">{{ formatShort(slice.seconds) }}</span>

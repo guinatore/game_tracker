@@ -7,6 +7,7 @@ import PanelState from '@/components/ui/PanelState.vue'
 import TagFilter from '@/components/dashboard/TagFilter.vue'
 import TopApps from '@/components/dashboard/TopApps.vue'
 import { fetchAppTotals } from '@/api/client'
+import type { Entry } from '@/charts/slices'
 import { useFilters } from '@/composables/useFilters'
 import { usePolling } from '@/composables/usePolling'
 
@@ -21,8 +22,12 @@ const { data, error, initialLoading, reconciledAt } = usePolling(
 const totals = computed(() => data.value ?? [])
 const hasData = computed(() => totals.value.length > 0)
 
-const entries = computed(() =>
-  totals.value.map((total) => ({ name: total.name, seconds: total.duration })),
+const entries = computed<Entry[]>(() =>
+  totals.value.map((total) => ({
+    appId: total.app_id,
+    name: total.name,
+    seconds: total.duration,
+  })),
 )
 </script>
 

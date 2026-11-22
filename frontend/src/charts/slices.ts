@@ -2,7 +2,16 @@ import { seriesPalette, chartTheme } from './theme'
 
 export const OTHER_LABEL = 'Other'
 
+/* An app's time, as the charts take it. appId is the key: two apps can share a name. */
+export interface Entry {
+  appId: number
+  name: string
+  seconds: number
+}
+
+/* A coloured entry. appId null: the "Other" slice, which has no app. */
 export interface Slice {
+  appId: number | null
   name: string
   seconds: number
   color: string
@@ -10,18 +19,15 @@ export interface Slice {
 
 export interface RankedEntries {
   /* The largest entries, each with its own colour, largest first. */
-  named: Slice[]
+  named: (Entry & { color: string })[]
   /* Everything else, for the caller to fold into "Other". */
-  rest: { name: string; seconds: number }[]
+  rest: Entry[]
 }
 
 
 // Rank entries by time and colour the top ones. Every chart goes through this,
 // so given the same totals an app gets the same colour in each of them.
-export function rankEntries(
-  entries: { name: string; seconds: number }[],
-  maxNamed = 7,
-): RankedEntries {
+export function rankEntries(entries: Entry[], maxNamed = 7): RankedEntries {
   const palette = seriesPalette()
   const theme = chartTheme()
 
@@ -29,8 +35,7 @@ export function rankEntries(
 
   return {
     named: sorted.slice(0, maxNamed).map((entry, index) => ({
-      name: entry.name,
-      seconds: entry.seconds,
+      ...entry,
       color: palette[index] ?? theme.other,
     })),
     rest: sorted.slice(maxNamed),
@@ -40,10 +45,7 @@ export function rankEntries(
 
 // Build slices from raw data, and group the smallest slices in a single "Other" one
 // if there are too many.
-export function toSlices(
-  entries: { name: string; seconds: number }[],
-  maxNamed = 7,
-): Slice[] {
+export function toSlices(entries: Entry[], maxNamed = 7): Slice[] {
   const { named, rest } = rankEntries(entries, maxNamed)
 
   if (rest.length === 0) return named
@@ -51,6 +53,7 @@ export function toSlices(
   return [
     ...named,
     {
+      appId: null,
       name: OTHER_LABEL,
       seconds: rest.reduce((sum, entry) => sum + entry.seconds, 0),
       color: chartTheme().other,

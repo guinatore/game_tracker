@@ -36,6 +36,7 @@ const top = computed(() =>
     const seconds = entry.duration + (focused && !idle ? elapsed.value : 0)
 
     return {
+      appId: entry.app_id,
       name: entry.name,
       color: palette.value[index],
       focused,
@@ -54,7 +55,7 @@ const top = computed(() =>
   <div class="top-apps">
     <StatTile
       v-for="app in top"
-      :key="app.name"
+      :key="app.appId"
       :label="app.name"
       :value="app.value"
       :color="app.color"

@@ -20,19 +20,23 @@ def get_open_session_clause():
     """
     cutoff = dt.datetime.now() - dt.timedelta(seconds=2 * POLLING_INTERVAL_SECONDS)
 
-    return "last_updated_at > :open_cutoff", {
+    return "game_session.last_updated_at > :open_cutoff", {
         "open_cutoff": datetime_to_naive_sqlite_ms(cutoff)
     }
 
 
-def get_app_columns():
+def get_app_columns(session_name: str):
     """
     The app's columns every endpoint adds to its rows, for a query joining `app`.
 
-    app_name: read from the exe, NULL until resolved or when the exe has none.
+    name: the name read from the exe, else `session_name`, the SQL giving the app's
+    session name. Never NULL: the front shows it as is.
     has_icon: 1 when /apps/{app_id}/icon has a PNG, without sending it.
     """
-    return "app.name AS app_name, app.icon_png IS NOT NULL AS has_icon"
+    return (
+        f"COALESCE(app.name, {session_name}) AS name, "
+        "app.icon_png IS NOT NULL AS has_icon"
+    )
 
 
 @api_router.get("/ongoing")
@@ -42,8 +46,16 @@ def get_active_sessions():
         clause, params = get_open_session_clause()
         rows = cur.execute(
             f"""
-            select game_session.*, {get_app_columns()},
-            ROUND((julianday('now', 'localtime') - julianday(started_at)) * 86400) AS open_since_seconds
+            select
+                game_session.app_id,
+                {get_app_columns("game_session.name")},
+                game_session.started_at,
+                game_session.last_updated_at,
+                game_session.activity_duration_seconds,
+                game_session.is_active_window,
+                game_session.idle_duration_seconds,
+                game_session.is_idle,
+                ROUND((julianday('now', 'localtime') - julianday(game_session.started_at)) * 86400) AS open_since_seconds
             from game_session
             left join app on app.id = game_session.app_id
             where {clause}
@@ -139,16 +151,22 @@ def get_app_totals(start: dt.datetime, end: dt.datetime):
             f"""
             with totals as (
                 select
-                    name,
-                    max(app_id) AS app_id,
+                    app_id,
+                    -- An app's sessions all have the same name: max() picks it.
+                    max(name) AS session_name,
                     sum(activity_duration_seconds) AS duration,
                     max(is_active_window) AS is_active_window,
                     max(is_idle) AS is_idle
                 from game_session
                 where {range_clause}
-                group by name
+                group by app_id
             )
-            select totals.*, {get_app_columns()}
+            select
+                totals.app_id,
+                {get_app_columns("totals.session_name")},
+                totals.duration,
+                totals.is_active_window,
+                totals.is_idle
             from totals
             left join app on app.id = totals.app_id
             ;
@@ -222,20 +240,27 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
             ),
             totals as (
                 select
-                    bucket_start,
-                    bucket_end,
-                    name,
-                    max(app_id) as app_id,
-                    sum(activity_duration_seconds) as duration
+                    bounds.bucket_start,
+                    bounds.bucket_end,
+                    game_session.app_id,
+                    -- An app's sessions all have the same name: max() picks it.
+                    max(game_session.name) as session_name,
+                    sum(game_session.activity_duration_seconds) as duration
                 from bounds
                 left join game_session
-                    on started_at >= bucket_start and started_at < bucket_end
-                group by bucket_start, name
+                    on game_session.started_at >= bounds.bucket_start
+                    and game_session.started_at < bounds.bucket_end
+                group by bounds.bucket_start, game_session.app_id
             )
-            select totals.*, {get_app_columns()}
+            select
+                totals.bucket_start,
+                totals.bucket_end,
+                totals.app_id,
+                {get_app_columns("totals.session_name")},
+                totals.duration
             from totals
             left join app on app.id = totals.app_id
-            order by bucket_start, totals.name
+            order by totals.bucket_start
             ;
         """,
             {
@@ -247,17 +272,15 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
 
     # One row per bucket and app, plus a row with no app for an empty bucket.
     buckets: list[dict[str, str]] = []
-    durations: dict[str, dict[int, float]] = {}
-    # Per name, the same in every bucket: a name always gives the same app.
-    apps: dict[str, dict] = {}
+    durations: dict[int, dict[int, float]] = {}
+    apps: dict[int, dict] = {}
     for row in rows:
         if not buckets or buckets[-1]["start"] != row["bucket_start"]:
             buckets.append({"start": row["bucket_start"], "end": row["bucket_end"]})
-        if row["name"] is not None:
-            durations.setdefault(row["name"], {})[len(buckets) - 1] = row["duration"]
-            apps[row["name"]] = {
-                key: row[key] for key in ("app_id", "app_name", "has_icon")
-            }
+        app_id = row["app_id"]
+        if app_id is not None:
+            durations.setdefault(app_id, {})[len(buckets) - 1] = row["duration"]
+            apps[app_id] = {key: row[key] for key in ("app_id", "name", "has_icon")}
 
     if len(buckets) > MAX_BUCKETS:
         raise RequestValidationError(
@@ -276,11 +299,12 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
         "buckets": buckets,
         "series": [
             {
-                "name": name,
-                **apps[name],
-                "durations": [durations[name].get(i, 0.0) for i in range(len(buckets))],
+                **apps[app_id],
+                "durations": [
+                    durations[app_id].get(i, 0.0) for i in range(len(buckets))
+                ],
             }
-            for name in sorted(durations)
+            for app_id in sorted(durations, key=lambda app_id: apps[app_id]["name"])
         ],
     }
 

@@ -6,9 +6,20 @@ Anything we send back as a range must use the same convention - see
 `toBackendTimestamp` in utils/datetime.ts.
 */
 
-/* GET /api/ongoing - one row per live session. */
-export interface OngoingSession {
+/*
+The app a row belongs to, on every row of /ongoing and /summary and every
+series of /timeseries. app_id identifies the app: two apps can share a name.
+*/
+export interface AppRef {
+  app_id: number
+  /** The name read from the exe, else one of the app's session names. */
   name: string
+  /** SQLite boolean: 0 or 1. 1 when GET /api/apps/{app_id}/icon has a PNG. */
+  has_icon: number
+}
+
+/* GET /api/ongoing - one row per live session. */
+export interface OngoingSession extends AppRef {
   started_at: string
   last_updated_at: string
   activity_duration_seconds: number
@@ -21,8 +32,7 @@ export interface OngoingSession {
 }
 
 /* GET /api/summary - foreground seconds grouped by app. */
-export interface AppTotal {
-  name: string
+export interface AppTotal extends AppRef {
   duration: number
   /** SQLite boolean: 0 or 1. */
   is_active_window: number // to check
@@ -47,7 +57,7 @@ series has one value per bucket in the same order.
 export interface Timeseries {
   bucket: BucketKey
   buckets: TimeBucket[]
-  series: { name: string; durations: number[] }[]
+  series: (AppRef & { durations: number[] })[]
 }
 
 /* Filter types. */

@@ -57,8 +57,9 @@ keep their own series, the rest is summed bucket by bucket into "Other".
 const series = computed<Series[]>(() => {
   if (!data.value) return []
 
-  const durationsByName = new Map(data.value.series.map((s) => [s.name, s.durations]))
+  const durationsByApp = new Map(data.value.series.map((s) => [s.app_id, s.durations]))
   const totals = data.value.series.map((s) => ({
+    appId: s.app_id,
     name: s.name,
     seconds: s.durations.reduce((sum, value) => sum + value, 0),
   }))
@@ -67,7 +68,7 @@ const series = computed<Series[]>(() => {
   const result: Series[] = named.map((slice) => ({
     name: slice.name,
     color: slice.color,
-    durations: durationsByName.get(slice.name) ?? [],
+    durations: durationsByApp.get(slice.appId) ?? [],
   }))
 
   if (rest.length > 0) {
@@ -75,7 +76,7 @@ const series = computed<Series[]>(() => {
       name: OTHER_LABEL,
       color: chartTheme().other,
       durations: data.value.buckets.map((_, index) =>
-        rest.reduce((sum, entry) => sum + (durationsByName.get(entry.name)?.[index] ?? 0), 0),
+        rest.reduce((sum, entry) => sum + (durationsByApp.get(entry.appId)?.[index] ?? 0), 0),
       ),
     })
   }
