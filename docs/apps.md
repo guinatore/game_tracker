@@ -155,6 +155,33 @@ migration 5), and no name or icon. The first time one runs, registration sets it
 that never runs again, like an uninstalled game, keeps NULL: the dashboard shows the
 session's name instead.
 
+## Serving apps to the dashboard
+
+`backend/api.py`. Every row of `/api/ongoing` and `/api/summary`, and every series of
+`/api/timeseries`, also has its app:
+
+| Key | Value |
+| --- | --- |
+| `app_id` | The `app` row |
+| `app_name` | The name read from the exe: `null` until resolved, or when the exe has none |
+| `has_icon` | `1` when `GET /api/apps/{app_id}/icon` has a PNG, else `0` |
+
+`GET /api/apps/{app_id}/icon` returns the PNG, or 404. Browsers cache it for a day, so
+dashboard refreshes don't fetch it again.
+
+Rows are still one per session name, not per app: a name always gives the same app, but an
+app can have two names. Old `Code` sessions and `VS Code` are two rows with the same
+`app_id`.
+
+Measured on a copy of the prod DB (1014 sessions, 43 apps), before and after, as the mean
+of 20 requests through FastAPI's `TestClient`:
+
+| Endpoint | Size | Time |
+| --- | --- | --- |
+| `/api/ongoing` | 746 B → 886 B | 2.5 → 2.5 ms |
+| `/api/summary`, 3 weeks | 2.2 KB → 3.4 KB | 2.7 → 2.8 ms |
+| `/api/timeseries`, 30 days by day | 10.2 KB → 11.7 KB | 4.7 → 5.6 ms |
+
 ## Store apps and AppUserModelID
 
 Store (UWP) apps all run inside `ApplicationFrameHost.exe`, so by exe name they are all

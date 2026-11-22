@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.exceptions import RequestValidationError
 from backend.db_helper import dictify_rows, get_database_connection
 import datetime as dt
@@ -8,6 +8,9 @@ from poller.session_handler import datetime_to_naive_sqlite, datetime_to_naive_s
 from poller.config import POLLING_INTERVAL_SECONDS
 
 api_router = APIRouter(prefix="/api")
+
+# How long a browser reuses an app icon before asking for it again.
+ICON_CACHE_SECONDS = 24 * 60 * 60
 
 
 def get_open_session_clause():
@@ -22,6 +25,16 @@ def get_open_session_clause():
     }
 
 
+def get_app_columns():
+    """
+    The app's columns every endpoint adds to its rows, for a query joining `app`.
+
+    app_name: read from the exe, NULL until resolved or when the exe has none.
+    has_icon: 1 when /apps/{app_id}/icon has a PNG, without sending it.
+    """
+    return "app.name AS app_name, app.icon_png IS NOT NULL AS has_icon"
+
+
 @api_router.get("/ongoing")
 def get_active_sessions():
     with get_database_connection() as connection:
@@ -29,9 +42,10 @@ def get_active_sessions():
         clause, params = get_open_session_clause()
         rows = cur.execute(
             f"""
-            select *,
+            select game_session.*, {get_app_columns()},
             ROUND((julianday('now', 'localtime') - julianday(started_at)) * 86400) AS open_since_seconds
             from game_session
+            left join app on app.id = game_session.app_id
             where {clause}
             ;
         """,
@@ -39,6 +53,28 @@ def get_active_sessions():
         ).fetchall()
 
     return dictify_rows(rows)
+
+
+@api_router.get("/apps/{app_id}/icon")
+def get_app_icon(app_id: int):
+    """
+    The app's icon as a PNG, up to 256 px. The browser shrinks it. 404 when the
+    app doesn't exist or has no icon yet.
+
+    Cached, so dashboard refreshes don't fetch it again: a stored icon almost
+    never changes.
+    """
+    with get_database_connection() as connection:
+        row = connection.execute(
+            "select icon_png from app where id = ?", (app_id,)
+        ).fetchone()
+    if row is None or row["icon_png"] is None:
+        raise HTTPException(status_code=404, detail="No icon for this app")
+    return Response(
+        content=row["icon_png"],
+        media_type="image/png",
+        headers={"Cache-Control": f"max-age={ICON_CACHE_SECONDS}"},
+    )
 
 
 def to_local_naive(moment: dt.datetime) -> dt.datetime:
@@ -101,14 +137,20 @@ def get_app_totals(start: dt.datetime, end: dt.datetime):
         range_clause, range_params = get_started_in_range_clause(start, end)
         rows = cur.execute(
             f"""
-            select
-                name,
-                sum(activity_duration_seconds) AS duration,
-                max(is_active_window) AS is_active_window,
-                max(is_idle) AS is_idle
-            from game_session
-            where {range_clause}
-            group by name
+            with totals as (
+                select
+                    name,
+                    max(app_id) AS app_id,
+                    sum(activity_duration_seconds) AS duration,
+                    max(is_active_window) AS is_active_window,
+                    max(is_idle) AS is_idle
+                from game_session
+                where {range_clause}
+                group by name
+            )
+            select totals.*, {get_app_columns()}
+            from totals
+            left join app on app.id = totals.app_id
             ;
         """,
             range_params,
@@ -177,13 +219,23 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
                     max(lower, :range_start) as bucket_start,
                     lead(lower, 1, :range_end) over (order by lower) as bucket_end
                 from bucket
+            ),
+            totals as (
+                select
+                    bucket_start,
+                    bucket_end,
+                    name,
+                    max(app_id) as app_id,
+                    sum(activity_duration_seconds) as duration
+                from bounds
+                left join game_session
+                    on started_at >= bucket_start and started_at < bucket_end
+                group by bucket_start, name
             )
-            select bucket_start, bucket_end, name, sum(activity_duration_seconds) as duration
-            from bounds
-            left join game_session
-                on started_at >= bucket_start and started_at < bucket_end
-            group by bucket_start, name
-            order by bucket_start, name
+            select totals.*, {get_app_columns()}
+            from totals
+            left join app on app.id = totals.app_id
+            order by bucket_start, totals.name
             ;
         """,
             {
@@ -196,11 +248,16 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
     # One row per bucket and app, plus a row with no app for an empty bucket.
     buckets: list[dict[str, str]] = []
     durations: dict[str, dict[int, float]] = {}
+    # Per name, the same in every bucket: a name always gives the same app.
+    apps: dict[str, dict] = {}
     for row in rows:
         if not buckets or buckets[-1]["start"] != row["bucket_start"]:
             buckets.append({"start": row["bucket_start"], "end": row["bucket_end"]})
         if row["name"] is not None:
             durations.setdefault(row["name"], {})[len(buckets) - 1] = row["duration"]
+            apps[row["name"]] = {
+                key: row[key] for key in ("app_id", "app_name", "has_icon")
+            }
 
     if len(buckets) > MAX_BUCKETS:
         raise RequestValidationError(
@@ -220,6 +277,7 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
         "series": [
             {
                 "name": name,
+                **apps[name],
                 "durations": [durations[name].get(i, 0.0) for i in range(len(buckets))],
             }
             for name in sorted(durations)

@@ -17,6 +17,7 @@
 - custom filtering for time period. currently the "today" view gets wiped when going from 11:59pm to midnight.
 - tag app : game, web, productivity...
 - linux compatibility?
+- API booleans: flags (is_active_window, is_idle, has_icon) go out as 0/1. Cast them in the backend; dictify_rows can't tell bool columns from int ones, so list them per endpoint or use response models.
 - dev tools in the venv: a requirements-dev.txt with black (26.5.1 here, installed by hand) and isort (VS Code's isort.path points to .venv, not installed). Then one formatting commit: at 88, black reformats 5 committed files.
 - number of sessions
 - custom per-app metadata (easy plugin implementation)
