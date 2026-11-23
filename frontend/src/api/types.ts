@@ -22,7 +22,7 @@ export interface OngoingSession extends AppRef {
   last_updated_at: string
   activity_duration_seconds: number
   /** In the foreground. */
-  is_active_window: boolean
+  is_foreground_window: boolean
   idle_duration_seconds: number
   /** In the foreground with no input for 5 minutes. */
   is_idle: boolean
@@ -33,7 +33,7 @@ export interface OngoingSession extends AppRef {
 export interface AppTotal extends AppRef {
   duration: number
   /** Its open session is in the foreground. */
-  is_active_window: boolean
+  is_foreground_window: boolean
   /** Its open session is in the foreground with no input for 5 minutes. */
   is_idle: boolean
 }

@@ -125,12 +125,12 @@ def setup_database():
 def prepare_database():
     """Bring the DB's schema up to date, and clear what a previous run left live."""
     setup_database()
-    reset_active_windows()
+    reset_live_flags()
 
 
-def reset_active_windows():
+def reset_live_flags():
     """
-    Clear is_active_window and is_idle on every stored session.
+    Clear is_foreground_window and is_idle on every stored session.
 
     A poller that is killed (Stop-ScheduledTask, shutdown) cannot write the end
     of its sessions, so the app in the foreground at that moment stays flagged.
@@ -139,10 +139,10 @@ def reset_active_windows():
     """
     with get_database_connection() as con:
         cleared = con.execute(
-            "UPDATE game_session SET is_active_window = 0, is_idle = 0 "
-            "WHERE is_active_window = 1 OR is_idle = 1"
+            "UPDATE game_session SET is_foreground_window = 0, is_idle = 0 "
+            "WHERE is_foreground_window = 1 OR is_idle = 1"
         ).rowcount
     if cleared:
         logger.info(
-            f"Cleared is_active_window and is_idle on {cleared} session(s) left by a previous run"
+            f"Cleared is_foreground_window and is_idle on {cleared} session(s) left by a previous run"
         )

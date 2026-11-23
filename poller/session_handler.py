@@ -30,7 +30,7 @@ class DatabaseGameSession(TypedDict):
     started_at: str
     last_updated_at: str
     activity_duration_seconds: float
-    is_active_window: Literal[0, 1]
+    is_foreground_window: Literal[0, 1]
     idle_duration_seconds: float
     is_idle: Literal[0, 1]
     app_id: int
@@ -110,7 +110,7 @@ class GameSession:
                 dt.datetime.fromtimestamp(self.__last_updated_at_unix)
             ),
             activity_duration_seconds=self.__time_active,
-            is_active_window=1 if self.__is_foreground else 0,
+            is_foreground_window=1 if self.__is_foreground else 0,
             idle_duration_seconds=self.__time_idle,
             is_idle=1 if self.__is_idle else 0,
             app_id=self.app_id,
@@ -130,7 +130,7 @@ class GameSession:
         cur.execute(statement, row)
 
     def live_state(self) -> tuple[bool, bool]:
-        """is_active_window and is_idle, as last written. If they ever move, the frontend needs to be updated."""
+        """is_foreground_window and is_idle, as last written. If they ever move, the frontend needs to be updated."""
         return self.__is_foreground, self.__is_idle
 
     def has_been_active_once(self) -> bool:
