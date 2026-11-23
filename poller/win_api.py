@@ -11,8 +11,6 @@ import win32process
 
 logger = logging.getLogger(__name__)
 
-executable_to_game: dict[str, str] = {"Code.exe": "VS Code"}
-
 
 # --- DWM cloaking ----------------------------------------------------------
 # pywin32 wraps user32.dll but nobody ever wrapped dwmapi.dll, so this single
@@ -101,11 +99,8 @@ class AppWindow:
 
     @property
     def display_name(self) -> str:
-        name = self.process.name()  # Example : "chrome.exe"
-        if name in executable_to_game:
-            return executable_to_game[name]
-        else:
-            return name.replace(".exe", "")
+        # The session's name, shown when the app has no name from its exe (docs/apps.md).
+        return self.process.name().replace(".exe", "")  # "chrome.exe" -> "chrome"
 
     def __repr__(self):
         return self.display_name + (" *" if self.is_foreground else "")
