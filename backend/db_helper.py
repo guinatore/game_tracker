@@ -15,8 +15,18 @@ def get_database_connection():
         db.close()
 
 
-def dictify_rows(rows: list[sqlite3.Row]):
-    return [dict(r) for r in rows]
+def dictify_rows(rows: list[sqlite3.Row], bool_columns: tuple[str, ...] = ()):
+    """
+    Rows as dicts, ready to be sent as JSON.
+
+    SQLite has no boolean type: it stores 0 and 1, and a row doesn't say which
+    columns are booleans. bool_columns lists them, sent as true and false.
+    """
+    dicts = [dict(r) for r in rows]
+    for row in dicts:
+        for column in bool_columns:
+            row[column] = bool(row[column])
+    return dicts
 
 
 def merge_params(*params: dict) -> dict:

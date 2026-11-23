@@ -21,21 +21,21 @@ export interface OngoingSession extends AppRef {
   started_at: string
   last_updated_at: string
   activity_duration_seconds: number
-  /** SQLite boolean: 0 or 1. */
-  is_active_window: number // to check
+  /** In the foreground. */
+  is_active_window: boolean
   idle_duration_seconds: number
-  /** SQLite boolean: 0 or 1. In the foreground with no input for 5 minutes. */
-  is_idle: number
+  /** In the foreground with no input for 5 minutes. */
+  is_idle: boolean
   open_since_seconds: number
 }
 
 /* GET /api/summary - foreground seconds grouped by app. */
 export interface AppTotal extends AppRef {
   duration: number
-  /** SQLite boolean: 0 or 1. */
-  is_active_window: number // to check
-  /** SQLite boolean: in the foreground with no input for 5 minutes. */
-  is_idle: number
+  /** Its open session is in the foreground. */
+  is_active_window: boolean
+  /** Its open session is in the foreground with no input for 5 minutes. */
+  is_idle: boolean
 }
 
 export type BucketKey = 'day' | 'week' | 'month'

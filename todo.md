@@ -8,7 +8,6 @@
 - detect sleep from Windows events instead of poll gaps (WM_POWERBROADCAST: PBT_APMSUSPEND / PBT_APMRESUMEAUTOMATIC, from a hidden-window thread). Low value: the poll-gap check already ends sessions at most one poll late, a lock already counts as background, and gaps are rare (docs/power-states.md).
 - rename is_active_window to is_foreground_window: "active" now means foreground with recent input, so an idle session has is_active_window = 1 without being active. A column rename is not additive (older code breaks on the renamed DB): change the backend queries and the frontend types in the same PR.
 - automatically get display name from executable. how? From registered start menu entries. From app metadata. From window shortcut.
-- better name detection
 - app icon detection
 - exact time ranges and activity over time: per-app hourly activity table, designed in docs/hourly-activity.md
 - activity over time: `anchor` parameter (calendar / start / end) for the buckets. "7 days by week" anchored on the end = one full week ending now, the partial bucket first. Easy for day and week. Months: SQLite normalizes instead of clamping (date('2026-10-31', '-1 month') = 2026-10-01), so compute each edge from the anchor and clamp to the month's end, or keep months on the calendar.
@@ -16,10 +15,9 @@
 - charts: make the number of apps shown before "Other" configurable (maxNamed = 7 in rankEntries, shared by the doughnut and the bars)
 - filter on which apps to retrieve: an apps parameter on /api/summary and /api/timeseries, and a picker in the dashboard
 - key by game id instead of game name. We need a game registery at some point.
-- custom filtering for time period. currently the "today" view gets wiped when going from 11:59pm to midnight.
-- tag app : game, web, productivity...
+- custom filtering for time period: a from/to date picker next to the period presets. Also, the "today" view gets wiped when going from 11:59pm to midnight.
+- app page: the app table, one row per app (icon, name, exe, total time). Edit an app's display name: an override that wins over the exe's name, for the apps it names badly ("Steam Client WebHelper", Geometry Dash has none). Set its tags: game, web, productivity... The server only reads the DB today: editing needs write endpoints, on columns the poller never writes.
 - linux compatibility?
-- API booleans: flags (is_active_window, is_idle) go out as 0/1. Cast them in the backend; dictify_rows can't tell bool columns from int ones, so list them per endpoint or use response models.
 - dev tools in the venv: a requirements-dev.txt with black (26.5.1 here, installed by hand) and isort (VS Code's isort.path points to .venv, not installed). Then one formatting commit: at 88, black reformats 5 committed files.
 - number of sessions
 - custom per-app metadata (easy plugin implementation)

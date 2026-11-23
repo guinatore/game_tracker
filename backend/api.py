@@ -12,6 +12,9 @@ api_router = APIRouter(prefix="/api")
 # How long a browser reuses an app icon before asking for it again.
 ICON_CACHE_SECONDS = 24 * 60 * 60
 
+# A session's flags, stored as 0 and 1, and sent as booleans.
+SESSION_FLAGS = ("is_active_window", "is_idle")
+
 
 def get_open_session_clause():
     """
@@ -60,7 +63,7 @@ def get_active_sessions():
             params,
         ).fetchall()
 
-    return dictify_rows(rows)
+    return dictify_rows(rows, bool_columns=SESSION_FLAGS)
 
 
 @api_router.get("/apps/{app_id}/icon")
@@ -170,7 +173,7 @@ def get_app_totals(start: dt.datetime, end: dt.datetime):
             range_params,
         ).fetchall()
 
-    return dictify_rows(rows)
+    return dictify_rows(rows, bool_columns=SESSION_FLAGS)
 
 
 @api_router.get("/summary")
