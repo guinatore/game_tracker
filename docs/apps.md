@@ -59,8 +59,8 @@ It isn't always a good name for a game:
 - League of Legends: the game, `League of Legends.exe`, is "League of Legends (TM) Client",
   and its launcher, `LeagueClientUx.exe`, is "League of Legends".
 
-The dashboard shows the resolved name, else the session's name. A resolved
-name wins over a hand-written one: VS Code shows as "Visual Studio Code".
+The dashboard shows the resolved name, else the session's name: the exe name
+without `.exe`. VS Code's sessions are named `Code`, and it shows as "Visual Studio Code".
 
 Two apps can get the same name: until the League of Legends game was resolved, it showed
 its session name, "League of Legends", the launcher's resolved name. The dashboard keys
@@ -154,8 +154,9 @@ Importing the resolver adds about 50 ms to the poller's start and 3 MB of RAM.
 ### Sessions from before the `app` table
 
 Migration 6 gives them an `app_id`. A session's name gives its exe name, the reverse of
-`AppWindow.display_name`: `Discord` → `discord.exe`, and `VS Code` → `code.exe` through
-`executable_to_game`. `Code`, the name VS Code had before that mapping, gets the same app.
+`AppWindow.display_name`: `Discord` → `discord.exe`. VS Code's sessions were named
+`VS Code` by a hand-written mapping, so `VS Code` → `code.exe` too. Migration 8 then
+renamed them `Code`, the name the poller gives them since that mapping was removed.
 
 Their path isn't stored anywhere, so these apps start with `exe_path` NULL (nullable since
 migration 5), and no name or icon. The first time one runs, registration sets its path and resolution reads it. An app

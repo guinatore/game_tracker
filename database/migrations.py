@@ -147,6 +147,16 @@ MIGRATIONS = [
         ALTER TABLE game_session_new RENAME TO game_session;
         """,
     ),
+    Migration(
+        # The poller named code.exe's sessions "VS Code" with a hand-written mapping,
+        # removed since the app's name is read from its exe. New sessions are named
+        # after the exe, "Code": the old ones get the same name, so an app's sessions
+        # all have one name (docs/apps.md).
+        "Rename the VS Code sessions to Code, their exe's name",
+        """
+        UPDATE game_session SET name = 'Code' WHERE name = 'VS Code';
+        """,
+    ),
 ]
 
 
