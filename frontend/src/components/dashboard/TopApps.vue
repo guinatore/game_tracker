@@ -32,13 +32,13 @@ const top = computed(() =>
   ranked.value.slice(0, props.count ?? 3).map((entry, index) => {
     // Active time only advances while the app is in front and not idle, as on the Live page.
     const seconds =
-      entry.duration + (entry.is_active_window && !entry.is_idle ? elapsed.value : 0)
+      entry.duration + (entry.is_foreground_window && !entry.is_idle ? elapsed.value : 0)
 
     return {
       appId: entry.app_id,
       name: entry.name,
       color: palette.value[index],
-      focused: entry.is_active_window,
+      focused: entry.is_foreground_window,
       idle: entry.is_idle,
       value: formatShort(seconds),
       detail:

@@ -9,7 +9,7 @@ the System event log (Kernel-Power, Winlogon).
 | Locked (Win+L), screen on | Continue at every poll | Background: no app is in the foreground | Stay open |
 | Screen off, then Modern Standby (no input for the display timeout) | Continue at every poll, standby included | Idle after the idle threshold, then background from the standby on | Stay open |
 | Sleep (Start → Sleep: Modern Standby) | Stop: a gap as long as the sleep | Nothing during the gap | End at their last poll (poll-gap check) |
-| Shut down (Fast Startup) | The poller is killed: the session logs off | Nothing | Last row written at the last poll; `reset_active_windows()` clears the live flags at the next start |
+| Shut down (Fast Startup) | The poller is killed: the session logs off | Nothing | Last row written at the last poll; `reset_live_flags()` clears the live flags at the next start |
 
 ## Details
 

@@ -7,7 +7,7 @@ const props = defineProps<{
   name: string
   /** Active seconds (foreground, with recent input) as of the last reconcile. */
   activitySeconds: number
-  isActiveWindow: boolean
+  isForegroundWindow: boolean
   /** In the foreground, with no input for 5 minutes. */
   isIdle: boolean
   /** performance.now() of the last reconcile. */
@@ -19,21 +19,21 @@ const elapsed = computed(() => secondsSince(props.reconciledAt, now.value))
 
 /* Active time only advances while the window is in front and not idle. */
 const activity = computed(
-  () => props.activitySeconds + (props.isActiveWindow && !props.isIdle ? elapsed.value : 0),
+  () => props.activitySeconds + (props.isForegroundWindow && !props.isIdle ? elapsed.value : 0),
 )
 </script>
 
 <template>
-  <article class="session-card" :class="{ 'is-active': isActiveWindow, 'is-idle': isIdle }">
+  <article class="session-card" :class="{ 'is-foreground': isForegroundWindow, 'is-idle': isIdle }">
     <header class="session-card__head">
       <h3 class="session-card__name" :title="name">{{ name }}</h3>
       <span v-if="isIdle" class="session-card__badge session-card__badge--idle">afk</span>
-      <span v-else-if="isActiveWindow" class="session-card__badge">focused</span>
+      <span v-else-if="isForegroundWindow" class="session-card__badge">focused</span>
     </header>
 
     <div class="session-card__content">
         <p class="session-card__chrono">{{ formatDuration(activity) }}</p>
-        <img v-if="isActiveWindow" src="../../img/Scavputer.gif" width="40px">
+        <img v-if="isForegroundWindow" src="../../img/Scavputer.gif" width="40px">
     </div>
 
   </article>
@@ -49,7 +49,7 @@ const activity = computed(
   min-width: 200px;
 }
 
-.session-card.is-active {
+.session-card.is-foreground {
   border-left-color: var(--good);
 }
 

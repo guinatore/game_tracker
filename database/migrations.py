@@ -157,6 +157,15 @@ MIGRATIONS = [
         UPDATE game_session SET name = 'Code' WHERE name = 'VS Code';
         """,
     ),
+    Migration(
+        # "Active" means in the foreground with recent input: an idle session is in
+        # the foreground without being active. SQLite renames the column in the
+        # CHECK constraint too.
+        "game_session.is_active_window renamed is_foreground_window",
+        """
+        ALTER TABLE game_session RENAME COLUMN is_active_window TO is_foreground_window;
+        """,
+    ),
 ]
 
 

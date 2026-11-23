@@ -13,7 +13,7 @@ api_router = APIRouter(prefix="/api")
 ICON_CACHE_SECONDS = 24 * 60 * 60
 
 # A session's flags, stored as 0 and 1, and sent as booleans.
-SESSION_FLAGS = ("is_active_window", "is_idle")
+SESSION_FLAGS = ("is_foreground_window", "is_idle")
 
 
 def get_open_session_clause():
@@ -51,7 +51,7 @@ def get_active_sessions():
                 game_session.started_at,
                 game_session.last_updated_at,
                 game_session.activity_duration_seconds,
-                game_session.is_active_window,
+                game_session.is_foreground_window,
                 game_session.idle_duration_seconds,
                 game_session.is_idle,
                 ROUND((julianday('now', 'localtime') - julianday(game_session.started_at)) * 86400) AS open_since_seconds
@@ -139,7 +139,7 @@ def get_app_totals(start: dt.datetime, end: dt.datetime):
     when it runs past `end`: a session only stores one total of active
     seconds, so it cannot be split across days.
 
-    is_active_window and is_idle are the stored flags: the poller clears both when a
+    is_foreground_window and is_idle are the stored flags: the poller clears both when a
     session ends, so only the app's open session can set them. A crashed poller leaves
     them set on its last foreground app until it restarts.
     """
@@ -154,7 +154,7 @@ def get_app_totals(start: dt.datetime, end: dt.datetime):
                     -- An app's sessions all have the same name: max() picks it.
                     max(name) AS session_name,
                     sum(activity_duration_seconds) AS duration,
-                    max(is_active_window) AS is_active_window,
+                    max(is_foreground_window) AS is_foreground_window,
                     max(is_idle) AS is_idle
                 from game_session
                 where {range_clause}
@@ -164,7 +164,7 @@ def get_app_totals(start: dt.datetime, end: dt.datetime):
                 totals.app_id,
                 {get_app_name_column("totals.session_name")},
                 totals.duration,
-                totals.is_active_window,
+                totals.is_foreground_window,
                 totals.is_idle
             from totals
             left join app on app.id = totals.app_id
