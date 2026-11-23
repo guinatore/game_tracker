@@ -12,10 +12,7 @@ import argparse
 import os
 import sqlite3
 
-from database.config import DATA_DIR_ENV_VAR, database_path
-
-# Must match the -DataDir default in scripts/install_startup.ps1.
-INSTALLED_DATA_DIR = os.path.join(os.environ.get("LOCALAPPDATA", ""), "GameTracker")
+from database.config import DATA_DIR_ENV_VAR, INSTALLED_DATA_DIR, database_path
 
 
 def main() -> None:

@@ -4,6 +4,8 @@ import os
 DATA_DIR_ENV_VAR = "GAME_TRACKER_DATA_DIR"
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATABASE_NAME = "game_tracker.db"
+# The startup tasks' data folder. Must match -DataDir's default in scripts/install_startup.ps1.
+INSTALLED_DATA_DIR = os.path.join(os.environ.get("LOCALAPPDATA", ""), "GameTracker")
 # The production server's port. Must match scripts/install_startup.ps1.
 SERVER_PORT = 8765
 # The dev server's port (backend.server --dev), which the Vite dev server proxies to.

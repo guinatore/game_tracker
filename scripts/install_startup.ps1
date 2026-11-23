@@ -108,6 +108,11 @@ try { Invoke-Native { npm run build --silent } } finally { Pop-Location }
 # escaped quote, so "D:\data\" would swallow the closing quote of --data-dir.
 $DataDir = [IO.Path]::GetFullPath($DataDir).TrimEnd('\')
 
+# Back up the DB before the new code migrates it, with the new code (-m runs -AppDir's).
+# The old poller still runs: a failure stops the deploy before anything is restarted.
+Push-Location $AppDir
+try { Invoke-Native { & (Join-Path $ProjectRoot ".venv\Scripts\python.exe") -m database.snapshot --data-dir $DataDir } } finally { Pop-Location }
+
 $User = "$env:USERDOMAIN\$env:USERNAME"
 
 # `-m <module>` resolves the package from the working directory: -AppDir runs

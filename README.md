@@ -54,7 +54,10 @@ by `--data-dir` or the `GAME_TRACKER_DATA_DIR` env variable (poller and server).
 
 - DB: `<data folder>\database\game_tracker.db`, with `game_tracker.db-wal` and
   `game_tracker.db-shm` next to it (SQLite's WAL journal, see `docs/cost.md`). The `-wal`
-  holds the latest commits. To copy the DB alone, use SQLite's backup API that handles these.
+  holds the latest commits. To copy the DB alone, use SQLite's backup API that handles these:
+  `python -m database.snapshot` backs up the installed DB to
+  `<data folder>\database\backups` (the 10 newest are kept), and `--to-dev` replaces the
+  dev DB with a copy of it. Run it from the project root.
 - Logs: `<data folder>\logs\poller.log` and `server.log` (prod server only, the dev server
   logs to its terminal), info level and above. The per-poll debug output only shows
   in a terminal.
@@ -74,8 +77,8 @@ console window, at every logon:
 They run their own copy of the code: `%LOCALAPPDATA%\GameTracker\app` (`-AppDir` to
 change), a git worktree of this repo at `origin/main`. Checking out a branch here never
 changes what they run. Each run of the script deploys: it moves that worktree to the
-latest `origin/main`, installs `requirements.txt`, builds its frontend and restarts both
-tasks. It borrows this checkout's `.venv` and `frontend/node_modules`.
+latest `origin/main`, installs `requirements.txt`, builds its frontend, backs up the DB
+(`database.snapshot`) and restarts both tasks. It borrows this checkout's `.venv` and `frontend/node_modules`.
 
 Each task is re-triggered every 5 minutes, which relaunches its process if it crashed.
 No admin rights needed. Re-run the script after a merge, or after moving the project,
