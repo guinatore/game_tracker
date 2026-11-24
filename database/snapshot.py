@@ -88,6 +88,10 @@ def _replace_with_verified_snapshot(source_path: str, target_path: str) -> None:
     partial = target_path + ".partial"
     try:
         _snapshot(source_path, partial)
+        # The copy keeps the source's WAL mode, stored in the file: any connection
+        # opening the backup, even read-only, would create a -wal and -shm next to it.
+        with closing(sqlite3.connect(partial)) as backup:
+            backup.execute("PRAGMA journal_mode=DELETE")
     except BaseException:
         if os.path.exists(partial):
             os.remove(partial)
