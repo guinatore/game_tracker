@@ -2,12 +2,19 @@
 Copy a DB with SQLite's backup API: a consistent snapshot, even while a poller writes.
 
 Run from the project root:
-    python -m database.snapshot             # back up the installed DB
-    python -m database.snapshot --to-dev    # replace the dev DB with the installed one
+    python -m database.snapshot                 # back up the installed DB
+    python -m database.snapshot --data-dir .    # back up the dev DB
+    python -m database.snapshot --to-dev        # replace the dev DB with the installed one
 
-The source is only read. Each backup goes to <data folder>\\database\\backups, and only
-the newest KEEP_BACKUPS are kept. install_startup.ps1 runs the first form at each deploy,
-before the new code migrates the DB.
+Two kinds of backups, in <data folder>\\database\\backups:
+- game_tracker_<date>_<time>.db: one per run of this module. install_startup.ps1 runs it
+  at each deploy, before the new code migrates the DB: the deploys are what can break it.
+  The newest KEEP_BACKUPS are kept.
+- last_start.db: one slot, replaced at each poller start (back_up_at_start), for a DB
+  that gets corrupted between deploys. The poller starts about once a day of use.
+
+A copy that fails SQLite's quick_check is deleted: a corrupted DB never replaces or
+pushes out a healthy backup. The source is only read.
 
 --to-dev backs up the dev DB first, and refuses while a dev poller runs. The copy keeps
 schema_migration: the next dev poller runs the branch's own migrations on it.
@@ -16,58 +23,122 @@ schema_migration: the next dev poller runs the branch's own migrations on it.
 import argparse
 import datetime as dt
 import glob
+import logging
 import os
 import pathlib
 import sqlite3
 import sys
+import tempfile
+import time
 from contextlib import closing
 
 from database.config import DATABASE_NAME, INSTALLED_DATA_DIR, PROJECT_ROOT
 from poller.lock import acquire_single_instance_lock
 
-# Backups kept per data folder. Each one is the DB's size: about 0.6 MB in prod.
+logger = logging.getLogger(__name__)
+
+# Backups kept from the runs of this module, mostly deploys. About 0.6 MB each in prod.
 KEEP_BACKUPS = 10
+START_BACKUP_NAME = "last_start.db"
 
 
 def database_file(data_dir: str) -> str:
     return os.path.join(data_dir, "database", DATABASE_NAME)
 
 
-def snapshot(source_path: str, target_path: str) -> None:
-    """
-    Copy the source DB into target_path, replacing it. The -wal's commits are
-    included: the backup API reads the DB as a connection sees it.
+def backups_dir(data_dir: str) -> str:
+    return os.path.join(data_dir, "database", "backups")
 
-    Raises if the copy fails SQLite's quick_check.
+
+def _snapshot(source_path: str, target_path: str) -> None:
     """
+    Copy the source DB into target_path, replacing it in place if it exists. The source's wal commits
+    are included and the backup API overwrites the destination's db and wal.
+
+    Better suited to overwrite DBs that live with a wal file.
+
+    Raises if the copy fails SQLite's quick_check, or if another connection holds
+    a transaction on either DB for longer than the 5 s connection timeout.
+    """
+
+    def fail_if_busy(status: int, remaining: int, total: int) -> None:
+        # Called after each backup step. On a busy DB, Python sleeps and retries
+        # forever: raising stops it.
+        if status in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+            raise RuntimeError(f"Could not copy to {target_path}: the DB is in use")
+
     source_uri = f"{pathlib.Path(source_path).resolve().as_uri()}?mode=ro"
     with closing(sqlite3.connect(source_uri, uri=True)) as source:
         with closing(sqlite3.connect(target_path)) as target:
-            source.backup(target)
+            source.backup(target, progress=fail_if_busy)
             check = target.execute("PRAGMA quick_check").fetchone()[0]
     if check != "ok":
         raise RuntimeError(f"The copy at {target_path} failed its quick_check: {check}")
 
 
+def _replace_with_verified_snapshot(source_path: str, target_path: str) -> None:
+    """
+    _snapshot() into a temporary file, renamed to target_path once it passes the
+    check. If an error occurs when snapshotting, the file at target_path remains
+    unchanged: only the .partial next to it is written.
+
+    The destination must be a backup, not a live DB. Live DB can't be renamed without
+    handling their wal.
+    """
+    partial = target_path + ".partial"
+    try:
+        _snapshot(source_path, partial)
+    except BaseException:
+        if os.path.exists(partial):
+            os.remove(partial)
+        raise
+    os.replace(partial, target_path)
+
+
 def back_up(data_dir: str) -> str | None:
     """
-    Snapshot the data folder's DB into its backups folder, then delete the oldest
-    backups beyond KEEP_BACKUPS. Returns the backup's path, None without a DB.
+    Copy the data folder's DB to a new dated backup, then delete the oldest beyond
+    KEEP_BACKUPS. Returns the backup's path, None without a DB.
     """
     source = database_file(data_dir)
     if not os.path.exists(source):
         return None
-    backups_dir = os.path.join(data_dir, "database", "backups")
-    os.makedirs(backups_dir, exist_ok=True)
+    os.makedirs(backups_dir(data_dir), exist_ok=True)
     stamp = dt.datetime.now().strftime("%Y-%m-%d_%H%M%S")
-    target = os.path.join(backups_dir, f"game_tracker_{stamp}.db")
-    snapshot(source, target)
+    target = os.path.join(backups_dir(data_dir), f"game_tracker_{stamp}.db")
+    _replace_with_verified_snapshot(source, target)
 
     # The names sort by date: the oldest come first.
-    backups = sorted(glob.glob(os.path.join(backups_dir, "game_tracker_*.db")))
+    backups = sorted(
+        glob.glob(os.path.join(backups_dir(data_dir), "game_tracker_*.db"))
+    )
     for old in backups[:-KEEP_BACKUPS]:
         os.remove(old)
     return target
+
+
+def back_up_at_start(data_dir: str) -> None:
+    """
+    Replace the data folder's start backup. The poller calls it first thing at each
+    start, before the migrations: the copy is the DB as this code found it.
+
+    Never raises: a failed backup is logged, the previous one is kept, and the
+    poller starts anyway. Without a DB (a first start), does nothing.
+    """
+    source = database_file(data_dir)
+    if not os.path.exists(source):
+        return
+    target = os.path.join(backups_dir(data_dir), START_BACKUP_NAME)
+    try:
+        os.makedirs(backups_dir(data_dir), exist_ok=True)
+        started = time.perf_counter()
+        _replace_with_verified_snapshot(source, target)
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        logger.info(f"Backed up the DB to {target} ({elapsed_ms:.0f} ms)")
+    except Exception:
+        logger.exception(
+            f"Could not back up the DB to {target}: the previous backup is kept"
+        )
 
 
 def copy_to_dev(source_dir: str) -> None:
@@ -88,7 +159,13 @@ def copy_to_dev(source_dir: str) -> None:
     backup = back_up(PROJECT_ROOT)
     if backup:
         print(f"Dev DB backed up to {backup}")
-    snapshot(source, database_file(PROJECT_ROOT))
+    # Verified before it touches the dev DB: a broken source never replaces it. In a
+    # new folder, deleted whole: reading the staged copy leaves a -wal and -shm next to it.
+    with tempfile.TemporaryDirectory() as staging:
+        staged = os.path.join(staging, DATABASE_NAME)
+        _snapshot(source, staged)
+        # In place, through SQLite: a rename would leave the dev DB's -wal behind.
+        _snapshot(staged, database_file(PROJECT_ROOT))
     print(f"Dev DB replaced by a copy of {source}")
 
 

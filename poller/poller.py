@@ -3,8 +3,9 @@ import sqlite3
 import os
 import logging
 import threading
-from database.config import database_path
+from database.config import data_dir, database_path
 from database.migrations import migrate
+from database.snapshot import back_up_at_start
 from poller.notify import ServerNotifier
 from poller.session_handler import GameSessionRegistry
 from poller.win_api import (
@@ -123,7 +124,12 @@ def setup_database():
 
 
 def prepare_database():
-    """Bring the DB's schema up to date, and clear what a previous run left live."""
+    """
+    Back up the DB, bring its schema up to date, and clear what a previous run left live.
+
+    The backup first: it is the DB as this code found it, before its migrations.
+    """
+    back_up_at_start(data_dir())
     setup_database()
     reset_live_flags()
 
