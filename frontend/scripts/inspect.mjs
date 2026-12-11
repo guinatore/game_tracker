@@ -5,14 +5,19 @@ Click through the frontend in a headless browser and report what broke.
     npm run inspect -- http://localhost:8765/  # the prod one
 
 Drives the installed Edge (or Chrome) through the DevTools protocol, with Node's
-built-in WebSocket: nothing to install. Each step clicks an element at its centre,
-as a mouse does, and reports which element got the click: an overlay or a
-mispositioned element shows up as "NOT the clicked element". Also lists the
-page's JS exceptions, console errors and Vue warnings.
+built-in WebSocket. Each step clicks an element at its centre, as a mouse does,
+and reports which element got the click: an overlay or a mispositioned element
+shows up as "NOT the clicked element". Also lists the page's JS exceptions,
+console errors and Vue warnings.
+
+Needs the backend: the page fetches its data from /api. Checked first, so a
+backend that isn't running is one clear message, not a 500 on every request (the
+dev frontend's proxy answers 500 when it can't reach the backend).
 
 Exits with 1 if a step's element is missing or covered, or the page logged an
-error or warning. Uses a new empty browser profile, deleted at the end: no
-cookies or storage from your own browser, so the palette and mode are the defaults.
+error or warning; with 2 if it couldn't run (no browser, no backend). Uses a new
+empty browser profile, deleted at the end: no cookies or storage from your own
+browser, so the palette and mode are the defaults.
 */
 
 import { spawn } from 'node:child_process'
@@ -43,6 +48,19 @@ const BROWSERS = [
 ]
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// The same request as the Live page, through the same origin as the page.
+const backendCheck = new URL('/api/ongoing', URL_TO_OPEN).href
+try {
+  const response = await fetch(backendCheck)
+  if (!response.ok) throw new Error(`status ${response.status}`)
+} catch (error) {
+  console.error(
+    `The backend doesn't answer at ${backendCheck} (${error.cause?.code ?? error.message}).\n` +
+      'For the dev frontend, start it: python -m backend.server --dev',
+  )
+  process.exit(2)
+}
 
 const browserPath = BROWSERS.find((candidate) => existsSync(candidate))
 if (!browserPath) {

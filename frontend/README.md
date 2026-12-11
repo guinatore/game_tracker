@@ -16,8 +16,8 @@ Installing, building and running it: see the [main README](../README.md).
   Chrome): the sidebar, the settings, the filters. It reports a click that lands
   on the wrong element, and the page's JS errors and Vue warnings, and exits
   with 1 on any of them. `npm run inspect -- http://localhost:8765/` for prod.
-  Nothing to install: it uses the installed browser and Node's WebSocket
-  (`scripts/inspect.mjs`, its steps at the top).
+  Needs the backend running: it checks `/api/ongoing` first and stops with a
+  message if it doesn't answer (`scripts/inspect.mjs`, its steps at the top).
 
 ## Where things live
 
