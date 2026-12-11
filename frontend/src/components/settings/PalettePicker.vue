@@ -1,61 +1,86 @@
 <script setup lang="ts">
-import { PALETTES, seriesColors } from '@/charts/palettes'
+import { PALETTE_GROUPS, PALETTES, seriesColors } from '@/charts/palettes'
 import { usePalette } from '@/composables/usePalette'
 
 const { palette, selectPalette } = usePalette()
 
-// Each palette with the colours the charts would give its first apps.
-const options = PALETTES.map((option) => ({ ...option, preview: seriesColors(option) }))
+// Each group with its palettes, and the colours the charts would give their first apps.
+const groups = PALETTE_GROUPS.map((group) => ({
+  name: group,
+  options: PALETTES.filter((option) => option.group === group).map((option) => ({
+    ...option,
+    preview: seriesColors(option),
+  })),
+}))
 </script>
 
 <template>
   <fieldset class="palettes">
     <legend class="palettes__legend">Chart palette</legend>
 
-    <label
-      v-for="option in options"
-      :key="option.id"
-      class="palette"
-      :class="{ 'is-selected': option.id === palette.id }"
-    >
-      <input
-        type="radio"
-        name="palette"
-        class="palette__radio"
-        :value="option.id"
-        :checked="option.id === palette.id"
-        @change="selectPalette(option.id)"
-      />
-      <span class="palette__name">{{ option.name }}</span>
-      <!-- The colours of the 1st to 7th app, as the charts give them. -->
-      <span class="palette__swatches" aria-hidden="true">
-        <span
-          v-for="(color, index) in option.preview"
-          :key="index"
-          class="palette__swatch"
-          :style="{ background: color }"
-        />
-      </span>
-    </label>
+    <div v-for="group in groups" :key="group.name" class="palettes__group">
+      <h3 class="palettes__group-name">{{ group.name }}</h3>
+
+      <div class="palettes__grid">
+        <label
+          v-for="option in group.options"
+          :key="option.id"
+          class="palette"
+          :class="{ 'is-selected': option.id === palette.id }"
+        >
+          <input
+            type="radio"
+            name="palette"
+            class="palette__radio"
+            :value="option.id"
+            :checked="option.id === palette.id"
+            @change="selectPalette(option.id)"
+          />
+          <span class="palette__name">{{ option.name }}</span>
+          <!-- The colours of the 1st to 7th app, as the charts give them. -->
+          <span class="palette__swatches" aria-hidden="true">
+            <span
+              v-for="(color, index) in option.preview"
+              :key="index"
+              class="palette__swatch"
+              :style="{ background: color }"
+            />
+          </span>
+        </label>
+      </div>
+    </div>
   </fieldset>
 </template>
 
 <style scoped>
 .palettes {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
   margin: 0;
   padding: 0;
   border: 0;
 }
 
 .palettes__legend {
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
   padding: 0;
   font-size: 16px;
   font-weight: 600;
   color: var(--text-secondary);
+}
+
+.palettes__group-name {
+  margin-bottom: var(--space-2);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.palettes__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-3);
 }
 
 .palette {

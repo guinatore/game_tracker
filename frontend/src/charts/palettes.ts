@@ -8,9 +8,13 @@ SERIES_COUNT are folded into "Other", which keeps its own neutral colour
 /* One colour per named app: the charts fold the rest into "Other". */
 export const SERIES_COUNT = 7
 
+/* The headings the Settings page lists the palettes under, in this order. */
+export const PALETTE_GROUPS = ['Distinct colours', 'Gradients', 'One colour', 'Two colours'] as const
+
 export interface Palette {
   id: string
   name: string
+  group: (typeof PALETTE_GROUPS)[number]
   /*
    * categorical: `colors` are taken as is, in order.
    * gradient: `colors` are stops, evenly spaced; the series colours are sampled
@@ -22,20 +26,114 @@ export interface Palette {
 
 export const DEFAULT_PALETTE_ID = 'default'
 
+/*
+The gradients from matplotlib (matplotlib.org, "Choosing Colormaps") are listed
+from their light end: the top app gets the colour that stands out most on the dark
+background. Their darkest end is left out, it disappears on that background.
+*/
 export const PALETTES: Palette[] = [
+  // Distinct colours: each app easy to tell apart.
   {
+    // Tells apps apart with colour vision deficiencies too.
     id: DEFAULT_PALETTE_ID,
     name: 'Default',
+    group: 'Distinct colours',
     kind: 'categorical',
     colors: ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767'],
   },
   {
-    // matplotlib's viridis, from yellow to purple. Its darkest end (#440154) is
-    // left out: it disappears on the dark background.
+    // matplotlib's Pastel1, its near-white #ffffcc left out.
+    id: 'pastel',
+    name: 'Pastel',
+    group: 'Distinct colours',
+    kind: 'categorical',
+    colors: ['#fbb4ae', '#b3cde3', '#ccebc5', '#decbe4', '#fed9a6', '#e5d8bd', '#fddaec'],
+  },
+
+  // Gradients: matplotlib's perceptually uniform colormaps, and a rainbow.
+  {
     id: 'viridis',
     name: 'Viridis',
+    group: 'Gradients',
     kind: 'gradient',
     colors: ['#fde725', '#5ec962', '#21918c', '#3b528b', '#472d7b'],
+  },
+  {
+    id: 'plasma',
+    name: 'Plasma',
+    group: 'Gradients',
+    kind: 'gradient',
+    colors: ['#f0f921', '#f89540', '#cc4778', '#7e03a8', '#4c02a1'],
+  },
+  {
+    id: 'inferno',
+    name: 'Inferno',
+    group: 'Gradients',
+    kind: 'gradient',
+    colors: ['#fcffa4', '#f98e09', '#bc3754', '#57106e'],
+  },
+  {
+    // matplotlib's turbo, its dark purple and dark red ends left out.
+    id: 'rainbow',
+    name: 'Rainbow',
+    group: 'Gradients',
+    kind: 'gradient',
+    colors: ['#4662d7', '#36aaf9', '#1ae4b6', '#72fe5e', '#c8ef34', '#faba39', '#f66b19', '#cb2a04'],
+  },
+
+  // One colour, from light to dark.
+  {
+    id: 'teal',
+    name: 'Teal',
+    group: 'One colour',
+    kind: 'gradient',
+    colors: ['#ccfbf1', '#2dd4bf', '#0d9488', '#115e59'],
+  },
+  {
+    id: 'blue',
+    name: 'Blue',
+    group: 'One colour',
+    kind: 'gradient',
+    colors: ['#dbeafe', '#60a5fa', '#2563eb', '#1e3a8a'],
+  },
+  {
+    id: 'rose',
+    name: 'Rose',
+    group: 'One colour',
+    kind: 'gradient',
+    colors: ['#ffe4e6', '#fb7185', '#e11d48', '#881337'],
+  },
+
+  // Two colours: a straight blend from one to the other.
+  {
+    // matplotlib's cool.
+    id: 'cool',
+    name: 'Cool',
+    group: 'Two colours',
+    kind: 'gradient',
+    colors: ['#00ffff', '#ff00ff'],
+  },
+  {
+    // matplotlib's spring.
+    id: 'spring',
+    name: 'Spring',
+    group: 'Two colours',
+    kind: 'gradient',
+    colors: ['#ffff00', '#ff00ff'],
+  },
+  {
+    id: 'sunset',
+    name: 'Sunset',
+    group: 'Two colours',
+    kind: 'gradient',
+    colors: ['#ffc46b', '#8f3bb8'],
+  },
+  {
+    id: 'ocean',
+    name: 'Ocean',
+    group: 'Two colours',
+    kind: 'gradient',
+    colors: ['#7ee8fa', '#3a3f9e'],
   },
 ]
 
