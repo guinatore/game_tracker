@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { secondsSince, useLiveClock } from '@/composables/useLiveClock'
 import { formatDuration } from '@/utils/format'
 
 const props = defineProps<{
+  appId: number
   name: string
   /** Active seconds (foreground, with recent input) as of the last reconcile. */
   activitySeconds: number
@@ -26,6 +28,7 @@ const activity = computed(
 <template>
   <article class="session-card" :class="{ 'is-foreground': isForegroundWindow, 'is-idle': isIdle }">
     <header class="session-card__head">
+      <AppIcon :app-id="appId" />
       <h3 class="session-card__name" :title="name">{{ name }}</h3>
       <span v-if="isIdle" class="session-card__badge session-card__badge--idle">afk</span>
       <span v-else-if="isForegroundWindow" class="session-card__badge">focused</span>

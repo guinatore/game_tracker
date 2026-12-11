@@ -55,6 +55,7 @@ const top = computed(() =>
     <AppStatTile
       v-for="app in top"
       :key="app.appId"
+      :app-id="app.appId"
       :label="app.name"
       :value="app.value"
       :color="app.color"

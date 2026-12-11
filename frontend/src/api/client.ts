@@ -1,4 +1,4 @@
-import type {  AppTotal, BucketKey, DateRange, OngoingSession, Timeseries } from './types'
+import type { AppTotal, BucketKey, DateRange, OngoingSession, Timeseries } from './types'
 import { toBackendTimestamp } from '@/utils/datetime'
 
 const API_URL = '/api'
@@ -36,6 +36,13 @@ export function openServerEvents(): EventSource {
 /* Live sessions */
 export function fetchOngoing(): Promise<OngoingSession[]> {
   return getJson<OngoingSession[]>('/ongoing')
+}
+
+/*
+An app's icon, for an <img>. A 404 when the app has none.
+*/
+export function appIconUrl(appId: number): string {
+  return `${API_URL}/apps/${appId}/icon`
 }
 
 /*
