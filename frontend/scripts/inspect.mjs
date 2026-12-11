@@ -27,7 +27,9 @@ import path from 'node:path'
 
 const URL_TO_OPEN = process.argv[2] ?? 'http://localhost:5173/'
 
-// The steps, in order. `wait`: ms to let the page settle (fetches, charts).
+// The steps, in order. `wait`: ms to let the page settle (fetches, charts), 600 by
+// default. With the 3 s after loading, the waits are most of the run: 9.6 s of the
+// 11 s it took on 2026-12-11. A step added costs its wait.
 // The settings first: the dashboard then draws its charts in the other mode and
 // palette, on today's data. The filters last, as the other periods can be empty.
 const STEPS = [
