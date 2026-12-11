@@ -1,4 +1,5 @@
 import { seriesPalette, chartTheme } from './theme'
+import { SERIES_COUNT } from './palettes'
 
 export const OTHER_LABEL = 'Other'
 
@@ -27,7 +28,7 @@ export interface RankedEntries {
 
 // Rank entries by time and colour the top ones. Every chart goes through this,
 // so given the same totals an app gets the same colour in each of them.
-export function rankEntries(entries: Entry[], maxNamed = 7): RankedEntries {
+export function rankEntries(entries: Entry[], maxNamed = SERIES_COUNT): RankedEntries {
   const palette = seriesPalette()
   const theme = chartTheme()
 
@@ -45,7 +46,7 @@ export function rankEntries(entries: Entry[], maxNamed = 7): RankedEntries {
 
 // Build slices from raw data, and group the smallest slices in a single "Other" one
 // if there are too many.
-export function toSlices(entries: Entry[], maxNamed = 7): Slice[] {
+export function toSlices(entries: Entry[], maxNamed = SERIES_COUNT): Slice[] {
   const { named, rest } = rankEntries(entries, maxNamed)
 
   if (rest.length === 0) return named
