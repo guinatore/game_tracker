@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ColorModePicker from '@/components/settings/ColorModePicker.vue'
 import PalettePicker from '@/components/settings/PalettePicker.vue'
 </script>
 
@@ -7,9 +8,14 @@ import PalettePicker from '@/components/settings/PalettePicker.vue'
     <h1>Settings</h1>
 
     <section class="panel">
-      <PalettePicker />
-      <p class="muted hint">Saved in this browser. The charts change right away.</p>
+      <ColorModePicker />
     </section>
+
+    <section class="panel">
+      <PalettePicker />
+    </section>
+
+    <p class="muted hint">Saved in this browser. Changes apply right away.</p>
   </div>
 </template>
 
@@ -21,7 +27,7 @@ import PalettePicker from '@/components/settings/PalettePicker.vue'
 }
 
 .hint {
-  margin: var(--space-4) 0 0;
+  margin: 0;
   font-size: 13px;
 }
 </style>
