@@ -2,22 +2,18 @@
 Chartjs doesn't read our CSS, it needs real color strings to build graphs.
 So we import the CSS values as JS variables.
 */
+import { currentSeriesColors } from '@/composables/usePalette'
 
 function token(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }
 
+/*
+The series colours of the palette picked in the Settings page (charts/palettes.ts).
+Reactive: a computed that calls this is computed again when the palette changes.
+*/
 export function seriesPalette(): string[] {
-  return [
-    token('--series-1'),
-    token('--series-2'),
-    token('--series-3'),
-    token('--series-4'),
-    token('--series-5'),
-    token('--series-6'),
-    token('--series-7'),
-    token('--series-8'),
-  ]
+  return currentSeriesColors.value
 }
 
 export function chartTheme() {
