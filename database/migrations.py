@@ -166,6 +166,8 @@ MIGRATIONS = [
         ALTER TABLE game_session RENAME COLUMN is_active_window TO is_foreground_window;
         """,
     ),
+    # EXPERIMENT A (docs/hourly-activity.md)
+    # EXPERIMENT B (docs/hourly-activity.md)
 ]
 
 

@@ -13,7 +13,8 @@ export class ApiError extends Error {
   }
 }
 
-async function getJson<T>(path: string, params?: Record<string, string>): Promise<T> {
+/* Exported for the experiments' charts, which fetch their own endpoints (docs/hourly-activity.md). */
+export async function getJson<T>(path: string, params?: Record<string, string>): Promise<T> {
   const query = params && Object.keys(params).length ? `?${new URLSearchParams(params)}` : ''
 
   const response = await fetch(`${API_URL}${path}${query}`, {

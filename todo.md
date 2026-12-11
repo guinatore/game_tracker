@@ -9,7 +9,9 @@
 - detect sleep from Windows events instead of poll gaps (WM_POWERBROADCAST: PBT_APMSUSPEND / PBT_APMRESUMEAUTOMATIC, from a hidden-window thread). Low value: the poll-gap check already ends sessions at most one poll late, a lock already counts as background, and gaps are rare (docs/power-states.md).
 - automatically get display name from executable. how? From registered start menu entries. From app metadata. From window shortcut.
 - app icon detection
-- exact time ranges and activity over time: per-app hourly activity table, designed in docs/hourly-activity.md
+- hourly activity: experiment running since 2026-12-11, two models on the Experiments page (docs/hourly-activity.md). Pick one, drop the other (a DROP TABLE migration if deployed), then exact ranges for /api/summary and /api/timeseries, and an "Hour" bucket in Activity over time for Today and Yesterday only.
+- hour-of-day chart: activity per hour of the day (0 to 23) summed over the period, to see when I usually play. From the kept hourly model: group by the hour's time only.
+- Gantt open/focus toggle: if model B is kept, show only the open sessions, only the focus, or both. The experiment always shows both in one lane, which alt-tabbing may make hard to read.
 - activity over time: `anchor` parameter (calendar / start / end) for the buckets. "7 days by week" anchored on the end = one full week ending now, the partial bucket first. Easy for day and week. Months: SQLite normalizes instead of clamping (date('2026-10-31', '-1 month') = 2026-10-01), so compute each edge from the anchor and clamp to the month's end, or keep months on the calendar.
 - activity over time: return the bucket CTE from a function (sql, params) and test it against a test DB
 - charts: make the number of apps shown before "Other" configurable (maxNamed = 7 in rankEntries, shared by the doughnut and the bars)

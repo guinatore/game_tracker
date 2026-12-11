@@ -28,8 +28,8 @@ import path from 'node:path'
 const URL_TO_OPEN = process.argv[2] ?? 'http://localhost:5173/'
 
 // The steps, in order. `wait`: ms to let the page settle (fetches, charts), 600 by
-// default. With the 3 s after loading, the waits are most of the run: 9.6 s of the
-// 11 s it took on 2026-12-11. A step added costs its wait.
+// default. With the 3 s after loading, the waits are most of the run: 12.1 s of the
+// 13.7 s it took on 2026-12-11. A step added costs its wait.
 // The settings first: the dashboard then draws its charts in the other mode and
 // palette, on today's data. The filters last, as the other periods can be empty.
 const STEPS = [
@@ -40,6 +40,8 @@ const STEPS = [
   { label: 'sidebar Dashboard', selector: 'a[href="#/dashboard"]', wait: 1500 },
   { label: 'period option', selector: '.period-selector__option:not(.is-selected)' },
   { label: 'bucket option', selector: '.bucket-selector__option:not(.is-selected)' },
+  { label: 'sidebar Experiments', selector: 'a[href="#/experiments"]', wait: 1500 },
+  { label: 'previous day', selector: '.day-picker__step', wait: 1000 },
   { label: 'sidebar Live', selector: 'a[href="#/"]' },
 ]
 

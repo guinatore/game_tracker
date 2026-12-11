@@ -18,10 +18,10 @@ Installing, building and running it: see the [main README](../README.md).
   with 1 on any of them. `npm run inspect -- http://localhost:8765/` for prod.
   Needs the backend running: it checks `/api/ongoing` first and stops with a
   message if it doesn't answer (`scripts/inspect.mjs`, its steps at the top).
-  Takes about 11 s, measured 2026-12-11: 9.6 s are fixed waits for the page to
-  settle (3 s after loading, 1.5 s after opening the dashboard, 0.6 s after the
-  other clicks), the rest starts and closes the browser. Without a backend it
-  stops in under 0.5 s.
+  Takes about 14 s, measured 2026-12-11: 12.1 s are fixed waits for the page to
+  settle (3 s after loading, 1.5 s after opening the dashboard or the
+  experiments, 1 s after changing day, 0.6 s after the other clicks), the rest
+  starts and closes the browser. Without a backend it stops in under 0.5 s.
 
 ## Where things live
 

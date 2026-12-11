@@ -322,3 +322,8 @@ def get_timeseries(
     """
     start, end = normalize_range(from_, to)
     return get_app_timeseries(start, end, bucket)
+
+
+# EXPERIMENT A (docs/hourly-activity.md)
+
+# EXPERIMENT B (docs/hourly-activity.md)
