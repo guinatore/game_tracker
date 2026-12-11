@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import DashboardView from '@/views/DashboardView.vue'
 import LiveView from '@/views/LiveView.vue'
+import SettingsView from '@/views/SettingsView.vue'
 
 /*
  * Hash history on purpose: FastAPI serves this build through StaticFiles, which
@@ -12,6 +13,7 @@ export const router = createRouter({
   routes: [
     { path: '/', name: 'live', component: LiveView, meta: { title: 'Live' } },
     { path: '/dashboard', name: 'dashboard', component: DashboardView, meta: { title: 'Dashboard' } },
+    { path: '/settings', name: 'settings', component: SettingsView, meta: { title: 'Settings' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

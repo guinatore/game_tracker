@@ -21,7 +21,7 @@ Installing, building and running it: see the [main README](../README.md).
 | `src/composables/` | Shared reactive state: filters, the 1 Hz clock, polling, server events |
 | `src/charts/` | Chart.js registration and the CSS-token → Chart.js colour bridge |
 | `src/components/` | Presentational pieces, grouped by feature (`dashboard/`, `ongoing/`, `ui/`) |
-| `src/views/` | The two pages: Live and Dashboard |
+| `src/views/` | The pages: Live, Dashboard, Settings. `App.vue` holds the sidebar that links them |
 | `src/router/` | Hash-history routes, so FastAPI's static serving needs no catch-all |
 | `src/utils/` | Date (local timezone) and duration formatting helpers |
 | `src/styles/tokens.css` | **Every colour in the app.** Dark by default |
