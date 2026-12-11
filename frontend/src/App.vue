@@ -4,14 +4,16 @@ import { RouterLink, RouterView } from 'vue-router'
 
 <template>
   <div class="app">
-    <header class="app__header">
-      <h1 class="app__title">Game Tracker</h1>
+    <!-- A column on the left, a bar on top on narrow screens. -->
+    <aside class="sidebar">
+      <h1 class="sidebar__title">Game Tracker</h1>
 
-      <nav class="app__nav">
-        <RouterLink to="/" class="app__link">Live</RouterLink>
-        <RouterLink to="/dashboard" class="app__link">Dashboard</RouterLink>
+      <nav class="sidebar__nav">
+        <RouterLink to="/" class="sidebar__link">Live</RouterLink>
+        <RouterLink to="/dashboard" class="sidebar__link">Dashboard</RouterLink>
+        <RouterLink to="/settings" class="sidebar__link sidebar__link--end">Settings</RouterLink>
       </nav>
-    </header>
+    </aside>
 
     <main class="app__main">
       <RouterView />
@@ -21,52 +23,90 @@ import { RouterLink, RouterView } from 'vue-router'
 
 <style scoped>
 .app {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-4) var(--space-7);
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  min-height: 100vh;
 }
 
-.app__header {
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-5);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-5);
-}
-
-.app__title {
-  font-size: 20px;
-}
-
-.app__nav {
-  display: flex;
-  gap: 2px;
-  padding: 2px;
+  padding: var(--space-6) var(--space-3);
   background: var(--surface-1);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-right: 1px solid var(--border);
 }
 
-.app__link {
-  padding: var(--space-2) var(--space-4);
+.sidebar__title {
+  font-size: 18px;
+  padding: 0 var(--space-3);
+}
+
+.sidebar__nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar__link {
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   text-decoration: none;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
 }
 
-.app__link:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
+/* Settings sits apart from the pages, at the bottom. */
+.sidebar__link--end {
+  margin-top: auto;
 }
 
-.app__link.router-link-exact-active {
+.sidebar__link:hover,
+.sidebar__link.router-link-exact-active {
   background: var(--surface-hover);
   color: var(--text-primary);
 }
 
 .app__main {
   min-width: 0;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) var(--space-7);
+}
+
+@media (max-width: 720px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar__nav {
+    flex-direction: row;
+  }
+
+  .sidebar__link--end {
+    margin-top: 0;
+  }
+
+  .app__main {
+    padding: var(--space-5) var(--space-4) var(--space-7);
+  }
 }
 </style>
