@@ -13,9 +13,11 @@ the System event log (Kernel-Power, Winlogon).
 
 ## Details
 
-- **Lock.** The lock screen takes the foreground, and its window is not in Alt+Tab: every
-  app counts as background from the first poll after the lock. No idle threshold is
-  involved, and there is no poll gap.
+- **Lock.** The lock screen takes the foreground: a `Windows.UI.Core.CoreWindow` of
+  `LockApp.exe`, in its own z-order band, which EnumWindows skips. It would pass
+  `is_in_alt_tab()`: `get_alt_tab_windows()` only lets in a skipped foreground window
+  that is a Store app frame (checked 2026-11-25). Every app counts as background from the
+  first poll after the lock. No idle threshold is involved, and there is no poll gap.
 - **Screen off.** With the display set to turn off after 1 min, Windows entered Modern
   Standby about 1 min later (Kernel-Power 506). The poller kept polling through it, run from
   a terminal (a poller under pythonw from the startup task was not tested). Until the

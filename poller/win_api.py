@@ -129,16 +129,21 @@ def get_process_from_hwnd(hwnd):
 
 def get_alt_tab_windows() -> list[AppWindow]:
     """
-    One entry per window the user would see in Alt+Tab: an app with several
-    windows appears several times. apps_from_windows() makes them one.
+    The windows of the open apps. An app is open if it has a window in Alt+Tab
+    (is_in_alt_tab), or if its Store app frame holds the foreground: EnumWindows
+    skips that frame while the app plays fullscreen.
+
+    One entry per window: an app with several windows appears several times.
+    apps_from_windows() makes them one.
     """
     windows: list[AppWindow] = []
 
     # Read once, outside the callback: the foreground window cannot change
     # halfway through an enumeration without making the results inconsistent.
     foreground_hwnd = win32gui.GetForegroundWindow()
+    enumerated: set[int] = set()
 
-    def callback(hwnd, extra):
+    def add_if_in_alt_tab(hwnd: int) -> None:
         # Cheap window-style checks first. Resolving the process costs ~8us
         # against ~0.5us for the whole filter, so never do it before filtering.
         if not is_in_alt_tab(hwnd):
@@ -160,7 +165,23 @@ def get_alt_tab_windows() -> list[AppWindow]:
             AppWindow(process=process, is_foreground=hwnd == foreground_hwnd)
         )
 
+    def callback(hwnd, extra):
+        enumerated.add(hwnd)
+        add_if_in_alt_tab(hwnd)
+
     win32gui.EnumWindows(callback, None)
+    # EnumWindows only returns the desktop's z-order bands. A Store app playing
+    # fullscreen (Films & TV) keeps the same frame, moved out of them. Shell surfaces
+    # live outside them too and pass is_in_alt_tab: the lock screen (LockApp.exe) and
+    # Start search (SearchHost.exe) hold the foreground while shown, so only a Store
+    # frame is let in. FindWindowEx lists every band, but would add those too, and
+    # explorer.exe's ImmersiveShellWindow at all times.
+    if (
+        foreground_hwnd
+        and foreground_hwnd not in enumerated
+        and win32gui.GetClassName(foreground_hwnd) == "ApplicationFrameWindow"
+    ):
+        add_if_in_alt_tab(foreground_hwnd)
 
     return windows
 
