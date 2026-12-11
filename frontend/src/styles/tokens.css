@@ -65,4 +65,6 @@
   --accent: #2a78d6;
 
   --good: #006300;
+  /* The dark mode's yellow is too pale for text on white (idle labels). */
+  --warning: #a86b00;
 }

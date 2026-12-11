@@ -2,6 +2,7 @@
 Chartjs doesn't read our CSS, it needs real color strings to build graphs.
 So we import the CSS values as JS variables.
 */
+import { colorMode } from '@/composables/useColorMode'
 import { currentSeriesColors } from '@/composables/usePalette'
 
 function token(name: string): string {
@@ -16,7 +17,15 @@ export function seriesPalette(): string[] {
   return currentSeriesColors.value
 }
 
+/*
+The colours of the charts' grid, text and tooltips, read from the CSS.
+
+Vue redraws a chart when a value it read changes. It can't see the CSS colours
+change with dark or light, so this also reads the mode: switching it redraws the
+charts. `void` reads the value and throws it away, only the read matters.
+*/
 export function chartTheme() {
+  void colorMode.value
   return {
     surface: token('--surface-1'),
     textPrimary: token('--text-primary'),

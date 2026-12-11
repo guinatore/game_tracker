@@ -18,13 +18,13 @@ Installing, building and running it: see the [main README](../README.md).
 | Path | Role |
 |---|---|
 | `src/api/` | Typed fetch wrappers + the response shapes from `backend/api.py` |
-| `src/composables/` | Shared reactive state: filters, the 1 Hz clock, polling, server events |
+| `src/composables/` | Shared reactive state: filters, the 1 Hz clock, polling, server events, the palette and dark/light picked in Settings |
 | `src/charts/` | Chart.js registration, the CSS-token → Chart.js colour bridge, and the chart palettes (`palettes.ts`) |
 | `src/components/` | Presentational pieces, grouped by feature (`dashboard/`, `ongoing/`, `ui/`) |
 | `src/views/` | The pages: Live, Dashboard, Settings. `App.vue` holds the sidebar that links them |
 | `src/router/` | Hash-history routes, so FastAPI's static serving needs no catch-all |
 | `src/utils/` | Date (local timezone) and duration formatting helpers |
-| `src/styles/tokens.css` | **Every colour in the app**, but the apps' colours in the charts: those come from the palette picked in Settings (`src/charts/palettes.ts`). Dark by default |
+| `src/styles/tokens.css` | **Every colour in the app**, but the apps' colours in the charts: those come from the palette picked in Settings (`src/charts/palettes.ts`). Dark by default, the `:root[data-theme="light"]` block for light mode (`useColorMode.ts` sets the attribute) |
 
 ## Live durations
 
