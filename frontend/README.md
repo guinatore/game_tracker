@@ -12,6 +12,12 @@ Installing, building and running it: see the [main README](../README.md).
   backend.
 - `npm run typecheck` runs `vue-tsc`. It is deliberately not part of
   `npm run build`, so a type error never blocks you from seeing the app.
+- `npm run inspect` clicks through the dev frontend in a headless Edge (or
+  Chrome): the sidebar, the settings, the filters. It reports a click that lands
+  on the wrong element, and the page's JS errors and Vue warnings, and exits
+  with 1 on any of them. `npm run inspect -- http://localhost:8765/` for prod.
+  Nothing to install: it uses the installed browser and Node's WebSocket
+  (`scripts/inspect.mjs`, its steps at the top).
 
 ## Where things live
 
