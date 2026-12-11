@@ -24,13 +24,13 @@ function applyToDocument(mode: ColorMode): void {
   document.documentElement.dataset.theme = mode
 }
 
-/* Read by chartTheme(): a chart's computed then follows a mode change. */
+/* chartTheme() reads it, so switching the mode redraws the charts. */
 export const colorMode = ref<ColorMode>(readStored())
 applyToDocument(colorMode.value)
 
 export function setColorMode(mode: ColorMode): void {
-  // The attribute first: the charts' computeds read the CSS values when the ref
-  // change makes them run again.
+  // The page's colours first: changing colorMode below redraws the charts, which
+  // read those colours.
   applyToDocument(mode)
   colorMode.value = mode
   try {

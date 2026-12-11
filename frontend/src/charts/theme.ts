@@ -18,9 +18,11 @@ export function seriesPalette(): string[] {
 }
 
 /*
-The chart chrome's colours from the CSS tokens, which change with dark or light.
-Reading colorMode makes a computed that calls this run again on a mode change:
-getComputedStyle alone is not reactive.
+The colours of the charts' grid, text and tooltips, read from the CSS.
+
+Vue redraws a chart when a value it read changes. It can't see the CSS colours
+change with dark or light, so this also reads the mode: switching it redraws the
+charts. `void` reads the value and throws it away, only the read matters.
 */
 export function chartTheme() {
   void colorMode.value
