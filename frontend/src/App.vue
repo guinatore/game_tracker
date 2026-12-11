@@ -73,7 +73,6 @@ import { RouterLink, RouterView } from 'vue-router'
 }
 
 .app__main {
-  min-width: 0;
   width: 100%;
   max-width: 1100px;
   margin: 0 auto;
