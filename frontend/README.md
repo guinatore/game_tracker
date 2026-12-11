@@ -12,6 +12,16 @@ Installing, building and running it: see the [main README](../README.md).
   backend.
 - `npm run typecheck` runs `vue-tsc`. It is deliberately not part of
   `npm run build`, so a type error never blocks you from seeing the app.
+- `npm run inspect` clicks through the dev frontend in a headless Edge (or
+  Chrome): the sidebar, the settings, the filters. It reports a click that lands
+  on the wrong element, and the page's JS errors and Vue warnings, and exits
+  with 1 on any of them. `npm run inspect -- http://localhost:8765/` for prod.
+  Needs the backend running: it checks `/api/ongoing` first and stops with a
+  message if it doesn't answer (`scripts/inspect.mjs`, its steps at the top).
+  Takes about 11 s, measured 2026-12-11: 9.6 s are fixed waits for the page to
+  settle (3 s after loading, 1.5 s after opening the dashboard, 0.6 s after the
+  other clicks), the rest starts and closes the browser. Without a backend it
+  stops in under 0.5 s.
 
 ## Where things live
 
