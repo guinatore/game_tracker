@@ -89,6 +89,7 @@ const hasData = computed(() => series.value.length > 0)
 /* Labels follow the bucket the data was fetched with, not the selector. */
 function axisLabel(span: TimeBucket, key: BucketKey): string {
   const start = fromBackendTimestamp(span.start)
+  if (key === 'hour') return start.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
   if (key === 'month') return start.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
   return start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 }
@@ -97,9 +98,14 @@ function axisLabel(span: TimeBucket, key: BucketKey): string {
 Tooltip title: the days the bucket actually covers. A first or last bucket
 clipped by the range shows its real span rather than the full week or month.
 */
-function spanTitle(span: TimeBucket): string {
+function spanTitle(span: TimeBucket, key: BucketKey): string {
   const format: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
   const first = fromBackendTimestamp(span.start)
+  if (key === 'hour') {
+    const time: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' }
+    const end = fromBackendTimestamp(span.end)
+    return `${first.toLocaleDateString(undefined, { weekday: 'long', ...format })}, ${first.toLocaleTimeString(undefined, time)}–${end.toLocaleTimeString(undefined, time)}`
+  }
   // `end` is exclusive: the last covered day is the one just before it.
   const last = new Date(fromBackendTimestamp(span.end).getTime() - 1)
 
@@ -109,16 +115,19 @@ function spanTitle(span: TimeBucket): string {
   return `${first.toLocaleDateString(undefined, format)} – ${last.toLocaleDateString(undefined, format)}`
 }
 
+/* Minutes for hours (0 to 60), hours otherwise, so the axis lands on round ticks. */
+const inMinutes = computed(() => data.value?.bucket === 'hour')
+
 const chartData = computed<ChartData<'bar'>>(() => {
   const timeseries = data.value
   const surface = chartTheme().surface
+  const unit = inMinutes.value ? 60 : 3600
 
   return {
     labels: timeseries ? timeseries.buckets.map((b) => axisLabel(b, timeseries.bucket)) : [],
     datasets: series.value.map((s) => ({
       label: s.name,
-      // Hours rather than seconds so the axis lands on round ticks.
-      data: s.durations.map((seconds) => seconds / 3600),
+      data: s.durations.map((seconds) => seconds / unit),
       backgroundColor: s.color,
       // A 2px surface-coloured top edge separates stacked segments, like the
       // ring between doughnut slices.
@@ -148,7 +157,14 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
         beginAtZero: true,
         grid: { color: theme.grid },
         border: { display: false },
-        ticks: { color: theme.textMuted, callback: (value) => `${value} h` },
+        // An hour holds 60 min of foreground at most, one app in front at a time:
+        // suggested, not fixed, as backfilled days can overlap and go past it.
+        suggestedMax: inMinutes.value ? 60 : undefined,
+        ticks: {
+          color: theme.textMuted,
+          stepSize: inMinutes.value ? 15 : undefined,
+          callback: (value) => (inMinutes.value ? `${value} min` : `${value} h`),
+        },
       },
     },
     plugins: {
@@ -170,8 +186,9 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
         // Read the exact seconds back rather than converting the plotted hours.
         callbacks: {
           title: (items: TooltipItem<'bar'>[]) => {
-            const span = data.value?.buckets[items[0]?.dataIndex ?? 0]
-            return span ? spanTitle(span) : ''
+            const timeseries = data.value
+            const span = timeseries?.buckets[items[0]?.dataIndex ?? 0]
+            return timeseries && span ? spanTitle(span, timeseries.bucket) : ''
           },
           label: (item: TooltipItem<'bar'>) =>
             ` ${item.dataset.label}: ${formatShort(series.value[item.datasetIndex].durations[item.dataIndex])}`,
@@ -195,7 +212,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
   <section class="panel">
     <div class="section-title">
       <h2>Activity over time</h2>
-      <BucketSelector v-model="bucket" class="activity__bucket" />
+      <BucketSelector v-model="bucket" :options="activeOption.buckets" class="activity__bucket" />
     </div>
 
     <PanelState

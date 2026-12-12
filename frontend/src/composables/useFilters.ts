@@ -7,15 +7,20 @@ export interface PeriodOption {
   label: string
   /* Default grouping of the over-time chart for this period; the panel can override it. */
   bucket: BucketKey
+  /* The groupings offered. Hours only on a single day: 24 bars. */
+  buckets: BucketKey[]
 }
+
+const DAY_BUCKETS: BucketKey[] = ['hour', 'day', 'week', 'month']
+const RANGE_BUCKETS: BucketKey[] = ['day', 'week', 'month']
 
 
 export const PERIOD_OPTIONS: PeriodOption[] = [
-  { key: 'today', label: 'Today', bucket: 'day' },
-  { key: 'yesterday', label: 'Yesterday', bucket: 'day' },
-  { key: 'week', label: '7 days', bucket: 'day' },
-  { key: 'month', label: '30 days', bucket: 'day' },
-  { key: 'year', label: '12 months', bucket: 'month' },
+  { key: 'today', label: 'Today', bucket: 'hour', buckets: DAY_BUCKETS },
+  { key: 'yesterday', label: 'Yesterday', bucket: 'hour', buckets: DAY_BUCKETS },
+  { key: 'week', label: '7 days', bucket: 'day', buckets: RANGE_BUCKETS },
+  { key: 'month', label: '30 days', bucket: 'day', buckets: RANGE_BUCKETS },
+  { key: 'year', label: '12 months', bucket: 'month', buckets: RANGE_BUCKETS },
 ]
 
 /*

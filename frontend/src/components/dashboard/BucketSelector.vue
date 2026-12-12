@@ -1,22 +1,19 @@
 <script setup lang="ts">
 import type { BucketKey } from '@/api/types'
 
-/* Grouping of the over-time chart. Same look as PeriodSelector. */
+/* Grouping of the over-time chart, among `options`. Same look as PeriodSelector. */
 const bucket = defineModel<BucketKey>({ required: true })
+const props = defineProps<{ options: BucketKey[] }>()
 
-const BUCKET_OPTIONS: { key: BucketKey; label: string }[] = [
-  { key: 'day', label: 'Day' },
-  { key: 'week', label: 'Week' },
-  { key: 'month', label: 'Month' },
-]
+const LABELS: Record<BucketKey, string> = { hour: 'Hour', day: 'Day', week: 'Week', month: 'Month' }
 </script>
 
 <template>
   <div class="bucket-selector" role="group" aria-label="Group by">
-    <button v-for="option in BUCKET_OPTIONS" :key="option.key" type="button" class="bucket-selector__option"
-      :class="{ 'is-selected': bucket === option.key }" :aria-pressed="bucket === option.key"
-      @click="bucket = option.key">
-      {{ option.label }}
+    <button v-for="key in props.options" :key="key" type="button" class="bucket-selector__option"
+      :class="{ 'is-selected': bucket === key }" :aria-pressed="bucket === key"
+      @click="bucket = key">
+      {{ LABELS[key] }}
     </button>
   </div>
 </template>
