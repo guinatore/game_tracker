@@ -327,3 +327,83 @@ def get_timeseries(
 # EXPERIMENT A (docs/hourly-activity.md)
 
 # EXPERIMENT B (docs/hourly-activity.md)
+@api_router.get("/experiments/hourly")
+def get_hourly_activity(day: dt.date):
+    """
+    EXPERIMENT B: active and idle seconds per app for each hour of `day`, from
+    focus_interval: the part of each interval inside the hour. Every series has 24
+    values, hour 0 first, apps with the most active time first.
+    """
+    start = dt.datetime.combine(day, dt.time())
+    with get_database_connection() as connection:
+        rows = connection.execute(
+            f"""
+            with recursive hour(n) as (
+                select 0
+                union all
+                select n + 1 from hour where n + 1 < 24
+            ),
+            bounds as (
+                select
+                    n,
+                    datetime(:day_start, '+' || n || ' hours') as hour_start,
+                    datetime(:day_start, '+' || (n + 1) || ' hours') as hour_end
+                from hour
+            ),
+            -- The day's intervals first: the index on ended_at reads them once.
+            day_focus as (
+                select app_id, started_at, ended_at, is_idle
+                from focus_interval
+                where ended_at > :day_start and started_at < :day_end
+            ),
+            per_hour as (
+                select
+                    bounds.n as hour_of_day,
+                    day_focus.app_id,
+                    sum(case when day_focus.is_idle then 0 else
+                        (julianday(min(day_focus.ended_at, bounds.hour_end))
+                        - julianday(max(day_focus.started_at, bounds.hour_start))) * 86400
+                        end) as active_seconds,
+                    sum(case when day_focus.is_idle then
+                        (julianday(min(day_focus.ended_at, bounds.hour_end))
+                        - julianday(max(day_focus.started_at, bounds.hour_start))) * 86400
+                        else 0 end) as idle_seconds
+                from bounds
+                join day_focus
+                    on day_focus.started_at < bounds.hour_end
+                    and day_focus.ended_at > bounds.hour_start
+                group by bounds.n, day_focus.app_id
+            )
+            select
+                per_hour.*,
+                -- The dashboard's fallback: the app's session name.
+                {get_app_name_column(
+                    "(select max(name) from game_session where game_session.app_id = per_hour.app_id)"
+                )}
+            from per_hour
+            left join app on app.id = per_hour.app_id
+            ;
+            """,
+            {
+                "day_start": datetime_to_naive_sqlite(start),
+                "day_end": datetime_to_naive_sqlite(start + dt.timedelta(days=1)),
+            },
+        ).fetchall()
+
+    series: dict[int, dict] = {}
+    for row in rows:
+        app = series.setdefault(
+            row["app_id"],
+            {
+                "app_id": row["app_id"],
+                "name": row["name"],
+                "active": [0.0] * 24,
+                "idle": [0.0] * 24,
+            },
+        )
+        app["active"][row["hour_of_day"]] = row["active_seconds"]
+        app["idle"][row["hour_of_day"]] = row["idle_seconds"]
+    return {
+        "day": day.isoformat(),
+        "series": sorted(series.values(), key=lambda app: -sum(app["active"])),
+    }

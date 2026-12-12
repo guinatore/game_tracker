@@ -64,6 +64,11 @@ class GameSession:
         self.__is_foreground: bool = False
         self.__is_idle: bool = False
 
+        # EXPERIMENT B: the focus_interval row that the next update extends, and its
+        # state. None when the session isn't in the foreground.
+        self.__focus_interval_id: int | None = None
+        self.__focus_is_idle: bool = False
+
         # Both clocks at the last update: monotonic for the next interval, unix for the DB.
         self.__last_updated_at_monotonic: float = time.monotonic()
         self.__last_updated_at_unix: float = self.__created_at_unix
@@ -87,6 +92,9 @@ class GameSession:
             else:
                 self.__time_active += interval
 
+        # EXPERIMENT B
+        self.__track_focus(cur, self.__last_updated_at_unix, now_unix)
+
         self.__last_updated_at_monotonic = now_monotonic
         self.__last_updated_at_unix = now_unix
         self.write_to_db(cur)
@@ -98,7 +106,44 @@ class GameSession:
         """
         self.__is_foreground = False
         self.__is_idle = False
+        # EXPERIMENT B: its focus ends at the last update too.
+        self.__track_focus(cur, self.__last_updated_at_unix, self.__last_updated_at_unix)
         self.write_to_db(cur)
+
+    def __track_focus(self, cur, start_unix: float, end_unix: float) -> None:
+        """
+        EXPERIMENT B: one focus_interval row per continuous stretch in the foreground,
+        in one state. [start, end) is the time since the previous update: like the
+        session's totals, it belongs to the state seen now.
+        - Not in the foreground: the open row ends where it is, at the previous update.
+          Nothing to write.
+        - Same state as the open row: its end moves to now.
+        - Otherwise: a new row, from the previous update to now.
+        """
+        if not self.__is_foreground:
+            self.__focus_interval_id = None
+            return
+        ended_at = datetime_to_naive_sqlite_ms(dt.datetime.fromtimestamp(end_unix))
+        if self.__focus_interval_id is not None and self.__focus_is_idle == self.__is_idle:
+            cur.execute(
+                "UPDATE focus_interval SET ended_at = ? WHERE id = ?",
+                (ended_at, self.__focus_interval_id),
+            )
+            return
+        # fetchall(): RETURNING's write completes once every row is read.
+        [(self.__focus_interval_id,)] = cur.execute(
+            """
+            INSERT INTO focus_interval (app_id, started_at, ended_at, is_idle)
+            VALUES (?, ?, ?, ?) RETURNING id
+            """,
+            (
+                self.app_id,
+                datetime_to_naive_sqlite_ms(dt.datetime.fromtimestamp(start_unix)),
+                ended_at,
+                int(self.__is_idle),
+            ),
+        ).fetchall()
+        self.__focus_is_idle = self.__is_idle
 
     def to_database_session(self) -> DatabaseGameSession:
         return DatabaseGameSession(

@@ -168,6 +168,23 @@ MIGRATIONS = [
     ),
     # EXPERIMENT A (docs/hourly-activity.md)
     # EXPERIMENT B (docs/hourly-activity.md)
+    Migration(
+        # One row per continuous stretch in the
+        # foreground, in one state (active or idle). Read by day, today the most: the
+        # index on ended_at reads only the rows ending after the day starts. If
+        # dropped after a deploy, this migration stays and a new one drops the table.
+        "EXPERIMENT B: focus_interval, continuous stretches in the foreground",
+        """
+        CREATE TABLE focus_interval (
+            id INTEGER PRIMARY KEY,
+            app_id INTEGER NOT NULL REFERENCES app (id),
+            started_at TEXT NOT NULL,
+            ended_at TEXT NOT NULL,
+            is_idle INTEGER NOT NULL CHECK (is_idle IN (0, 1))
+        );
+        CREATE INDEX focus_interval_ended_at ON focus_interval (ended_at);
+        """,
+    ),
 ]
 
 
