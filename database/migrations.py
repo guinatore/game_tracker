@@ -190,6 +190,36 @@ MIGRATIONS = [
             ON game_session_foreground_interval (ended_at);
         """,
     ),
+    Migration(
+        # The sessions recorded before the table existed, as intervals: one active stretch
+        # each, from the session's start, as long as its active time. Totals per session
+        # stay exact; when inside the session is a guess. Their idle time isn't
+        # backfilled, nor sessions with no active time.
+        # Sessions that already have intervals are skipped, so the poller's rows are
+        # never doubled. The link keeps the session's started_at as is (seconds only
+        # before 2026-11); the interval's own times are to the millisecond, like the
+        # poller's.
+        "game_session_foreground_interval backfilled from the sessions recorded before it",
+        """
+        INSERT INTO game_session_foreground_interval
+            (app_id, session_started_at, started_at, ended_at, is_idle)
+        SELECT
+            app_id,
+            started_at,
+            strftime('%Y-%m-%d %H:%M:%f', started_at),
+            strftime(
+                '%Y-%m-%d %H:%M:%f',
+                julianday(started_at) + activity_duration_seconds / 86400.0
+            ),
+            0
+        FROM game_session
+        WHERE activity_duration_seconds > 0
+            AND (app_id, started_at) NOT IN (
+                SELECT app_id, session_started_at FROM game_session_foreground_interval
+            )
+        ORDER BY started_at;
+        """,
+    ),
 ]
 
 
