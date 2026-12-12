@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+from dataclasses import dataclass
 from typing import TypedDict
 import time
 import datetime as dt
@@ -36,6 +37,17 @@ class DatabaseGameSession(TypedDict):
     app_id: int
 
 
+@dataclass(frozen=True)
+class OpenForegroundInterval:
+    """
+    The game_session_foreground_interval row that the next update extends, and the
+    state it was opened in: only an update in that same state extends it.
+    """
+
+    id: int
+    is_idle: bool
+
+
 class GameSession:
     """
     In memory object representation of the current Session.
@@ -57,12 +69,20 @@ class GameSession:
         self.name: str = name
         self.app_id: int = app_id
         self.__created_at_unix = time.time()
+        # The session's key with app_id, also written on its foreground intervals.
+        self.__started_at: str = datetime_to_naive_sqlite_ms(
+            dt.datetime.fromtimestamp(self.__created_at_unix)
+        )
 
         # Useful for DB
         self.__time_active: float = 0
         self.__time_idle: float = 0
         self.__is_foreground: bool = False
         self.__is_idle: bool = False
+
+        # The foreground interval the next update may extend. None when the session
+        # isn't in the foreground.
+        self.__open_interval: OpenForegroundInterval | None = None
 
         # Both clocks at the last update: monotonic for the next interval, unix for the DB.
         self.__last_updated_at_monotonic: float = time.monotonic()
@@ -87,6 +107,8 @@ class GameSession:
             else:
                 self.__time_active += interval
 
+        self.__track_foreground(cur, self.__last_updated_at_unix, now_unix)
+
         self.__last_updated_at_monotonic = now_monotonic
         self.__last_updated_at_unix = now_unix
         self.write_to_db(cur)
@@ -98,14 +120,58 @@ class GameSession:
         """
         self.__is_foreground = False
         self.__is_idle = False
+        # __is_foreground was just set to False, so __track_foreground will forget the
+        # open interval. The start/end timestamps don't matter here.
+        self.__track_foreground(
+            cur, self.__last_updated_at_unix, self.__last_updated_at_unix
+        )
         self.write_to_db(cur)
+
+    def __track_foreground(self, cur, start_unix: float, end_unix: float) -> None:
+        """
+        One game_session_foreground_interval row per continuous stretch in the
+        foreground, in one state. [start, end) is the time since the previous update.
+        Like the session's totals, all of it goes to the state this update sees, even
+        if the state changed in between.
+        """
+        # Not in the foreground: the open row ends where it is, at the previous update.
+        # Nothing to write.
+        if not self.__is_foreground:
+            self.__open_interval = None
+            return
+        ended_at = datetime_to_naive_sqlite_ms(dt.datetime.fromtimestamp(end_unix))
+        # Same state as the open row: its end moves to now.
+        if (
+            self.__open_interval is not None
+            and self.__open_interval.is_idle == self.__is_idle
+        ):
+            cur.execute(
+                "UPDATE game_session_foreground_interval SET ended_at = ? WHERE id = ?",
+                (ended_at, self.__open_interval.id),
+            )
+            return
+        # Otherwise: a new row, from the previous update to now.
+        # fetchall(): RETURNING's write completes once every row is read.
+        [(row_id,)] = cur.execute(
+            """
+            INSERT INTO game_session_foreground_interval
+                (app_id, session_started_at, started_at, ended_at, is_idle)
+            VALUES (?, ?, ?, ?, ?) RETURNING id
+            """,
+            (
+                self.app_id,
+                self.__started_at,
+                datetime_to_naive_sqlite_ms(dt.datetime.fromtimestamp(start_unix)),
+                ended_at,
+                int(self.__is_idle),
+            ),
+        ).fetchall()
+        self.__open_interval = OpenForegroundInterval(row_id, self.__is_idle)
 
     def to_database_session(self) -> DatabaseGameSession:
         return DatabaseGameSession(
             name=self.name,
-            started_at=datetime_to_naive_sqlite_ms(
-                dt.datetime.fromtimestamp(self.__created_at_unix)
-            ),
+            started_at=self.__started_at,
             last_updated_at=datetime_to_naive_sqlite_ms(
                 dt.datetime.fromtimestamp(self.__last_updated_at_unix)
             ),
