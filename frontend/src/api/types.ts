@@ -38,7 +38,8 @@ export interface AppTotal extends AppRef {
   is_idle: boolean
 }
 
-export type BucketKey = 'day' | 'week' | 'month'
+/* hour counts when the activity happened; the others count sessions by start day. */
+export type BucketKey = 'hour' | 'day' | 'week' | 'month'
 
 /* One bucket's [start, end), clipped to the requested range. */
 export interface TimeBucket {
