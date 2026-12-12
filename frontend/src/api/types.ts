@@ -59,6 +59,25 @@ export interface Timeseries {
   series: (AppRef & { durations: number[] })[]
 }
 
+/* GET /api/timeline - one day as lanes. Times are hours since its midnight (14.5 is 14:30), clipped to the day. */
+export interface TimelineSpan {
+  app_id: number
+  start: number
+  end: number
+}
+
+export interface TimelineDay {
+  day: string
+  /** Minutes per bucket. */
+  bucket_minutes: number
+  /** One lane each, the most active first. */
+  apps: (AppRef & { duration: number })[]
+  /** The sessions: from start to last update. */
+  open: TimelineSpan[]
+  /** The foreground, in buckets: each bucket goes to the app most in front during it. */
+  foreground: (TimelineSpan & { is_idle: boolean })[]
+}
+
 /* Filter types. */
 
 export type PeriodKey = 'today' | 'yesterday' | 'week' | 'month' | 'year'
