@@ -166,6 +166,30 @@ MIGRATIONS = [
         ALTER TABLE game_session RENAME COLUMN is_active_window TO is_foreground_window;
         """,
     ),
+    Migration(
+        # When the activity happened, which a session's totals can't say: one row per
+        # continuous stretch in the foreground, in one state (active or idle)
+        # (docs/hourly-activity.md).
+        # - app_id and session_started_at name the session the stretch belongs to:
+        #   game_session's (app_id, started_at). Unique in practice (no duplicate on
+        #   2026-12-12), not enforced.
+        # - Read by time range, today the most: the index on ended_at reads only the
+        #   rows ending after the range starts.
+        "game_session_foreground_interval table, continuous stretches in the foreground",
+        """
+        CREATE TABLE game_session_foreground_interval (
+            id INTEGER PRIMARY KEY,
+            app_id INTEGER NOT NULL REFERENCES app (id),
+            session_started_at TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            ended_at TEXT NOT NULL,
+            is_idle BOOL NOT NULL
+                CHECK (typeof(is_idle) = 'integer' AND is_idle IN (0, 1))
+        );
+        CREATE INDEX game_session_foreground_interval_ended_at
+            ON game_session_foreground_interval (ended_at);
+        """,
+    ),
 ]
 
 
