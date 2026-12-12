@@ -38,6 +38,24 @@ def get_app_name_column(session_name: str):
     return f"COALESCE(app.name, {session_name}) AS name"
 
 
+def get_session_name_join(app_id: str) -> str:
+    """
+    SQL joining `session_name_per_app`, whose session_name is the name of the
+    sessions of the app `app_id`: the fallback of get_app_name_column, for the
+    queries that read no session. An app's sessions all have the same name: max()
+    picks it.
+
+    Temporary: the resolver doesn't always find a name in the exe, and then
+    app.name stays NULL. To remove once app.name is always set (todo.md, "app.name
+    as the only source of names").
+    """
+    return f"""
+        left join (
+            select app_id, max(name) as session_name from game_session group by app_id
+        ) as session_name_per_app on session_name_per_app.app_id = {app_id}
+    """
+
+
 @api_router.get("/ongoing")
 def get_active_sessions():
     with get_database_connection() as connection:
@@ -189,7 +207,7 @@ def get_summary(from_: Annotated[dt.datetime, Query(alias="from")], to: dt.datet
     return get_app_totals(start, end)
 
 
-Bucket = Literal["day", "week", "month"]
+Bucket = Literal["hour", "day", "week", "month"]
 
 # 12 months by day is 365 buckets. The cap stops the SQL that generates the
 # buckets, so a typo'd range (e.g. year 0001 by day) cannot build hundreds of
@@ -200,20 +218,82 @@ MAX_BUCKETS = 1000
 # SQLite date modifiers. Weeks start on Monday: from 6 days earlier, 'weekday 1'
 # moves forward to the next Monday, or stays on it.
 BUCKET_FLOOR = {
+    "hour": "'start of day', strftime('+%H hours', :range_start)",
     "day": "'start of day'",
     "week": "'start of day', '-6 days', 'weekday 1'",
     "month": "'start of month'",
 }
-BUCKET_STEP = {"day": "'+1 day'", "week": "'+7 days'", "month": "'+1 month'"}
+BUCKET_STEP = {
+    "hour": "'+1 hour'",
+    "day": "'+1 day'",
+    "week": "'+7 days'",
+    "month": "'+1 month'",
+}
+
+
+def get_foreground_seconds_per_bucket_statement(bounds: str) -> str:
+    """
+    SQL selecting, from the CTE named `bounds` (bucket_start, bucket_end), the
+    active and idle seconds of game_session_foreground_interval in each bucket and
+    app: the part of each interval inside the bucket. Columns: bucket_start, app_id,
+    activity_duration_seconds, idle_duration_seconds; a bucket with no interval has
+    no row.
+
+    The join is bounded: an interval ends at most max_length after it starts, so a
+    bucket reads only the rows whose ended_at is within [bucket_start, bucket_end +
+    max_length). Unbounded, each bucket read every row ending after it: 5.6 s for 12
+    months by day on a simulated year, 0.2 s bounded.
+    """
+    seconds_in_bucket = f"""
+        (julianday(min(foreground_interval.ended_at, {bounds}.bucket_end))
+        - julianday(max(foreground_interval.started_at, {bounds}.bucket_start))) * 86400
+    """
+    return f"""
+        with
+            bucket_range as (
+                select min(bucket_start) as range_start, max(bucket_end) as range_end
+                from {bounds}
+            ),
+            -- The longest interval that can overlap the buckets: it bounds the join.
+            -- bucket_range read as scalars: joined, it made a day by hour 50% slower
+            -- (measured 2026-12-12).
+            longest_foreground_interval_in_scope as (
+                select max(julianday(ended_at) - julianday(started_at)) as max_length
+                from game_session_foreground_interval
+                where ended_at > (select range_start from bucket_range)
+                    and started_at < (select range_end from bucket_range)
+            )
+        select
+            {bounds}.bucket_start,
+            foreground_interval.app_id,
+            sum(case when foreground_interval.is_idle then 0 else {seconds_in_bucket} end)
+                as activity_duration_seconds,
+            sum(case when foreground_interval.is_idle then {seconds_in_bucket} else 0 end)
+                as idle_seconds
+        from {bounds}
+        join longest_foreground_interval_in_scope as longest
+        join game_session_foreground_interval as foreground_interval
+            on foreground_interval.ended_at > {bounds}.bucket_start
+            -- 1 s more: the bound is rounded to the millisecond, like ended_at.
+            and foreground_interval.ended_at < strftime(
+                '%Y-%m-%d %H:%M:%f',
+                julianday({bounds}.bucket_end) + longest.max_length + 1 / 86400.0
+            )
+            and foreground_interval.started_at < {bounds}.bucket_end
+        group by {bounds}.bucket_start, foreground_interval.app_id
+    """
 
 
 def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
     """
-    Foreground seconds per app and per bucket, over the sessions started in
-    [start, end).
+    Foreground seconds per app and per bucket over [start, end).
 
-    Same attribution as get_app_totals: a session counts entirely in the
-    bucket containing its started_at.
+    - day, week, month: over the sessions started in the range. Same attribution
+      as get_app_totals: a session counts entirely in the bucket containing its
+      started_at, so the series sum to /summary.
+    - hour: from game_session_foreground_interval, when the activity happened. An
+      hour shows what was in the foreground during it, so a session running past
+      the range's end counts only up to it, unlike /summary.
 
     The buckets come from a recursive CTE, so empty ones are listed too. The
     first and last are clipped to the range, so their bounds are what was
@@ -221,6 +301,38 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
     week starting on that Wednesday, not on the Monday before).
     """
     floor, step = BUCKET_FLOOR[bucket], BUCKET_STEP[bucket]
+    if bucket == "hour":
+        totals = f"""
+            foreground as ({get_foreground_seconds_per_bucket_statement("bounds")}),
+            totals as (
+                select
+                    bounds.bucket_start,
+                    bounds.bucket_end,
+                    foreground.app_id,
+                    session_name_per_app.session_name,
+                    foreground.activity_duration_seconds as duration
+                from bounds
+                left join foreground on foreground.bucket_start = bounds.bucket_start
+                {get_session_name_join("foreground.app_id")}
+            )
+        """
+    else:
+        totals = """
+            totals as (
+                select
+                    bounds.bucket_start,
+                    bounds.bucket_end,
+                    game_session.app_id,
+                    -- An app's sessions all have the same name: max() picks it.
+                    max(game_session.name) as session_name,
+                    sum(game_session.activity_duration_seconds) as duration
+                from bounds
+                left join game_session
+                    on game_session.started_at >= bounds.bucket_start
+                    and game_session.started_at < bounds.bucket_end
+                group by bounds.bucket_start, game_session.app_id
+            )
+        """
     with get_database_connection() as connection:
         rows = connection.execute(
             f"""
@@ -237,20 +349,7 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
                     lead(lower, 1, :range_end) over (order by lower) as bucket_end
                 from bucket
             ),
-            totals as (
-                select
-                    bounds.bucket_start,
-                    bounds.bucket_end,
-                    game_session.app_id,
-                    -- An app's sessions all have the same name: max() picks it.
-                    max(game_session.name) as session_name,
-                    sum(game_session.activity_duration_seconds) as duration
-                from bounds
-                left join game_session
-                    on game_session.started_at >= bounds.bucket_start
-                    and game_session.started_at < bounds.bucket_end
-                group by bounds.bucket_start, game_session.app_id
-            )
+            {totals}
             select
                 totals.bucket_start,
                 totals.bucket_end,
@@ -313,8 +412,9 @@ def get_timeseries(
     from_: Annotated[dt.datetime, Query(alias="from")], to: dt.datetime, bucket: Bucket
 ):
     """
-    Foreground seconds per app, split into day, week or month buckets over
-    [from, to), same timestamps and validation as /summary.
+    Foreground seconds per app, split into hour, day, week or month buckets over
+    [from, to), same timestamps and validation as /summary. Hours count when the
+    activity happened, the others count sessions by start (get_app_timeseries).
 
     Every bucket of the range is listed, empty ones included, and each
     series has one value per bucket in the same order: the response is the
