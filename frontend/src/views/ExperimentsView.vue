@@ -5,6 +5,7 @@ dashboard, the others are dropped with their commits (docs/hourly-activity.md).
 */
 import { computed, ref } from 'vue'
 import { addDays, startOfDay } from '@/utils/datetime'
+import HourlyBars from '@/components/experiments/HourlyBars.vue'
 // EXPERIMENT A
 // EXPERIMENT B
 
@@ -45,6 +46,8 @@ const isToday = computed(() => day.value === today)
     </div>
 
     <p class="muted hint">Hourly activity, two ways of recording it. Pick one in a few days.</p>
+
+    <HourlyBars :day="day" />
 
     <!-- EXPERIMENT A -->
 
