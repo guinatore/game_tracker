@@ -325,5 +325,55 @@ def get_timeseries(
 
 
 # EXPERIMENT A (docs/hourly-activity.md)
+@api_router.get("/experiments/hourly")
+def get_hourly_activity(day: dt.date):
+    """
+    EXPERIMENT A: active and idle seconds per app for each hour of `day`, from
+    app_activity_hourly. Every series has 24 values, hour 0 first, apps with the
+    most active time first.
+    """
+    start = dt.datetime.combine(day, dt.time())
+    with get_database_connection() as connection:
+        rows = connection.execute(
+            f"""
+            select
+                hourly.app_id,
+                -- The dashboard's fallback: the app's session name. An app's sessions all
+                -- have the same name: max() picks it.
+                {get_app_name_column(
+                    "(select max(name) from game_session where game_session.app_id = hourly.app_id)"
+                )},
+                cast(substr(hourly.hour, 12, 2) as integer) as hour_of_day,
+                hourly.active_seconds,
+                hourly.idle_seconds
+            from app_activity_hourly as hourly
+            left join app on app.id = hourly.app_id
+            where hourly.hour >= :day_start and hourly.hour < :day_end
+            ;
+            """,
+            {
+                "day_start": datetime_to_naive_sqlite(start),
+                "day_end": datetime_to_naive_sqlite(start + dt.timedelta(days=1)),
+            },
+        ).fetchall()
+
+    series: dict[int, dict] = {}
+    for row in rows:
+        app = series.setdefault(
+            row["app_id"],
+            {
+                "app_id": row["app_id"],
+                "name": row["name"],
+                "active": [0.0] * 24,
+                "idle": [0.0] * 24,
+            },
+        )
+        app["active"][row["hour_of_day"]] = row["active_seconds"]
+        app["idle"][row["hour_of_day"]] = row["idle_seconds"]
+    return {
+        "day": day.isoformat(),
+        "series": sorted(series.values(), key=lambda app: -sum(app["active"])),
+    }
+
 
 # EXPERIMENT B (docs/hourly-activity.md)

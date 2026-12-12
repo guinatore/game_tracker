@@ -23,6 +23,23 @@ def datetime_to_naive_sqlite_ms(value: dt.datetime) -> str:
     return value.isoformat(sep=" ", timespec="milliseconds")
 
 
+# EXPERIMENT A (docs/hourly-activity.md)
+def split_by_hour(start_unix: float, end_unix: float) -> list[tuple[str, float]]:
+    """
+    [start, end) cut at the local hour boundaries, as (hour, seconds) pairs, the hour
+    as "YYYY-MM-DD HH:00:00". One pair, or two when a poll crosses an hour.
+    """
+    pieces = []
+    start = dt.datetime.fromtimestamp(start_unix)
+    end = dt.datetime.fromtimestamp(end_unix)
+    while start < end:
+        hour = start.replace(minute=0, second=0, microsecond=0)
+        piece_end = min(hour + dt.timedelta(hours=1), end)
+        pieces.append((datetime_to_naive_sqlite(hour), (piece_end - start).total_seconds()))
+        start = piece_end
+    return pieces
+
+
 class DatabaseGameSession(TypedDict):
     """Insertable object"""
 
@@ -86,10 +103,27 @@ class GameSession:
                 self.__time_idle += interval
             else:
                 self.__time_active += interval
+            # EXPERIMENT A: the interval on the wall clock, ending now.
+            self.__count_hourly(cur, now_unix - interval, now_unix)
 
         self.__last_updated_at_monotonic = now_monotonic
         self.__last_updated_at_unix = now_unix
         self.write_to_db(cur)
+
+    def __count_hourly(self, cur, start_unix: float, end_unix: float) -> None:
+        """
+        EXPERIMENT A: add [start, end) to the app's hours, as active or idle like the
+        session's totals. Incremented, where the session row is overwritten.
+        """
+        column = "idle_seconds" if self.__is_idle else "active_seconds"
+        for hour, seconds in split_by_hour(start_unix, end_unix):
+            cur.execute(
+                f"""
+                INSERT INTO app_activity_hourly (app_id, hour, {column}) VALUES (?, ?, ?)
+                ON CONFLICT (app_id, hour) DO UPDATE SET {column} = {column} + excluded.{column}
+                """,
+                (self.app_id, hour, seconds),
+            )
 
     def clear_live_flags(self, cur) -> None:
         """

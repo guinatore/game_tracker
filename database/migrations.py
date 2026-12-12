@@ -167,6 +167,21 @@ MIGRATIONS = [
         """,
     ),
     # EXPERIMENT A (docs/hourly-activity.md)
+    Migration(
+        # Foreground seconds per app and per
+        # local hour, "YYYY-MM-DD HH:00:00". If dropped after a deploy, this migration
+        # stays and a new one drops the table.
+        "EXPERIMENT A: app_activity_hourly, foreground seconds per app and hour",
+        """
+        CREATE TABLE app_activity_hourly (
+            app_id INTEGER NOT NULL REFERENCES app (id),
+            hour TEXT NOT NULL,
+            active_seconds REAL NOT NULL DEFAULT 0,
+            idle_seconds REAL NOT NULL DEFAULT 0,
+            PRIMARY KEY (app_id, hour)
+        );
+        """,
+    ),
     # EXPERIMENT B (docs/hourly-activity.md)
 ]
 
