@@ -70,19 +70,6 @@ const entries = computed<Entry[]>(() =>
 </template>
 
 <style scoped>
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-.filters {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
 .filters__range {
   margin-left: auto;
   font-size: 13px;

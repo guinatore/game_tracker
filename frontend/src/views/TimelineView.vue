@@ -22,7 +22,7 @@ const isToday = computed(() => day.value === today)
   <div class="stack">
     <div class="filters">
       <h1>Timeline</h1>
-      <div class="day-picker">
+      <div class="segmented day-picker">
         <button type="button" class="day-picker__step" aria-label="Previous day" @click="shiftDay(-1)">‹</button>
         <input v-model="day" type="date" class="day-picker__input" :max="today" required />
         <button
@@ -42,27 +42,9 @@ const isToday = computed(() => day.value === today)
 </template>
 
 <style scoped>
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-.filters {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
 .day-picker {
-  display: inline-flex;
   align-items: center;
-  gap: 2px;
   margin-left: auto;
-  padding: 2px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
 }
 
 .day-picker__step,

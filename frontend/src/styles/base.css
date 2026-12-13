@@ -64,6 +64,55 @@ button:disabled {
   padding: var(--space-5);
 }
 
+/* A page: its sections one under the other. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* The row of controls at the top of a page. */
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+/*
+Options side by side in one box, the selected one filled: the period and
+grouping selectors, the colour mode, the Timeline's day picker (box only).
+*/
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.segmented__option {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.segmented__option:hover:not(.is-selected) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.segmented__option.is-selected {
+  background: var(--accent);
+  color: #ffffff;
+}
+
 .section-title {
   display: flex;
   align-items: baseline;

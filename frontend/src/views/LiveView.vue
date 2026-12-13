@@ -7,11 +7,3 @@ import OngoingSessions from '@/components/ongoing/OngoingSessions.vue'
     <OngoingSessions />
   </div>
 </template>
-
-<style scoped>
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-</style>
