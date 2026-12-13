@@ -14,14 +14,5 @@ import PalettePicker from '@/components/settings/PalettePicker.vue'
     <section class="panel">
       <PalettePicker />
     </section>
-
-    <p class="muted hint">Saved in this browser. Changes apply right away.</p>
   </div>
 </template>
-
-<style scoped>
-.hint {
-  margin: 0;
-  font-size: 13px;
-}
-</style>
