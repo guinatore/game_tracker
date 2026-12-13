@@ -4,21 +4,15 @@ One day, what was in the foreground and in what order. The dashboard's Activity
 over time has when, per hour.
 */
 import { computed, ref } from 'vue'
-import { addDays, startOfDay } from '@/utils/datetime'
+import { addDays, fromDayString, toDayString } from '@/utils/datetime'
 import TimelineChart from '@/components/timeline/TimelineChart.vue'
 
-/* The day shown, as the date input's "YYYY-MM-DD". */
-function toDayString(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
 const today = toDayString(new Date())
+/* The day shown, as the date input's "YYYY-MM-DD". */
 const day = ref(today)
 
 function shiftDay(days: number): void {
-  const [year, month, date] = day.value.split('-').map(Number)
-  day.value = toDayString(addDays(startOfDay(new Date(year, month - 1, date)), days))
+  day.value = toDayString(addDays(fromDayString(day.value), days))
 }
 
 const isToday = computed(() => day.value === today)

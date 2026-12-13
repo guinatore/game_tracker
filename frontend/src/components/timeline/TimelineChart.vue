@@ -17,9 +17,9 @@ import { fetchTimeline } from '@/api/client'
 import { withAlpha } from '@/charts/color'
 import { registerChartJs } from '@/charts/register'
 import { rankEntries } from '@/charts/slices'
-import { chartTheme, seriesPalette } from '@/charts/theme'
+import { chartTheme, seriesPalette, tooltipTheme } from '@/charts/theme'
 import { usePolling } from '@/composables/usePolling'
-import { formatShort } from '@/utils/format'
+import { formatShort, pad2 } from '@/utils/format'
 
 registerChartJs()
 
@@ -125,12 +125,10 @@ data points (numbers, [start, end] pairs). Same object, typed as <Bar> wants it.
 */
 const barData = computed(() => chartData.value as unknown as ChartData<'bar'>)
 
-const pad = (n: number) => String(n).padStart(2, '0')
-
 /* 14.5 → "14:30". */
 function clock(hours: number): string {
   const minutes = Math.round(hours * 60)
-  return `${pad(Math.floor(minutes / 60) % 24)}:${pad(minutes % 60)}`
+  return `${pad2(Math.floor(minutes / 60) % 24)}:${pad2(minutes % 60)}`
 }
 
 const chartOptions = computed<ChartOptions<'bar'>>(() => {
@@ -148,7 +146,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
         max: hourRange.value.max,
         grid: { color: theme.grid },
         border: { color: theme.axis },
-        ticks: { color: theme.textMuted, stepSize: 1, callback: (value) => `${pad(Number(value))}:00` },
+        ticks: { color: theme.textMuted, stepSize: 1, callback: (value) => `${pad2(Number(value))}:00` },
       },
       y: {
         grid: { display: false },
@@ -163,12 +161,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: theme.surface,
-        borderColor: theme.axis,
-        borderWidth: 1,
-        titleColor: theme.textPrimary,
-        bodyColor: theme.textSecondary,
-        padding: 10,
+        ...tooltipTheme(theme),
         displayColors: false,
         callbacks: {
           title: (items: TooltipItem<'bar'>[]) => laneName(String(items[0]?.label ?? '')),

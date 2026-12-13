@@ -1,5 +1,10 @@
 /* Duration formatting. Seconds in, human-readable out. */
 
+/* 7 → "07": a two-digit clock or date field. */
+export function pad2(n: number): string {
+  return String(n).padStart(2, '0')
+}
+
 interface DurationParts {
   hours: number
   minutes: number
@@ -21,19 +26,17 @@ function split(totalSeconds: number): DurationParts {
  */
 export function formatDuration(totalSeconds: number): string {
   const { hours, minutes, seconds } = split(totalSeconds)
-  const pad = (n: number) => String(n).padStart(2, '0')
 
-  if (hours > 0) return `${hours}h ${pad(minutes)}m ${pad(seconds)}s`
-  if (minutes > 0) return `${minutes}m ${pad(seconds)}s`
+  if (hours > 0) return `${hours}h ${pad2(minutes)}m ${pad2(seconds)}s`
+  if (minutes > 0) return `${minutes}m ${pad2(seconds)}s`
   return `${seconds}s`
 }
 
 /** Compact, for stat tiles and legends where seconds are noise: "2h 14m", "14m". */
 export function formatShort(totalSeconds: number): string {
   const { hours, minutes } = split(totalSeconds)
-  const pad = (n: number) => String(n).padStart(2, '0')
 
-  if (hours > 0) return `${hours}h ${pad(minutes)}m`
+  if (hours > 0) return `${hours}h ${pad2(minutes)}m`
   if (minutes > 0) return `${minutes}m`
   return `${Math.max(0, Math.floor(totalSeconds))}s`
 }

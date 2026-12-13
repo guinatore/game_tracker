@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { Doughnut } from 'vue-chartjs'
 import type { ChartData, ChartOptions, TooltipItem } from 'chart.js'
-import { chartTheme } from '@/charts/theme'
+import { chartTheme, tooltipTheme } from '@/charts/theme'
 import { OTHER_LABEL, toSlices, type Entry } from '@/charts/slices'
 import { registerChartJs } from '@/charts/register'
 import { formatHours, formatPercent, formatShort } from '@/utils/format'
@@ -43,12 +43,7 @@ const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
       // one cannot.
       legend: { display: false },
       tooltip: {
-        backgroundColor: theme.surface,
-        borderColor: theme.axis,
-        borderWidth: 1,
-        titleColor: theme.textPrimary,
-        bodyColor: theme.textSecondary,
-        padding: 10,
+        ...tooltipTheme(theme),
         displayColors: true,
         // Manually reformat the tooltip, by default is the unformatted value.
         // We retrieve it with item.parsed.

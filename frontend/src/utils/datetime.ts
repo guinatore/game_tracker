@@ -1,7 +1,8 @@
 /*
 Date helpers. Everything here works in the browser's local timezone, because
-that is what the backend stores. 
+that is what the backend stores.
 */
+import { pad2 } from '@/utils/format'
 
 export function startOfDay(date: Date): Date {
   const d = new Date(date)
@@ -21,11 +22,7 @@ Format as the naive local string the backend's SQL compares against
 to UTC and silently shift every range by the timezone offset.
 */
 export function toBackendTimestamp(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return (
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
-    ` ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-  )
+  return `${toDayString(date)} ${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`
 }
 
 /*
@@ -36,4 +33,15 @@ the standard requires engines to accept.
 export function fromBackendTimestamp(value: string): Date {
   const [year, month, day, hours, minutes, seconds] = value.split(/[- :]/).map(Number)
   return new Date(year, month - 1, day, hours, minutes, seconds)
+}
+
+/* The local day of `date` as "YYYY-MM-DD", the date input's and /timeline's format. */
+export function toDayString(date: Date): string {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
+}
+
+/* Inverse of toDayString: that day's local midnight. */
+export function fromDayString(value: string): Date {
+  const [year, month, day] = value.split('-').map(Number)
+  return new Date(year, month - 1, day)
 }
