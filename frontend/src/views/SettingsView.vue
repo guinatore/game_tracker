@@ -20,12 +20,6 @@ import PalettePicker from '@/components/settings/PalettePicker.vue'
 </template>
 
 <style scoped>
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
 .hint {
   margin: 0;
   font-size: 13px;

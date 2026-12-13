@@ -11,11 +11,11 @@ const MODES: { value: ColorMode; label: string }[] = [
   <fieldset class="color-mode">
     <legend class="color-mode__legend">Mode</legend>
 
-    <div class="color-mode__options">
+    <div class="segmented">
       <label
         v-for="mode in MODES"
         :key="mode.value"
-        class="color-mode__option"
+        class="segmented__option color-mode__option"
         :class="{ 'is-selected': colorMode === mode.value }"
       >
         <input
@@ -47,34 +47,11 @@ const MODES: { value: ColorMode; label: string }[] = [
   color: var(--text-secondary);
 }
 
-/* The same segmented look as the period selector. */
-.color-mode__options {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
-
+/* A label around a hidden radio, so wider than the selectors' buttons. */
 .color-mode__option {
   position: relative;
   padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 500;
   cursor: pointer;
-}
-
-.color-mode__option:hover:not(.is-selected) {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}
-
-.color-mode__option.is-selected {
-  background: var(--accent);
-  color: #ffffff;
 }
 
 /* Hidden but focusable: the highlighted option shows the choice. */
