@@ -11,6 +11,7 @@ import { RouterLink, RouterView } from 'vue-router'
       <nav class="sidebar__nav">
         <RouterLink to="/" class="sidebar__link">Live</RouterLink>
         <RouterLink to="/dashboard" class="sidebar__link">Dashboard</RouterLink>
+        <RouterLink to="/timeline" class="sidebar__link">Timeline</RouterLink>
         <RouterLink to="/settings" class="sidebar__link sidebar__link--end">Settings</RouterLink>
       </nav>
     </aside>
