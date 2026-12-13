@@ -1,8 +1,21 @@
 <script setup lang="ts">
 import { PALETTE_GROUPS, PALETTES, seriesColors } from '@/charts/palettes'
+import type { Entry } from '@/charts/slices'
+import DistributionPie from '@/components/dashboard/DistributionPie.vue'
 import { usePalette } from '@/composables/usePalette'
 
 const { palette, selectPalette } = usePalette()
+
+/*
+Made-up totals for the preview, in the dashboard's donut: 9 apps, so the 7 that
+get a colour (SERIES_COUNT) and "Other" all show.
+*/
+const PREVIEW_HOURS = [6, 4, 3, 2.2, 1.5, 1, 0.7, 0.4, 0.3]
+const previewEntries: Entry[] = PREVIEW_HOURS.map((hours, index) => ({
+  appId: index + 1,
+  name: `App ${index + 1}`,
+  seconds: hours * 3600,
+}))
 
 // Each group with its palettes, and the colours the charts would give their first apps.
 const groups = PALETTE_GROUPS.map((group) => ({
@@ -17,6 +30,11 @@ const groups = PALETTE_GROUPS.map((group) => ({
 <template>
   <fieldset class="palettes">
     <legend class="palettes__legend">Chart palette</legend>
+
+    <section class="palettes__preview">
+      <h3 class="palettes__group-name">Preview</h3>
+      <DistributionPie :entries="previewEntries" />
+    </section>
 
     <div v-for="group in groups" :key="group.name" class="palettes__group">
       <h3 class="palettes__group-name">{{ group.name }}</h3>
@@ -68,6 +86,13 @@ const groups = PALETTE_GROUPS.map((group) => ({
   font-size: 16px;
   font-weight: 600;
   color: var(--text-secondary);
+}
+
+.palettes__preview {
+  max-width: 560px;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
 .palettes__group-name {
