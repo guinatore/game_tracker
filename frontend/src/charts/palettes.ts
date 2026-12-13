@@ -67,13 +67,6 @@ export const PALETTES: Palette[] = [
     colors: ['#f0f921', '#f89540', '#cc4778', '#7e03a8', '#4c02a1'],
   },
   {
-    id: 'inferno',
-    name: 'Inferno',
-    group: 'Gradients',
-    kind: 'gradient',
-    colors: ['#fcffa4', '#f98e09', '#bc3754', '#57106e'],
-  },
-  {
     // matplotlib's turbo, its dark purple and dark red ends left out.
     id: 'rainbow',
     name: 'Rainbow',
