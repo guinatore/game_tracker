@@ -6,7 +6,7 @@ import BucketSelector from '@/components/dashboard/BucketSelector.vue'
 import PanelState from '@/components/ui/PanelState.vue'
 import type { BucketKey, TimeBucket } from '@/api/types'
 import { fetchTimeseries } from '@/api/client'
-import { chartTheme } from '@/charts/theme'
+import { chartTheme, tooltipTheme } from '@/charts/theme'
 import { OTHER_LABEL, rankEntries } from '@/charts/slices'
 import { registerChartJs } from '@/charts/register'
 import { useFilters } from '@/composables/useFilters'
@@ -173,13 +173,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
         labels: { color: theme.textSecondary, boxWidth: 10, boxHeight: 10, padding: 12 },
       },
       tooltip: {
-        backgroundColor: theme.surface,
-        borderColor: theme.axis,
-        borderWidth: 1,
-        titleColor: theme.textPrimary,
-        bodyColor: theme.textSecondary,
-        footerColor: theme.textPrimary,
-        padding: 10,
+        ...tooltipTheme(theme),
         displayColors: true,
         // Apps with nothing in this bucket would only add zero lines.
         filter: (item: TooltipItem<'bar'>) => (item.parsed.y ?? 0) > 0,

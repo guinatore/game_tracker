@@ -37,3 +37,18 @@ export function chartTheme() {
     other: token('--series-other'),
   }
 }
+
+export type ChartTheme = ReturnType<typeof chartTheme>
+
+/* The tooltip's look, the same on every chart. */
+export function tooltipTheme(theme: ChartTheme) {
+  return {
+    backgroundColor: theme.surface,
+    borderColor: theme.axis,
+    borderWidth: 1,
+    titleColor: theme.textPrimary,
+    bodyColor: theme.textSecondary,
+    footerColor: theme.textPrimary,
+    padding: 10,
+  }
+}
