@@ -6,8 +6,7 @@ import TimelineView from '@/views/TimelineView.vue'
 
 /*
  * Hash history on purpose: FastAPI serves this build through StaticFiles, which
- * 404s on unknown paths. Hash routes need no catch-all route on the backend,
- * and filters stay bookmarkable as #/dashboard?period=week.
+ * 404s on unknown paths. Hash routes need no catch-all route on the backend.
  */
 export const router = createRouter({
   history: createWebHashHistory(),
