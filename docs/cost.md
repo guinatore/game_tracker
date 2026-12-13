@@ -7,6 +7,10 @@ threads, Python 3.13.2), to decide whether `POLLING_INTERVAL_SECONDS` (5 s) can 
 **Outcome:** the poller now polls every 1 s, with the DB in WAL mode (see "The commit is the
 lever"). The figures below were measured at 5 s on the rollback journal, unless stated.
 
+Since 2026-12-12 a poll also writes the foreground interval of the app in front: one more update,
+or an insert on a change (0.02 ms per poll, measured), and the DB grows by up to ~20 MB a
+year (docs/hourly-activity.md).
+
 ## At a glance
 
 | Part | CPU (% of one core) | Other |
