@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { PALETTE_GROUPS, PALETTES, seriesColors } from '@/charts/palettes'
 import type { Entry } from '@/charts/slices'
 import DistributionPie from '@/components/dashboard/DistributionPie.vue'
 import { usePalette } from '@/composables/usePalette'
 
-const { palette, selectPalette } = usePalette()
+const { palette, selectPalette, reversed, setReversed } = usePalette()
 
 /*
 Made-up totals for the preview, in the dashboard's donut: 9 apps, so the 7 that
@@ -18,13 +19,15 @@ const previewEntries: Entry[] = PREVIEW_HOURS.map((hours, index) => ({
 }))
 
 // Each group with its palettes, and the colours the charts would give their first apps.
-const groups = PALETTE_GROUPS.map((group) => ({
-  name: group,
-  options: PALETTES.filter((option) => option.group === group).map((option) => ({
-    ...option,
-    preview: seriesColors(option),
+const groups = computed(() =>
+  PALETTE_GROUPS.map((group) => ({
+    name: group,
+    options: PALETTES.filter((option) => option.group === group).map((option) => ({
+      ...option,
+      preview: seriesColors(option, reversed.value),
+    })),
   })),
-}))
+)
 </script>
 
 <template>
@@ -35,6 +38,15 @@ const groups = PALETTE_GROUPS.map((group) => ({
       <h3 class="palettes__group-name">Preview</h3>
       <DistributionPie :entries="previewEntries" />
     </section>
+
+    <label class="palettes__reverse">
+      <input
+        type="checkbox"
+        :checked="reversed"
+        @change="setReversed(($event.target as HTMLInputElement).checked)"
+      />
+      Reverse the colour order
+    </label>
 
     <div v-for="group in groups" :key="group.name" class="palettes__group">
       <h3 class="palettes__group-name">{{ group.name }}</h3>
@@ -86,6 +98,15 @@ const groups = PALETTE_GROUPS.map((group) => ({
   font-size: 16px;
   font-weight: 600;
   color: var(--text-secondary);
+}
+
+.palettes__reverse {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 14px;
+  color: var(--text-secondary);
+  cursor: pointer;
 }
 
 .palettes__preview {

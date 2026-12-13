@@ -1,6 +1,7 @@
 /*
 The chart palettes: the colours given to apps by rank, in every chart and on the
-top apps tiles. The app ranked first gets the first colour. Apps past
+top apps tiles. The app ranked first gets the first colour, or the last one
+when the order is reversed on the Settings page. Apps past
 SERIES_COUNT are folded into "Other", which keeps its own neutral colour
 (--series-other in tokens.css).
 */
@@ -141,12 +142,18 @@ export function findPalette(id: string): Palette | undefined {
   return PALETTES.find((palette) => palette.id === id)
 }
 
-/* The SERIES_COUNT colours a palette gives, first app first. */
-export function seriesColors(palette: Palette): string[] {
-  if (palette.kind === 'categorical') return palette.colors.slice(0, SERIES_COUNT)
-  return Array.from({ length: SERIES_COUNT }, (_, index) =>
-    colorAt(palette.colors, index / (SERIES_COUNT - 1)),
-  )
+/*
+The SERIES_COUNT colours a palette gives, first app first. Reversed, the last
+app's colour goes to the first app: on a gradient, the dark end first.
+*/
+export function seriesColors(palette: Palette, reversed = false): string[] {
+  const colors =
+    palette.kind === 'categorical'
+      ? palette.colors.slice(0, SERIES_COUNT)
+      : Array.from({ length: SERIES_COUNT }, (_, index) =>
+          colorAt(palette.colors, index / (SERIES_COUNT - 1)),
+        )
+  return reversed ? colors.reverse() : colors
 }
 
 /* The colour at t (0 to 1) along evenly spaced stops, mixed in sRGB. */
