@@ -220,6 +220,17 @@ MIGRATIONS = [
         ORDER BY started_at;
         """,
     ),
+    Migration(
+        # /summary and /timeseries (day, week, month) read sessions by started_at
+        # range. The primary key, (name, started_at), can't serve that: it is sorted by
+        # name first, so each read scanned the table. 12 months by day on a simulated
+        # year (6,935 sessions): 209 ms scanning, 7 ms with the index. started_at never
+        # changes after the insert: a poll's upserts measured the same with it.
+        "game_session_started_at index, for reads by date range",
+        """
+        CREATE INDEX game_session_started_at ON game_session (started_at);
+        """,
+    ),
 ]
 
 
