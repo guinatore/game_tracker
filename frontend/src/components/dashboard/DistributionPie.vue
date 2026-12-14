@@ -5,7 +5,7 @@ import type { ChartData, ChartOptions, TooltipItem } from 'chart.js'
 import { chartTheme, tooltipTheme } from '@/charts/theme'
 import { OTHER_LABEL, toSlices, type Entry } from '@/charts/slices'
 import { registerChartJs } from '@/charts/register'
-import { formatHours, formatPercent, formatShort } from '@/utils/format'
+import { formatPercent, formatShort } from '@/utils/format'
 
 const props = defineProps<{
   entries: Entry[]
@@ -48,7 +48,7 @@ const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
         // Manually reformat the tooltip, by default is the unformatted value.
         // We retrieve it with item.parsed.
         callbacks: {
-          label: (item: TooltipItem<'doughnut'>) => ` ${formatHours(item.parsed)} · ${share(item.parsed)}`
+          label: (item: TooltipItem<'doughnut'>) => ` ${formatShort(item.parsed)} · ${share(item.parsed)}`
         },
       },
     },
