@@ -42,6 +42,7 @@ const STEPS = [
   { label: 'bucket option', selector: '.bucket-selector__option:not(.is-selected)' },
   { label: 'sidebar Timeline', selector: 'a[href="#/timeline"]', wait: 1500 },
   { label: 'previous day', selector: '.day-picker__step', wait: 1000 },
+  { label: 'sidebar Apps', selector: 'a[href="#/apps"]' },
   { label: 'sidebar Live', selector: 'a[href="#/"]' },
 ]
 
@@ -146,7 +147,9 @@ socket.addEventListener('message', ({ data }) => {
   if (method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(params.type)) {
     problems.push(`console.${params.type}: ${params.args.map((arg) => arg.value ?? arg.description).join(' ')}`)
   }
-  if (method === 'Log.entryAdded' && params.entry.level === 'error') {
+  // An app without an icon answers 404 (docs/apps.md): the Apps page lists them all.
+  const isMissingIcon = params?.entry?.url?.endsWith('/icon') && params.entry.text.includes('404')
+  if (method === 'Log.entryAdded' && params.entry.level === 'error' && !isMissingIcon) {
     problems.push(`browser: ${params.entry.text} ${params.entry.url ?? ''}`)
   }
 })

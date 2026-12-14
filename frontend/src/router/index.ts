@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import AppsView from '@/views/AppsView.vue'
 import DashboardView from '@/views/DashboardView.vue'
 import LiveView from '@/views/LiveView.vue'
 import SettingsView from '@/views/SettingsView.vue'
@@ -14,6 +15,7 @@ export const router = createRouter({
     { path: '/', name: 'live', component: LiveView, meta: { title: 'Live' } },
     { path: '/dashboard', name: 'dashboard', component: DashboardView, meta: { title: 'Dashboard' } },
     { path: '/timeline', name: 'timeline', component: TimelineView, meta: { title: 'Timeline' } },
+    { path: '/apps', name: 'apps', component: AppsView, meta: { title: 'Apps' } },
     { path: '/settings', name: 'settings', component: SettingsView, meta: { title: 'Settings' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

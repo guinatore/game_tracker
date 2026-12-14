@@ -1,4 +1,13 @@
-import type { AppTotal, BucketKey, DateRange, OngoingSession, TimelineDay, Timeseries } from './types'
+import type {
+  AppList,
+  AppListItem,
+  AppTotal,
+  BucketKey,
+  DateRange,
+  OngoingSession,
+  TimelineDay,
+  Timeseries,
+} from './types'
 import { toBackendTimestamp } from '@/utils/datetime'
 
 const API_URL = '/api'
@@ -13,12 +22,10 @@ export class ApiError extends Error {
   }
 }
 
-async function getJson<T>(path: string, params?: Record<string, string>): Promise<T> {
-  const query = params && Object.keys(params).length ? `?${new URLSearchParams(params)}` : ''
-
+async function requestJson<T>(path: string, init: RequestInit = {}, query = ''): Promise<T> {
   const response = await fetch(`${API_URL}${path}${query}`, {
-    method: 'GET',
-    headers: { Accept: 'application/json' },
+    ...init,
+    headers: { Accept: 'application/json', ...init.headers },
   })
 
   if (!response.ok) {
@@ -26,6 +33,11 @@ async function getJson<T>(path: string, params?: Record<string, string>): Promis
   }
 
   return (await response.json()) as T
+}
+
+function getJson<T>(path: string, params?: Record<string, string>): Promise<T> {
+  const query = params && Object.keys(params).length ? `?${new URLSearchParams(params)}` : ''
+  return requestJson<T>(path, { method: 'GET' }, query)
 }
 
 /* Server-sent events: `sessions-changed` when the poller sees a change (backend/events.py). */
@@ -36,6 +48,20 @@ export function openServerEvents(): EventSource {
 /* Live sessions */
 export function fetchOngoing(): Promise<OngoingSession[]> {
   return getJson<OngoingSession[]>('/ongoing')
+}
+
+/* The Apps page: the recently opened apps, then every app. */
+export function fetchApps(): Promise<AppList> {
+  return getJson<AppList>('/apps')
+}
+
+/* The name a person chose for an app. null, a blank name or the default one removes it. */
+export function setAppDisplayName(appId: number, displayName: string | null): Promise<AppListItem> {
+  return requestJson<AppListItem>(`/apps/${appId}/display-name`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ display_name: displayName }),
+  })
 }
 
 /*

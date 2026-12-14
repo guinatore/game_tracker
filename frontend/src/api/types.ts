@@ -12,7 +12,7 @@ series of /timeseries. app_id identifies the app: two apps can share a name.
 */
 export interface AppRef {
   app_id: number
-  /** The name read from the exe, else one of the app's session names. */
+  /** The name a person chose, else the name read from the exe, else the exe file name. */
   name: string
 }
 
@@ -36,6 +36,21 @@ export interface AppTotal extends AppRef {
   is_foreground_window: boolean
   /** Its open session is in the foreground with no input for 5 minutes. */
   is_idle: boolean
+}
+
+/* GET /api/apps - the Apps page. `name` is `display_name`, else `default_name`. */
+export interface AppListItem extends AppRef {
+  /** The name read from the exe, else the exe file name. */
+  default_name: string
+  /** The name a person chose, null when they didn't. */
+  display_name: string | null
+}
+
+export interface AppList {
+  /** In the foreground in the last 30 days, the most foreground time first. */
+  recently_opened: AppListItem[]
+  /** Every app by name, the recent ones included. */
+  all: AppListItem[]
 }
 
 /* hour counts when the activity happened; the others count sessions by start day. */
