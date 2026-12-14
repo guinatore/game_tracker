@@ -30,7 +30,12 @@ committing and documenting it (see there).
 - Architecture diagram and data folders: `README.md`. Decisions and measurements:
   `docs/*.md`. Ideas and investigation notes: `todo.md`.
 
-## Everywhere: be consistent, reuse, keep it small
+## Everywhere: fast, consistent, small
+- **Fast and reactive.** Visible lag in a feature is a bug. Any change that can affect
+  speed (a query, an endpoint, a chart's rendering, an import, a poll's work) is
+  measured before and after, and the numbers go in the reply and the commit, in
+  milliseconds (`209 ms → 7 ms`, not "0.2 s"), with what was measured and on which data
+  (a simulated year, not only the dev DB).
 - **If it has been done once, do it the same way again.** Before writing a helper, a
   SQL fragment, a component, a CSS class or a name, look for the existing one and
   reuse or extend it. Two ways to do the same thing is a review comment.
