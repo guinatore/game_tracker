@@ -13,12 +13,7 @@ router = APIRouter()
 
 
 def get_started_in_range_clause(start: dt.datetime, end: dt.datetime):
-    """
-    Which sessions count in [start, end): those whose started_at falls in it.
-
-    Shared by /summary and /timeseries, so a timeseries always sums to the
-    summary of the same range.
-    """
+    """The sessions /summary counts in [start, end): those whose started_at is in it."""
     return "started_at >= :range_start AND started_at < :range_end", {
         "range_start": datetime_to_naive_sqlite(start),
         "range_end": datetime_to_naive_sqlite(end),
