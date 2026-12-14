@@ -35,14 +35,14 @@ def get_app_default_name_column():
 def get_app_default_name_source_column():
     """
     Where the default name comes from, in the order of get_app_default_name_column():
-    the store ('steam'), else 'version' (the exe's version resource), else 'file'.
+    the store ('steam'), else 'version_info' (the exe's version resource), else 'stem'.
     Without an alias.
     """
     return """
         case
             when app.store_name is not null then app.store
-            when app.version_name is not null then 'version'
-            else 'file'
+            when app.exe_version_info_name is not null then 'version_info'
+            else 'stem'
         end
     """
 
