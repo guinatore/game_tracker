@@ -7,7 +7,7 @@ import { computed, ref } from 'vue'
 import { setAppDisplayName } from '@/api/client'
 import type { AppListItem } from '@/api/types'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { fromBackendTimestamp } from '@/utils/datetime'
+import { DAY_FORMAT, TIME_FORMAT, fromBackendTimestamp } from '@/utils/datetime'
 
 const props = defineProps<{ app: AppListItem; showExePath: boolean }>()
 const emit = defineEmits<{ renamed: [] }>()
@@ -17,13 +17,7 @@ const error = ref<string>()
 const lastSeen = computed(() =>
   props.app.last_seen_at === null
     ? ''
-    : fromBackendTimestamp(props.app.last_seen_at).toLocaleString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
+    : fromBackendTimestamp(props.app.last_seen_at).toLocaleString(undefined, { ...DAY_FORMAT, ...TIME_FORMAT }),
 )
 
 async function save(displayName: string | null): Promise<void> {
