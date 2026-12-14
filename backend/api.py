@@ -16,6 +16,9 @@ ICON_CACHE_SECONDS = 24 * 60 * 60
 # A session's flags, stored as 0 and 1, and sent as booleans.
 SESSION_FLAGS = ("is_foreground_window", "is_idle")
 
+# The Apps page's recently opened apps: those in the foreground in the last 30 days.
+RECENT_APPS_DAYS = 30
+
 
 def get_open_session_clause():
     """
@@ -32,9 +35,10 @@ def get_open_session_clause():
 def get_app_name_column():
     """
     `name` column every endpoint adds to its rows, for a query joining `app`: the
-    name read from the exe, else the exe file name (docs/apps.md). Never NULL.
+    name a person chose, else the name read from the exe, else the exe file name
+    (docs/apps.md). Never NULL.
     """
-    return "app.name AS name"
+    return "coalesce(app.display_name, app.name) AS name"
 
 
 @api_router.get("/ongoing")
@@ -85,6 +89,68 @@ def get_app_icon(app_id: int):
         media_type="image/png",
         headers={"Cache-Control": f"max-age={ICON_CACHE_SECONDS}"},
     )
+
+
+def get_app_list_columns() -> str:
+    """
+    An app as the Apps page lists it, for a query joining `app`: `name` as every
+    endpoint has it, and the two names it comes from.
+    """
+    return f"""
+        app.id AS app_id,
+        {get_app_name_column()},
+        app.name AS default_name,
+        app.display_name
+    """
+
+
+def get_recently_opened_apps(connection: sqlite3.Connection) -> list[dict]:
+    """
+    The apps in the foreground in the last RECENT_APPS_DAYS days, the most
+    foreground time first.
+    """
+    since = dt.datetime.now() - dt.timedelta(days=RECENT_APPS_DAYS)
+    rows = connection.execute(
+        f"""
+        with
+        -- Foreground seconds of each app, over the sessions started since :since.
+        recent_foreground_per_app as (
+            select
+                app_id,
+                sum(activity_duration_seconds + idle_duration_seconds) AS duration
+            from game_session
+            where started_at >= :since
+            group by app_id
+        )
+        select {get_app_list_columns()}
+        from recent_foreground_per_app
+        join app on app.id = recent_foreground_per_app.app_id
+        order by recent_foreground_per_app.duration desc
+        ;
+        """,
+        {"since": datetime_to_naive_sqlite(since)},
+    ).fetchall()
+    return dictify_rows(rows)
+
+
+def get_all_apps(connection: sqlite3.Connection) -> list[dict]:
+    """Every app, by name."""
+    rows = connection.execute(
+        f"select {get_app_list_columns()} from app order by name collate nocase"
+    ).fetchall()
+    return dictify_rows(rows)
+
+
+@api_router.get("/apps")
+def get_apps():
+    """
+    The Apps page: the recently opened apps, then every app, the recent ones included.
+    """
+    with get_database_connection() as connection:
+        return {
+            "recently_opened": get_recently_opened_apps(connection),
+            "all": get_all_apps(connection),
+        }
 
 
 def to_local_naive(moment: dt.datetime) -> dt.datetime:

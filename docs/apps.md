@@ -70,8 +70,11 @@ It isn't always a good name for a game:
 - League of Legends: the game, `League of Legends.exe`, is "League of Legends (TM) Client",
   and its launcher, `LeagueClientUx.exe`, is "League of Legends".
 
-The dashboard shows `app.name`. VS Code's sessions are named `Code`, and it shows as
-"Visual Studio Code".
+The dashboard shows `app.display_name`, the name a person chose on the Apps page, else
+`app.name`, which the resolver reads from the exe. Code's sessions are named "Code", after
+`Code.exe`, but the dashboard shows "Visual Studio Code", its `FileDescription`.
+`display_name` is NULL until someone sets it (migration 16). The poller never writes it,
+so a new exe version can't undo it.
 
 Two apps can get the same name: until the League of Legends game was resolved, it showed
 its session name, "League of Legends", the launcher's resolved name. The dashboard keys
@@ -183,7 +186,12 @@ again, like an uninstalled game, keeps its session's name and no path.
 | Key | Value |
 | --- | --- |
 | `app_id` | The `app` row. The dashboard's key: two apps can share a name |
-| `name` | `app.name`: the name read from the exe, else the exe file name without `.exe`. Never `null` |
+| `name` | `app.display_name`, else `app.name`: the name read from the exe, else the exe file name without `.exe`. Never `null` |
+
+`GET /api/apps` lists the apps for the Apps page: `recently_opened`, the apps in the
+foreground in the last 30 days, the most foreground time first, then `all`, by name. Each
+has `app_id`, `name`, and the two names it comes from: `default_name` (`app.name`) and
+`display_name`.
 
 `GET /api/apps/{app_id}/icon` returns the PNG, or 404. Browsers cache it for a day, so
 dashboard refreshes don't fetch it again. A 404 isn't cached, so an app without an icon

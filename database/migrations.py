@@ -303,6 +303,16 @@ MIGRATIONS = [
         ALTER TABLE game_session_new RENAME TO game_session;
         """,
     ),
+    Migration(
+        # The name a person chose on the Apps page, NULL when they didn't. It wins over
+        # app.name, which the poller rewrites from the exe at each run. Stored trimmed,
+        # never empty: removing the name stores NULL.
+        "app.display_name: the name a person chose, over the exe's",
+        """
+        ALTER TABLE app ADD COLUMN display_name TEXT
+            CHECK (display_name = trim(display_name) AND display_name <> '');
+        """,
+    ),
 ]
 
 
