@@ -66,8 +66,8 @@ It isn't always a good name for a game:
 - League of Legends: the game, `League of Legends.exe`, is "League of Legends (TM) Client",
   and its launcher, `LeagueClientUx.exe`, is "League of Legends".
 
-The dashboard shows the resolved name, else the session's name: the exe name
-without `.exe`. VS Code's sessions are named `Code`, and it shows as "Visual Studio Code".
+The dashboard shows `app.name`. VS Code's sessions are named `Code`, and it shows as
+"Visual Studio Code".
 
 Two apps can get the same name: until the League of Legends game was resolved, it showed
 its session name, "League of Legends", the launcher's resolved name. The dashboard keys
@@ -179,15 +179,14 @@ again, like an uninstalled game, keeps its session's name and no path.
 | Key | Value |
 | --- | --- |
 | `app_id` | The `app` row. The dashboard's key: two apps can share a name |
-| `name` | The name read from the exe, else one of the app's session names. Never `null` |
+| `name` | `app.name`: the name read from the exe, else the exe file name without `.exe`. Never `null` |
 
 `GET /api/apps/{app_id}/icon` returns the PNG, or 404. Browsers cache it for a day, so
 dashboard refreshes don't fetch it again. A 404 isn't cached, so an app without an icon
 costs one request per page load.
 
-`/api/summary` and `/api/timeseries` have one row per app. An app's sessions all have
-the same name, so the fallback name is the same in every bucket and range.
-Grouping by app relies on every session having one:
+`/api/summary` and `/api/timeseries` have one row per app. Grouping by app relies on
+every session having one:
 `game_session.app_id` is `NOT NULL` since migration 7. Without it, sessions with a NULL
 `app_id` would all add up in one row.
 
