@@ -50,7 +50,9 @@ stops a deleted id from being reused, at the cost of an extra internal table.
 ## Name
 
 `AppResolver.name()` reads the exe's version resource: `FileDescription`, else `ProductName`,
-else `None`. The caller then falls back to the exe name without `.exe`.
+else `None`. The poller names a new app after its session, the exe file name without
+`.exe`, and the name read replaces it when there is one: `app.name` is never NULL
+(`NOT NULL` since migration 14).
 
 It reads the string tables the exe lists, then US English's (`040904b0`) if it isn't
 listed: Notepad and Snipping Tool list a language-neutral table, empty, and store their
@@ -165,9 +167,9 @@ Migration 6 gives them an `app_id`. A session's name gives its exe name, the rev
 renamed them `Code`, the name the poller gives them since that mapping was removed.
 
 Their path isn't stored anywhere, so these apps start with `exe_path` NULL (nullable since
-migration 5), and no name or icon. The first time one runs, registration sets its path and resolution reads it. An app
-that never runs again, like an uninstalled game, keeps NULL: the dashboard shows the
-session's name instead.
+migration 5), and no icon. Migration 13 names them after their sessions. The first time
+one runs, registration sets its path and resolution reads it. An app that never runs
+again, like an uninstalled game, keeps its session's name and no path.
 
 ## Serving apps to the dashboard
 

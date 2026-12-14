@@ -99,7 +99,7 @@ class AppWindow:
 
     @property
     def display_name(self) -> str:
-        # The session's name, shown when the app has no name from its exe (docs/apps.md).
+        # The session's name, and a new app's until the exe's name is read (docs/apps.md).
         return self.process.name().replace(".exe", "")  # "chrome.exe" -> "chrome"
 
     def __repr__(self):
