@@ -61,7 +61,8 @@ def run_prod_server(port: int):
         f"Attempting to start server on http://{HOST}:{port}, data folder: {data_dir()}"
     )
 
-    # No single-instance lock: the server only reads the DB, and a busy port refuses the bind.
+    # No single-instance lock: SQLite queues the server's only write (an app's name), and a
+    # busy port refuses the bind.
     try:
         run_server(port)
     except SystemExit as exc:

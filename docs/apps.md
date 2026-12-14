@@ -193,6 +193,12 @@ foreground in the last 30 days, the most foreground time first, then `all`, by n
 has `app_id`, `name`, and the two names it comes from: `default_name` (`app.name`) and
 `display_name`.
 
+`PUT /api/apps/{app_id}/display-name` with `{"display_name": "..."}` sets the name,
+trimmed, and returns the app as the list has it. `null`, a blank name or `app.name` removes
+it. It
+is the server's only write: SQLite lets one connection write at a time, so it waits for
+the poller's transaction to end, up to the 5 s busy timeout of `sqlite3.connect()`.
+
 `GET /api/apps/{app_id}/icon` returns the PNG, or 404. Browsers cache it for a day, so
 dashboard refreshes don't fetch it again. A 404 isn't cached, so an app without an icon
 costs one request per page load.

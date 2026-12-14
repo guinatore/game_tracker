@@ -160,8 +160,8 @@ From the [pragma docs](https://www.sqlite.org/pragma.html):
   setting or journal mode." The poller killed at shutdown loses nothing.
 - "The WAL journaling mode is persistent": set once, it stays in the DB file. `synchronous`
   does not: tested on SQLite 3.45.3, a second connection reads back FULL. The poller sets it
-  on each of its connections (`get_database_connection()`); the server only reads, where it
-  doesn't matter.
+  on each of its connections (`get_database_connection()`). The server keeps FULL: it only
+  writes when someone renames an app.
 
 #### The WAL file stays bounded
 
@@ -225,7 +225,8 @@ These values depend on `POLLING_INTERVAL_SECONDS`:
 ## The server
 
 The prod server with no dashboard open, sampled from outside over 2 minutes: **0.08% of one
-core, nothing written.** It only reads the DB, when a request comes.
+core, nothing written.** It reads the DB when a request comes, and writes only when someone
+renames an app.
 
 Per request, against a scratch server on a copy of the prod DB (200 requests each):
 

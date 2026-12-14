@@ -2,6 +2,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel
 from backend.db_helper import dictify_rows, get_database_connection
 import datetime as dt
 import sqlite3
@@ -151,6 +152,33 @@ def get_apps():
             "recently_opened": get_recently_opened_apps(connection),
             "all": get_all_apps(connection),
         }
+
+
+class DisplayNameUpdate(BaseModel):
+    display_name: str | None
+
+
+@api_router.put("/apps/{app_id}/display-name")
+def set_app_display_name(app_id: int, update: DisplayNameUpdate):
+    """
+    Set the name a person chose for an app, or remove it with null. Trimmed, as the
+    column's CHECK wants it. A blank name, or the default one, removes it too.
+    Returns the app as GET /api/apps lists it, 404 when it doesn't exist. Waits for
+    the poller's writes (docs/apps.md).
+    """
+    with get_database_connection() as connection:
+        row = connection.execute(
+            f"""
+            update app set display_name = nullif(nullif(trim(:display_name), ''), name)
+            where id = :app_id
+            returning {get_app_list_columns()}
+            """,
+            {"app_id": app_id, "display_name": update.display_name},
+        ).fetchone()
+        connection.commit()
+    if row is None:
+        raise HTTPException(status_code=404, detail="No such app")
+    return dict(row)
 
 
 def to_local_naive(moment: dt.datetime) -> dt.datetime:
