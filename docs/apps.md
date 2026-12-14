@@ -52,6 +52,11 @@ stops a deleted id from being reused, at the cost of an extra internal table.
 `AppResolver.name()` reads the exe's version resource: `FileDescription`, else `ProductName`,
 else `None`. The caller then falls back to the exe name without `.exe`.
 
+It reads the string tables the exe lists, then US English's (`040904b0`) if it isn't
+listed: Notepad and Snipping Tool list a language-neutral table, empty, and store their
+names under US English. A `FileDescription` that is only the file name is skipped:
+Notepad's is "Notepad.exe", its `ProductName` "Notepad" (checked 2026-12-14).
+
 It isn't always a good name for a game:
 
 - Geometry Dash has no version resource at all: `None`.
@@ -127,8 +132,8 @@ Measured on 7 open apps (`debug.resolve_apps`):
 | Icon, up to 256 px | 0.5 to 15 ms |
 | One poll's window scan, for comparison | 1.1 ms |
 
-Resolving runs once per new app, so the poller can do it: at worst it delays one poll by
-some milliseconds. Polls are 1 s apart, and only a gap of more than 15 s counts as an
+Resolving runs once per app and per poller run, so the poller can do it: at worst it
+delays one poll by some milliseconds. Polls are 1 s apart, and only a gap of more than 15 s counts as an
 interruption.
 
 ## Who registers and resolves an app
@@ -139,16 +144,17 @@ The poller, in two steps (`GameSessionRegistry` in `poller/session_handler.py`):
    (exe name and path) if it has none, and the session gets its `app_id`. One query per app
    per run, nothing read from the exe.
 2. **Resolve**, after the poll's commit and before the dashboard is notified: the apps
-   registered in that poll that lack a name or an icon get both read from their exe. A
-   failure is logged and never stops tracking. A part that can't be read keeps its
-   stored value. Notified after, the dashboard fetches a new app with its name and icon.
+   registered in that poll get both read from their exe. A failure is logged and never
+   stops tracking. A part that can't be read keeps its stored value. Notified after, the
+   dashboard fetches a new app with its name and icon.
 
-An app without a name or an icon is resolved again at each poller start: Geometry Dash,
-which has no name to read, costs one read per start. The exe path is updated at each
-registration, so a retry reads the current exe, not one a Discord update deleted.
+Every app is resolved again the first time a poller run sees it, so a better resolver or
+an updated exe gets read. The exe path is updated at each registration, so it reads the
+current exe, not one a Discord update deleted.
 
 Measured at a first start with 4 apps open: 80 ms from the start of the first poll to
-the last app resolved, once.
+the last app resolved, once. With 3 apps already resolved (Chrome, VS Code, the volume
+mixer), read again at start: 36 ms, 28 ms of it Chrome's icon (2026-12-14).
 Importing the resolver adds about 50 ms to the poller's start and 3 MB of RAM.
 
 ### Sessions from before the `app` table

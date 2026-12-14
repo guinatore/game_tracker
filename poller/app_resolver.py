@@ -40,6 +40,10 @@ LOAD_AS_RESOURCES = LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE
 # Identifier of the group icon resources.
 RT_GROUP_ICON: Any = win32con.RT_GROUP_ICON
 
+# The string table of US English in Unicode, (language, codepage): where most exes
+# store their names, even some that list another table (see AppResolver.name).
+US_ENGLISH_UNICODE = (0x0409, 0x04B0)
+
 _user32 = ctypes.windll.user32
 _user32.PrivateExtractIconsW.argtypes = [
     wintypes.LPCWSTR,
@@ -97,13 +101,17 @@ class AppResolver:
     def name(self) -> str | None:
         """
         The App name, as shown by Explorer in the exe's Properties > Details: FileDescription,
-        else ProductName. None when the exe has no version resource.
+        else ProductName. None when the exe has no version resource, or no name in it.
 
         1. GetFileVersionInfo(\\VarFileInfo\\Translation): list the string tables,
            one per language. Discord: ((1033, 1200),), US English in Unicode.
         2. GetFileVersionInfo(\\StringFileInfo\\<table>\\<field>): read the field
-           from each table. Discord: \\StringFileInfo\\040904b0\\FileDescription
-           gives "Discord".
+           from each table, then from US English's if it isn't listed. Discord:
+           \\StringFileInfo\\040904b0\\FileDescription gives "Discord". Notepad lists
+           ((0, 1200),), an empty table, and stores its names under 040904b0.
+
+        A FileDescription that is only the file name is skipped: Notepad's is
+        "Notepad.exe", its ProductName "Notepad".
         """
         try:
             translations = win32api.GetFileVersionInfo(
@@ -111,8 +119,11 @@ class AppResolver:
             )
         except pywintypes.error:
             return None
+        tables = list(translations)
+        if US_ENGLISH_UNICODE not in tables:
+            tables.append(US_ENGLISH_UNICODE)
         for field in ("FileDescription", "ProductName"):
-            for language, codepage in translations:
+            for language, codepage in tables:
                 try:
                     value = win32api.GetFileVersionInfo(
                         self.exe_path,
@@ -121,8 +132,12 @@ class AppResolver:
                 except pywintypes.error:
                     continue  # This table lacks the field.
                 # Typed as a union of every query's result: a string query gives str.
-                if isinstance(value, str) and value.strip():
-                    return value.strip()
+                if not isinstance(value, str) or not value.strip():
+                    continue
+                name = value.strip()
+                if field == "FileDescription" and name.lower() == self.exe_name:
+                    continue
+                return name
         return None
 
     def icon_png(self, max_size: int = ICON_SIZE) -> bytes | None:

@@ -221,7 +221,8 @@ class GameSessionRegistry:
         self.__last_poll_wall, self.__last_poll_monotonic = None, None
         # Exe name -> app id cached lookup. For the apps registered over time during this run. See __get_or_create_app_id.
         self.__app_ids: dict[str, int] = {}
-        # App id -> exe path, for the apps resolve_new_apps() has to read.
+        # App id -> exe path, for the apps resolve_new_apps() has to read: each app
+        # once per run, so a better resolver or an updated exe is read again.
         self.__apps_to_resolve: dict[int, str] = {}
 
     @contextmanager
@@ -334,34 +335,33 @@ class GameSessionRegistry:
         The only place that adds an app.
 
         This is a cheap method: there is no exe parsing here, we're just registering the path and id.
-        The icon and name are resolved at the end of the poll.
+        The icon and name are resolved at the end of the poll, the first time this run sees the app.
         """
         exe_name = AppResolver(exe_path).exe_name
         if exe_name in self.__app_ids:
             return self.__app_ids[exe_name]
         # Keeps the latest path: it changes on updates (docs/apps.md). fetchall():
         # RETURNING's write completes once every row is read.
-        [(app_id, unresolved)] = (
+        [(app_id,)] = (
             self.__write_cursor()
             .execute(
                 """
                 INSERT INTO app (exe_name, exe_path) VALUES (?, ?)
                 ON CONFLICT (exe_name) DO UPDATE SET exe_path = excluded.exe_path
-                RETURNING id, name IS NULL OR icon_png IS NULL
+                RETURNING id
                 """,
                 (exe_name, exe_path),
             )
             .fetchall()
         )
         self.__app_ids[exe_name] = app_id
-        if unresolved:
-            self.__apps_to_resolve[app_id] = exe_path
+        self.__apps_to_resolve[app_id] = exe_path
         return app_id
 
     def resolve_new_apps(self):
         """
-        Read the name and icon of the apps registered since the last call that
-        lack either, and write them. Up to 15ms per new app, and nothing for existing apps.
+        Read the name and icon of the apps registered since the last call, and write
+        them. Up to 15ms per app, once per run.
 
         Never raises: a failure is logged, and the app is read again on the next
         run.
