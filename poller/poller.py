@@ -67,10 +67,7 @@ def poll_and_register_windows(
                 )
 
             for exe_name in to_register:
-                app = apps[exe_name]
-                sessions.register_session(
-                    exe_name=exe_name, exe_path=app.exe_path, name=app.display_name
-                )
+                sessions.register_session(exe_path=apps[exe_name].exe_path)
 
             for exe_name in to_remove:
                 sessions.close_session(exe_name)

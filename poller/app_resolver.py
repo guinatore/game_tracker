@@ -98,6 +98,14 @@ class AppResolver:
         """
         return os.path.basename(self.exe_path).lower()
 
+    @property
+    def default_name(self) -> str:
+        """
+        A new app's name until the exe's is read, and its sessions' name: the exe file
+        name without `.exe`, case kept ("Discord").
+        """
+        return os.path.splitext(os.path.basename(self.exe_path))[0]
+
     def name(self) -> str | None:
         """
         The App name, as shown by Explorer in the exe's Properties > Details: FileDescription,

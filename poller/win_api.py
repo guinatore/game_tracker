@@ -99,13 +99,8 @@ class AppWindow:
     process: psutil.Process
     is_foreground: bool
 
-    @property
-    def display_name(self) -> str:
-        # The session's name, and a new app's until the exe's name is read (docs/apps.md).
-        return self.process.name().replace(".exe", "")  # "chrome.exe" -> "chrome"
-
     def __repr__(self):
-        return self.display_name + (" *" if self.is_foreground else "")
+        return self.process.name() + (" *" if self.is_foreground else "")
 
 
 @dataclass
@@ -116,13 +111,12 @@ class App:
     """
 
     exe_name: str
-    display_name: str
     exe_path: str
     # In the foreground if any of its windows is.
     is_foreground: bool
 
     def __repr__(self):
-        return self.display_name + (" *" if self.is_foreground else "")
+        return self.exe_name + (" *" if self.is_foreground else "")
 
 
 def get_process_from_hwnd(hwnd):
@@ -150,8 +144,8 @@ def get_alt_tab_windows() -> list[AppWindow]:
         try:
             process = get_process_from_hwnd(hwnd)
             # psutil caches exe() and name() on the Process after the first
-            # call, so warming them here keeps display_name and
-            # apps_from_windows from hitting a dead process later.
+            # call, so warming them here keeps apps_from_windows and __repr__
+            # from hitting a dead process later.
             process.exe()
             process.name()
         except (psutil.NoSuchProcess, psutil.AccessDenied):
@@ -186,7 +180,6 @@ def apps_from_windows(windows: list[AppWindow]) -> dict[str, App]:
         if app is None:
             apps[exe_name] = App(
                 exe_name=exe_name,
-                display_name=window.display_name,
                 exe_path=exe_path,
                 is_foreground=window.is_foreground,
             )
