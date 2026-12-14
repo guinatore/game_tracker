@@ -58,6 +58,7 @@ An app's name has one column per source, and the first one set wins:
 | Column | Source | Example |
 | --- | --- | --- |
 | `display_name` | The name a person chose on the Apps page | |
+| `store_name` | The name in the store the app was installed from, `store` (below) | "Hollow Knight" |
 | `exe_version_info_name` | The exe's version resource, read by the poller | "Visual Studio Code" |
 | `exe_stem` | The exe file name without `.exe`, case kept. Never NULL | "Code" |
 
@@ -66,10 +67,10 @@ app at once, the uninstalled ones too, whose exe can't be read again. Each colum
 its source's name, so where a name comes from stays known.
 
 The poller writes `exe_stem` when it adds an app (`AppResolver.exe_stem`), then
-`exe_version_info_name` once per run (`AppResolver.exe_version_info_name()`):
-`FileDescription`, else `ProductName`, else `None`. A `None` keeps the stored name.
-Migrations 17 to 19 split them out of `app.name`, which held the name read, else the
-file name (2026-12-14).
+`store` and `store_name`, and `exe_version_info_name`, once per run.
+`AppResolver.exe_version_info_name()` reads `FileDescription`, else `ProductName`, else
+`None`. A `None` keeps the stored name. Migrations 17 to 19 split them out of
+`app.name`, which held the name read, else the file name (2026-12-14).
 
 `exe_version_info_name()` reads the string tables the exe lists, then US English's
 (`040904b0`) if it isn't listed: Notepad and Snipping Tool list a language-neutral
@@ -90,6 +91,49 @@ so a new exe version can't undo it.
 Two apps can get the same name: until the League of Legends game was resolved, it showed
 its session name, "League of Legends", the launcher's resolved name. The dashboard keys
 apps by `app_id`, so they stay two entries, with the same label.
+
+### Stores
+
+An exe installed by a store, such as Steam, has `app.store` set (`'steam'`), and
+`app.store_name`, the name its store page shows. It comes before the exe's: a store's
+name is the one a publisher chose, the exe's is often a build name. An exe sits in one
+store's install folder at most, so these two columns serve every store, and a new store
+needs no migration. `store` has no `CHECK`: its values are the ones listed here.
+
+| `store` | Read by |
+| --- | --- |
+| `'steam'` | `AppResolver.steam_name()`, below |
+
+#### Steam
+
+For a game Steam installed, `AppResolver.steam_name()` reads the name Steam has for it.
+Of the 7 Steam games the poller had seen, the exe named 2 (Celeste, and "DARK SOULS(TM):
+REMASTERED"), and the others gave nothing: `hollow_knight`, `RainWorld`, `GeometryDash`,
+`TheGame` (You Have to Win the Game). Steam names all 7 (2026-12-14).
+
+Steam installs a game in `<library>\steamapps\common\<install folder>`, and describes it in
+`<library>\steamapps\appmanifest_<app id>.acf`, a text file in Valve's `"key" "value"`
+format:
+
+```
+"appid"       "367520"
+"name"        "Hollow Knight"
+"installdir"  "Hollow Knight"
+```
+
+The exe's path gives the library and the install folder, so no Steam setting is read,
+and a library on another drive works the same. The name is the manifest's whose
+`installdir` is the exe's folder.
+
+- Every exe in a game's folder gets the game's name: Celeste's mod loader,
+  `EverestSplash.exe`, is "Celeste" too. Its display name can tell them apart.
+- Several manifests can share a folder: *Little Hope* and its *Friend's Pass* both
+  install in `The Dark Pictures Anthology - Little Hope`. The first manifest by file
+  name wins, here the base game's (`appmanifest_1194630.acf`). The pass's manifest
+  points to the base game in its `SharedDepots`, if this ever needs a rule.
+- The desktop and Start menu shortcuts Steam makes are a copy of this name, without the
+  characters a file name can't hold: `Hollow Knight Silksong.url` for "Hollow Knight:
+  Silksong". And a game has one only if it was made at install.
 
 ## Icon
 
@@ -149,6 +193,7 @@ Measured on 7 open apps (`debug.resolve_apps`):
 | Step | Time |
 | --- | --- |
 | Name | 0.2 to 0.7 ms |
+| Steam name, 25 manifests | 1 to 5 ms |
 | Icon, up to 256 px | 0.5 to 15 ms |
 | One poll's window scan, for comparison | 1.1 ms |
 
@@ -197,7 +242,7 @@ again, like an uninstalled game, keeps its session's name and no path.
 | Key | Value |
 | --- | --- |
 | `app_id` | The `app` row. The dashboard's key: two apps can share a name |
-| `name` | `app.display_name`, else the default name: `app.exe_version_info_name`, else `app.exe_stem`. Never `null` |
+| `name` | `app.display_name`, else the default name: `app.store_name`, else `app.exe_version_info_name`, else `app.exe_stem`. Never `null` |
 
 `GET /api/apps` lists the apps for the Apps page: `recently_opened`, the apps in the
 foreground in the last 30 days, the most foreground time first, then `all`, by name. Each

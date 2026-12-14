@@ -35,7 +35,7 @@ def main() -> None:
         resolver = AppResolver(exe)
         # Each part on its own, to time it: resolve() would read both at once.
         start = time.perf_counter()
-        name = resolver.exe_version_info_name()
+        name = resolver.steam_name() or resolver.exe_version_info_name()
         named = time.perf_counter()
         icon = resolver.icon_png()
         done = time.perf_counter()

@@ -335,8 +335,8 @@ class GameSessionRegistry:
         Add a new app to the table if it doesn't exist. Return the app_id eitherway.
         The only place that adds an app.
 
-        A new app gets its file name (AppResolver.exe_stem). The name read from the exe
-        goes to exe_version_info_name, when the exe has one (docs/apps.md).
+        A new app gets its file name (AppResolver.exe_stem). The names read from its
+        store and its exe go to store_name and exe_version_info_name (docs/apps.md).
 
         This is a cheap method: there is no exe parsing here, we're just registering the path and id.
         The icon and name are resolved at the end of the poll, the first time this run sees the app.
@@ -381,7 +381,8 @@ class GameSessionRegistry:
                 for app_id, app in resolved.items():
                     cur.execute(
                         """
-                        UPDATE app SET
+                        UPDATE app SET store = COALESCE(:store, store),
+                            store_name = COALESCE(:store_name, store_name),
                             exe_version_info_name = COALESCE(
                                 :exe_version_info_name, exe_version_info_name
                             ),
@@ -390,6 +391,8 @@ class GameSessionRegistry:
                         """,
                         {
                             "id": app_id,
+                            "store": app.store,
+                            "store_name": app.store_name,
                             "exe_version_info_name": app.exe_version_info_name,
                             "icon_png": app.icon_png,
                         },
@@ -400,7 +403,9 @@ class GameSessionRegistry:
         for app in resolved.values():
             icon = f"{len(app.icon_png)} B icon" if app.icon_png else "no icon"
             logger.info(
-                f"Resolved app {app.exe_name}: {app.exe_version_info_name!r}, {icon}"
+                f"Resolved app {app.exe_name}: store={app.store}"
+                f" store_name={app.store_name!r}"
+                f" exe_version_info_name={app.exe_version_info_name!r}, {icon}"
             )
 
     def update_session(

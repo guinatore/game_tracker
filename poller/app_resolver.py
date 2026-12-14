@@ -10,9 +10,11 @@ See docs/apps.md for more detail.
 """
 
 import ctypes
+import glob
 import io
 import logging
 import os
+import re
 import struct
 from ctypes import wintypes
 from dataclasses import dataclass
@@ -47,6 +49,16 @@ RT_GROUP_ICON: Any = win32con.RT_GROUP_ICON
 # AppResolver.exe_version_info_name).
 US_ENGLISH_UNICODE = (0x0409, 0x04B0)
 
+# app.store of a game Steam installed.
+STEAM_STORE = "steam"
+# Where Steam installs a game: <library>\steamapps\common\<install folder>\...
+STEAM_GAME_PATH = re.compile(
+    r"^(?P<steamapps>.+\\steamapps)\\common\\(?P<installdir>[^\\]+)\\",
+    re.IGNORECASE,
+)
+# The two fields read from a Steam manifest, one per line: "name"<tabs>"Hollow Knight".
+STEAM_MANIFEST_FIELD = re.compile(r'^\s*"(name|installdir)"\s+"(.*)"$', re.MULTILINE)
+
 _user32 = ctypes.windll.user32
 _user32.PrivateExtractIconsW.argtypes = [
     wintypes.LPCWSTR,
@@ -70,6 +82,8 @@ class ResolvedApp:
 
     exe_name: str  # The identity, e.g 'discord.exe'
     exe_path: str  # Input of the other fields. Changes over the app's life
+    store: str | None  # Where the app was installed from: 'steam', None when unknown
+    store_name: str | None  # The app's name in that store
     exe_version_info_name: str | None
     icon_png: bytes | None
 
@@ -87,9 +101,12 @@ class AppResolver:
         self.exe_path = exe_path
 
     def resolve(self) -> ResolvedApp:
+        steam_name = self.steam_name()
         return ResolvedApp(
             exe_name=self.exe_name,
             exe_path=self.exe_path,
+            store=STEAM_STORE if steam_name else None,
+            store_name=steam_name,
             exe_version_info_name=self.exe_version_info_name(),
             icon_png=self.icon_png(),
         )
@@ -149,6 +166,36 @@ class AppResolver:
                 if field == "FileDescription" and name.lower() == self.exe_name:
                     continue
                 return name
+        return None
+
+    def steam_name(self) -> str | None:
+        """
+        The game's name in Steam, the one its store page shows, for an exe Steam
+        installed: "Hollow Knight" for hollow_knight.exe, whose exe has no name. None
+        for other exes.
+
+        1. The exe's path gives its library and install folder:
+           C:\\...\\steamapps\\common\\Hollow Knight\\hollow_knight.exe.
+        2. Each appmanifest_<app id>.acf in that steamapps folder describes one
+           installed game: "name" "Hollow Knight", "installdir" "Hollow Knight". The
+           first one, by file name, whose installdir is the exe's folder gives the name.
+
+        See docs/apps.md, "Steam games".
+        """
+        match = STEAM_GAME_PATH.match(self.exe_path)
+        if match is None:
+            return None
+        manifests = glob.glob(os.path.join(match["steamapps"], "appmanifest_*.acf"))
+        try:
+            for manifest in sorted(manifests):
+                with open(manifest, encoding="utf-8") as file:
+                    fields = dict(STEAM_MANIFEST_FIELD.findall(file.read()))
+                if fields.get("installdir", "").lower() == match["installdir"].lower():
+                    return fields.get("name")
+        except (OSError, UnicodeDecodeError) as error:
+            logger.warning(
+                f"Could not read the Steam manifests of {self.exe_path}: {error}"
+            )
         return None
 
     def icon_png(self, max_size: int = ICON_SIZE) -> bytes | None:
