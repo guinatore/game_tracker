@@ -49,12 +49,11 @@ def poll_and_register_windows(
             # Once per poll: input is system-wide, not per app.
             seconds_since_input = get_seconds_since_input()
 
-            open_exe_names = set(apps.keys())
-            session_exe_names = set(sessions.game_sessions.keys())
-
-            to_update = set.intersection(open_exe_names, session_exe_names)
-            to_register = set.difference(open_exe_names, session_exe_names)
-            to_remove = set.difference(session_exe_names, open_exe_names)
+            open_exe_names = apps.keys()
+            session_exe_names = sessions.game_sessions.keys()
+            to_update = open_exe_names & session_exe_names
+            to_register = open_exe_names - session_exe_names
+            to_remove = session_exe_names - open_exe_names
             logger.debug(f"new: {to_register},\ndied: {to_remove},\nkept: {to_update}")
             for exe_name in to_update:
                 sessions.update_session(
