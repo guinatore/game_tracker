@@ -37,6 +37,7 @@ PAGES = {
     "live": "#/",
     "dashboard": "#/dashboard",
     "timeline": "#/timeline",
+    "apps": "#/apps",
     "settings": "#/settings",
 }
 BROWSERS = [
