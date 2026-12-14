@@ -35,7 +35,7 @@ def main() -> None:
 
         # An input between two ticks resets the counter below where it would be.
         reset = previous is not None and seconds_since_input < previous
-        name = foreground.display_name if foreground else "(no tracked window in front)"
+        name = foreground.process.name() if foreground else "(no tracked window in front)"
         print(
             f"{dt.datetime.now():%H:%M:%S}  {name:<30}  "
             f"since input: {seconds_since_input:7.1f} s  is_idle: {int(is_idle)}"

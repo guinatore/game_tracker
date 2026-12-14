@@ -7,12 +7,9 @@ from database.config import data_dir, database_path
 from database.migrations import migrate
 from database.snapshot import back_up_at_start
 from poller.notify import ServerNotifier
+from poller.app_resolver import apps_from_windows
 from poller.session_handler import GameSessionRegistry
-from poller.win_api import (
-    apps_from_windows,
-    get_alt_tab_windows,
-    get_seconds_since_input,
-)
+from poller.win_api import get_alt_tab_windows, get_seconds_since_input
 from poller.config import POLLING_INTERVAL_SECONDS
 
 logger = logging.getLogger(__name__)
@@ -67,10 +64,7 @@ def poll_and_register_windows(
                 )
 
             for exe_name in to_register:
-                app = apps[exe_name]
-                sessions.register_session(
-                    exe_name=exe_name, exe_path=app.exe_path, name=app.display_name
-                )
+                sessions.register_session(exe_path=apps[exe_name].exe_path)
 
             for exe_name in to_remove:
                 sessions.close_session(exe_name)

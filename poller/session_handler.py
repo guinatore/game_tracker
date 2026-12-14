@@ -321,30 +321,30 @@ class GameSessionRegistry:
                 seconds_since_input=0,  # Unused: not in the foreground.
             )
 
-    def register_session(self, exe_name: str, exe_path: str, name: str):
+    def register_session(self, exe_path: str):
         """Start tracking a session, and give it an app_id. Inside poll()."""
+        app = AppResolver(exe_path)
+        if app.exe_name in self.game_sessions:
+            raise KeyError(f"Session {app.exe_name} already exists")
 
-        if exe_name in self.game_sessions:
-            raise KeyError(f"Session {exe_name} already exists")
+        app_id = self.__get_or_create_app_id(app)
+        self.game_sessions[app.exe_name] = GameSession(
+            name=app.default_name, app_id=app_id
+        )
 
-        app_id = self.__get_or_create_app_id(exe_name, exe_path, name)
-        self.game_sessions[exe_name] = GameSession(name=name, app_id=app_id)
-
-    def __get_or_create_app_id(
-        self, exe_name: str, exe_path: str, session_name: str
-    ) -> int:
+    def __get_or_create_app_id(self, app: AppResolver) -> int:
         """
         Add a new app to the table if it doesn't exist. Return the app_id eitherway.
         The only place that adds an app.
 
-        A new app is named after its session, the exe file name without `.exe`: the
+        A new app gets AppResolver.default_name, the exe file name without `.exe`: the
         name read from the exe replaces it, when the exe has one (docs/apps.md).
 
         This is a cheap method: there is no exe parsing here, we're just registering the path and id.
         The icon and name are resolved at the end of the poll, the first time this run sees the app.
         """
-        if exe_name in self.__app_ids:
-            return self.__app_ids[exe_name]
+        if app.exe_name in self.__app_ids:
+            return self.__app_ids[app.exe_name]
         # Keeps the latest path: it changes on updates (docs/apps.md). fetchall():
         # RETURNING's write completes once every row is read.
         [(app_id,)] = (
@@ -355,12 +355,12 @@ class GameSessionRegistry:
                 ON CONFLICT (exe_name) DO UPDATE SET exe_path = excluded.exe_path
                 RETURNING id
                 """,
-                (exe_name, exe_path, session_name),
+                (app.exe_name, app.exe_path, app.default_name),
             )
             .fetchall()
         )
-        self.__app_ids[exe_name] = app_id
-        self.__apps_to_resolve[app_id] = exe_path
+        self.__app_ids[app.exe_name] = app_id
+        self.__apps_to_resolve[app_id] = app.exe_path
         return app_id
 
     def resolve_new_apps(self):

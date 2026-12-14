@@ -9,8 +9,6 @@ import win32con
 import win32gui
 import win32process
 
-from poller.app_resolver import AppResolver
-
 logger = logging.getLogger(__name__)
 
 
@@ -99,30 +97,8 @@ class AppWindow:
     process: psutil.Process
     is_foreground: bool
 
-    @property
-    def display_name(self) -> str:
-        # The session's name, and a new app's until the exe's name is read (docs/apps.md).
-        return self.process.name().replace(".exe", "")  # "chrome.exe" -> "chrome"
-
     def __repr__(self):
-        return self.display_name + (" *" if self.is_foreground else "")
-
-
-@dataclass
-class App:
-    """
-    An App is what a session tracks. Broader than an AppWindow: AppWindow are merged
-    into Apps in apps_from_windows()
-    """
-
-    exe_name: str
-    display_name: str
-    exe_path: str
-    # In the foreground if any of its windows is.
-    is_foreground: bool
-
-    def __repr__(self):
-        return self.display_name + (" *" if self.is_foreground else "")
+        return self.process.name() + (" *" if self.is_foreground else "")
 
 
 def get_process_from_hwnd(hwnd):
@@ -150,8 +126,8 @@ def get_alt_tab_windows() -> list[AppWindow]:
         try:
             process = get_process_from_hwnd(hwnd)
             # psutil caches exe() and name() on the Process after the first
-            # call, so warming them here keeps display_name and
-            # apps_from_windows from hitting a dead process later.
+            # call, so warming them here keeps apps_from_windows and __repr__
+            # from hitting a dead process later.
             process.exe()
             process.name()
         except (psutil.NoSuchProcess, psutil.AccessDenied):
@@ -166,38 +142,3 @@ def get_alt_tab_windows() -> list[AppWindow]:
     win32gui.EnumWindows(callback, None)
 
     return windows
-
-
-def apps_from_windows(windows: list[AppWindow]) -> dict[str, App]:
-    """
-    Deduplicate the windows by exe name, the app's identity (AppResolver.exe_name). A
-    merged app is in the foreground if one of its windows is.
-
-    This merges:
-    - 2 instances of the same app (2 chrome windows),
-    - 2 different exes with the same file name (2 windows running Launcher.exe)
-    The latter is logged as a warning, that's a limitation of the model.
-    """
-    apps: dict[str, App] = {}
-    for window in windows:
-        exe_path = window.process.exe()
-        exe_name = AppResolver(exe_path).exe_name
-        app = apps.get(exe_name)
-        if app is None:
-            apps[exe_name] = App(
-                exe_name=exe_name,
-                display_name=window.display_name,
-                exe_path=exe_path,
-                is_foreground=window.is_foreground,
-            )
-            continue
-        # app.exe_path is the first one seen: a different one is a collision.
-        if exe_path != app.exe_path:
-            logger.warning(
-                "Exe name collision on %r: %s and %s count as one session",
-                exe_name,
-                app.exe_path,
-                exe_path,
-            )
-        app.is_foreground |= window.is_foreground
-    return apps

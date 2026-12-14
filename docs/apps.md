@@ -54,7 +54,7 @@ stops a deleted id from being reused, at the cost of an extra internal table.
 ## Name
 
 `AppResolver.name()` reads the exe's version resource: `FileDescription`, else `ProductName`,
-else `None`. The poller names a new app after its session, the exe file name without
+else `None`. The poller names a new app `AppResolver.default_name`, the exe file name without
 `.exe`, and the name read replaces it when there is one: `app.name` is never NULL
 (`NOT NULL` since migration 14).
 
@@ -169,7 +169,7 @@ Importing the resolver adds about 50 ms to the poller's start and 3 MB of RAM.
 ### Sessions from before the `app` table
 
 Migration 6 gives them an `app_id`. A session's name gives its exe name, the reverse of
-`AppWindow.display_name`: `Discord` → `discord.exe`. VS Code's sessions were named
+`AppResolver.default_name`: `Discord` → `discord.exe`. VS Code's sessions were named
 `VS Code` by a hand-written mapping, so `VS Code` → `code.exe` too. Migration 8 then
 renamed them `Code`, the name the poller gives them since that mapping was removed.
 

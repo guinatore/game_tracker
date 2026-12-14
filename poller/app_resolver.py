@@ -25,6 +25,8 @@ import win32gui
 import win32ui
 from PIL import Image
 
+from poller.win_api import AppWindow
+
 logger = logging.getLogger(__name__)
 
 # Largest stored icon size, in px. It is the largest size exes hold. An uninstalled
@@ -97,6 +99,14 @@ class AppResolver:
         What identifies an app: its exe file name, lowercased ("discord.exe").
         """
         return os.path.basename(self.exe_path).lower()
+
+    @property
+    def default_name(self) -> str:
+        """
+        A new app's name until the exe's is read, and its sessions' name: the exe file
+        name without `.exe`, case kept ("Discord").
+        """
+        return os.path.basename(self.exe_path).removesuffix(".exe")
 
     def name(self) -> str | None:
         """
@@ -283,3 +293,53 @@ def _icon_to_image(hicon) -> Image.Image:
             win32gui.DeleteObject(mask_handle)
         if color_handle:
             win32gui.DeleteObject(color_handle)
+
+
+@dataclass
+class App:
+    """
+    An App is what a session tracks. Broader than an AppWindow: AppWindow are merged
+    into Apps in apps_from_windows()
+    """
+
+    exe_name: str
+    exe_path: str
+    # In the foreground if any of its windows is.
+    is_foreground: bool
+
+    def __repr__(self):
+        return self.exe_name + (" *" if self.is_foreground else "")
+
+
+def apps_from_windows(windows: list[AppWindow]) -> dict[str, App]:
+    """
+    Deduplicate the windows by exe name, the app's identity (AppResolver.exe_name). A
+    merged app is in the foreground if one of its windows is.
+
+    This merges:
+    - 2 instances of the same app (2 chrome windows),
+    - 2 different exes with the same file name (2 windows running Launcher.exe)
+    The latter is logged as a warning, that's a limitation of the model.
+    """
+    apps: dict[str, App] = {}
+    for window in windows:
+        exe_path = window.process.exe()
+        exe_name = AppResolver(exe_path).exe_name
+        app = apps.get(exe_name)
+        if app is None:
+            apps[exe_name] = App(
+                exe_name=exe_name,
+                exe_path=exe_path,
+                is_foreground=window.is_foreground,
+            )
+            continue
+        # app.exe_path is the first one seen: a different one is a collision.
+        if exe_path != app.exe_path:
+            logger.warning(
+                "Exe name collision on %r: %s and %s count as one session",
+                exe_name,
+                app.exe_path,
+                exe_path,
+            )
+        app.is_foreground |= window.is_foreground
+    return apps
