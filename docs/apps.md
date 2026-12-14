@@ -180,7 +180,7 @@ again, like an uninstalled game, keeps its session's name and no path.
 
 ## Serving apps to the dashboard
 
-`backend/api.py`. Every row of `/api/ongoing` and `/api/summary`, and every series of
+`backend/api/`. Every row of `/api/ongoing` and `/api/summary`, and every series of
 `/api/timeseries`, has its app:
 
 | Key | Value |

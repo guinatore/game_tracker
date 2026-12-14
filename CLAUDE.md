@@ -114,7 +114,10 @@ One word per concept, in code, comments, docs and commit messages.
 - An index comes with a measurement (before/after, on a simulated year) written in the
   migration's comment, with the date.
 
-## API (`backend/api.py`)
+## API (`backend/api/`)
+- **One module per concern**, its routes and the functions only they use: `ongoing`,
+  `apps`, `totals` (`/summary`), `timeseries`, `timeline`. A fragment or a parser
+  used by several modules goes in `helpers.py`; `__init__.py` gathers the routers.
 - **Logic in SQL.** Python parses the request, runs the query, shapes the response;
   the computation (filtering, bucketing, ranking, grouping) is SQL. If Python is
   reshaping rows, try a SQL version first.

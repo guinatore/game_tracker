@@ -148,7 +148,7 @@ the prod DB: 1,498 intervals in 4 ms.
 
 ## Measuring intervals against time
 
-`get_foreground_seconds_per_bucket_statement(bounds)` (backend/api.py) is the one place that does it:
+`get_foreground_seconds_per_bucket_statement(bounds)` (backend/api/helpers.py) is the one place that does it:
 active and idle seconds per bucket and app for any bucket CTE, plus where the foreground time starts
 and ends inside each bucket. Hour buckets and the timeline use it.
 
