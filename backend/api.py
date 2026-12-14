@@ -29,32 +29,12 @@ def get_open_session_clause():
     }
 
 
-def get_app_name_column(session_name: str):
+def get_app_name_column():
     """
-    `name` column every endpoint adds to its rows, for a query joining `app`.
-    The name is read from the exe, else from the session name.
-
-    It should never be NULL because the front shows it as is.
+    `name` column every endpoint adds to its rows, for a query joining `app`: the
+    name read from the exe, else the exe file name (docs/apps.md). Never NULL.
     """
-    return f"COALESCE(app.name, {session_name}) AS name"
-
-
-def get_session_name_join(app_id: str) -> str:
-    """
-    SQL joining `session_name_per_app`, whose session_name is the name of the
-    sessions of the app `app_id`: the fallback of get_app_name_column, for the
-    queries that read no session. An app's sessions all have the same name: max()
-    picks it.
-
-    Temporary: the resolver doesn't always find a name in the exe, and then
-    app.name stays NULL. To remove once app.name is always set (todo.md, "app.name
-    as the only source of names").
-    """
-    return f"""
-        left join (
-            select app_id, max(name) as session_name from game_session group by app_id
-        ) as session_name_per_app on session_name_per_app.app_id = {app_id}
-    """
+    return "app.name AS name"
 
 
 @api_router.get("/ongoing")
@@ -66,7 +46,7 @@ def get_active_sessions():
             f"""
             select
                 game_session.app_id,
-                {get_app_name_column("game_session.name")},
+                {get_app_name_column()},
                 game_session.started_at,
                 game_session.last_updated_at,
                 game_session.activity_duration_seconds,
@@ -170,8 +150,6 @@ def get_app_totals(start: dt.datetime, end: dt.datetime):
             with totals as (
                 select
                     app_id,
-                    -- An app's sessions all have the same name: max() picks it.
-                    max(name) AS session_name,
                     sum(activity_duration_seconds) AS duration,
                     max(is_foreground_window) AS is_foreground_window,
                     max(is_idle) AS is_idle
@@ -181,7 +159,7 @@ def get_app_totals(start: dt.datetime, end: dt.datetime):
             )
             select
                 totals.app_id,
-                {get_app_name_column("totals.session_name")},
+                {get_app_name_column()},
                 totals.duration,
                 totals.is_foreground_window,
                 totals.is_idle
@@ -313,11 +291,9 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
                     bounds.bucket_start,
                     bounds.bucket_end,
                     foreground.app_id,
-                    session_name_per_app.session_name,
                     foreground.activity_duration_seconds as duration
                 from bounds
                 left join foreground on foreground.bucket_start = bounds.bucket_start
-                {get_session_name_join("foreground.app_id")}
             )
         """
     else:
@@ -327,8 +303,6 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
                     bounds.bucket_start,
                     bounds.bucket_end,
                     game_session.app_id,
-                    -- An app's sessions all have the same name: max() picks it.
-                    max(game_session.name) as session_name,
                     sum(game_session.activity_duration_seconds) as duration
                 from bounds
                 left join game_session
@@ -358,7 +332,7 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
                 totals.bucket_start,
                 totals.bucket_end,
                 totals.app_id,
-                {get_app_name_column("totals.session_name")},
+                {get_app_name_column()},
                 totals.duration
             from totals
             left join app on app.id = totals.app_id
@@ -568,12 +542,11 @@ def get_timeline_apps(connection: sqlite3.Connection, params: dict) -> list[dict
         )
         select
             lane.app_id,
-            {get_app_name_column("session_name_per_app.session_name")},
+            {get_app_name_column()},
             coalesce(day_total.activity_duration_seconds, 0.0) as duration
         from lane
         join app on app.id = lane.app_id
         left join day_total on day_total.app_id = lane.app_id
-        {get_session_name_join("lane.app_id")}
         order by duration desc, name
         ;
         """,
