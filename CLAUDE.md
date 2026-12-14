@@ -49,6 +49,10 @@ committing and documenting it (see there).
   bug; find the definition that has no inconsistency.
 - **Use the tool the standard way.** If a solution bends a framework (signal wrappers,
   hand-rolled machinery), prefer the plain approach, even with a small loss.
+- **Generated files are temporary by default.** A script writes to a temp folder,
+  with fixed file names (each run replaces the last) or deleted at exit
+  (`tempfile.TemporaryDirectory`, `mkdtemp` + `rmSync`), never to the repo or the
+  maintainer's folders unless asked.
 - **Fail loudly** rather than fall back silently, unless the fallback is the intended
   behaviour and documented.
 - **Temporary code says so**: its docstring says it is temporary and names the
@@ -233,7 +237,8 @@ cd frontend; npm run inspect
 ```
 
 `screenshot_diff.py` is for you, not for the maintainer: run it before saying a
-frontend change "looks the same", and open the saved PNGs (`--out`) yourself. Live
+frontend change "looks the same", and open the saved PNGs yourself (in
+`%TEMP%\game-tracker-screenshots`; leave `--out` to its default). Live
 data moves between the two screenshots (timers, today's totals, the cat): differences
 there are expected.
 

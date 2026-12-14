@@ -9,7 +9,8 @@ main on :5173 against a branch's on :5175.
 Drives a headless Edge (or Chrome) over the DevTools protocol, with websockets (from
 uvicorn[standard]) and Pillow (requirements.txt). Prints, per page, how many pixels
 differ and their bounding box, and saves both screenshots and the diff (differing
-pixels in red over the second one) to --out.
+pixels in red over the second one) to --out: a temp folder by default, with the same
+file names at each run, so a run replaces the previous one's.
 
 Live data moves between the two screenshots: the running session's timer, today's
 totals and last spans, the cat. Differences there are expected.
@@ -28,6 +29,7 @@ import urllib.request
 from pathlib import Path
 
 from PIL import Image, ImageChops
+from websockets.exceptions import WebSocketException
 from websockets.sync.client import connect
 
 # The router uses hash URLs (createWebHashHistory): /dashboard would show Live.
@@ -174,6 +176,25 @@ def diff(first: Path, second: Path, out: Path) -> str:
     return f"{changed} pixels differ, box {mask.getbbox()}"
 
 
+def close_browser(browser: subprocess.Popen) -> None:
+    """
+    Close Edge with Browser.close, as frontend/scripts/inspect.mjs does: killed, it
+    leaves an entry in Alt+Tab, titled "Game Tracker", with no window behind it,
+    until Explorer restarts. terminate() is the fallback.
+    """
+    with contextlib.suppress(OSError, WebSocketException):
+        version = json.load(
+            urllib.request.urlopen(f"http://127.0.0.1:{DEBUG_PORT}/json/version")
+        )
+        with connect(version["webSocketDebuggerUrl"]) as ws:
+            ws.send(json.dumps({"id": 1, "method": "Browser.close"}))
+    try:
+        browser.wait(5)
+    except subprocess.TimeoutExpired:
+        browser.terminate()
+        browser.wait(10)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -199,6 +220,7 @@ def main() -> None:
         "--out",
         type=Path,
         default=Path(tempfile.gettempdir()) / "game-tracker-screenshots",
+        help="Where the PNGs go. Default: a temp folder, overwritten at each run.",
     )
     parser.add_argument("--size", default="1400x1000", help="Viewport, WIDTHxHEIGHT.")
     parser.add_argument(
@@ -223,6 +245,8 @@ def main() -> None:
         hovers.setdefault(page, []).append(tuple(map(int, point.split(","))))
     args.out.mkdir(parents=True, exist_ok=True)
 
+    # Deleted at exit: Edge writes tens of MB of profile.
+    profile = tempfile.TemporaryDirectory(prefix="game-tracker-screenshots-profile-")
     browser = subprocess.Popen(
         [
             args.browser or find_browser(),
@@ -230,7 +254,7 @@ def main() -> None:
             "--disable-gpu",
             "--hide-scrollbars",
             f"--remote-debugging-port={DEBUG_PORT}",
-            f"--user-data-dir={args.out / 'browser-profile'}",
+            f"--user-data-dir={profile.name}",
             "about:blank",
         ],
         stdout=subprocess.DEVNULL,
@@ -252,7 +276,10 @@ def main() -> None:
             files: dict[str, list[Path]] = {shot: [] for shot, _ in shots}
             # The two frontends one after the other, page by page: as little live data
             # as possible moves in between.
-            for port in (args.first_port, args.second_port):
+            for label, port in (
+                ("first", args.first_port),
+                ("second", args.second_port),
+            ):
                 if args.verbose:
                     print(f"{name} on :{port}")
                 with Page(width, height, args.verbose) as page:
@@ -260,15 +287,15 @@ def main() -> None:
                     for shot, point in shots:
                         if point:
                             page.hover(*point)
-                        file = args.out / f"{shot}_{port}.png"
+                        file = args.out / f"{shot}_{label}.png"
                         page.screenshot(file)
                         files[shot].append(file)
             for shot, (first, second) in files.items():
                 print(f"{shot}: {diff(first, second, args.out / f'{shot}_diff.png')}")
         print(f"Screenshots and diffs in {args.out}")
     finally:
-        browser.terminate()
-        browser.wait(10)
+        close_browser(browser)
+        profile.cleanup()
 
 
 if __name__ == "__main__":
