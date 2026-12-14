@@ -113,6 +113,9 @@ One word per concept, in code, comments, docs and commit messages.
   constrained); durations `*_duration_seconds`; timestamps `*_at`, naive local text.
 - An index comes with a measurement (before/after, on a simulated year) written in the
   migration's comment, with the date.
+- **A migration changes only what it says.** Run `scripts/schema_diff.py` on a prod copy:
+  it prints the lines of the stored CREATE statements each migration removes and adds.
+  A table rebuild shows only its intended change; its output goes in the reply.
 
 ## API (`backend/api/`)
 - **One module per concern**, its routes and the functions only they use: `ongoing`,
@@ -235,6 +238,10 @@ cd frontend; npm run inspect
 # screenshots every page on both in headless Edge and counts the pixels that differ.
 # --hover PAGE:X,Y adds a screenshot with the mouse at X,Y, for tooltips.
 .venv\Scripts\python.exe scripts\screenshot_diff.py 5173 5175
+
+# What each pending migration changes in the schema, on a copy (the DB is only read).
+# Default: the dev DB. Pass prod's path to check a migration before the deploy.
+.venv\Scripts\python.exe -m scripts.schema_diff %LOCALAPPDATA%\GameTracker\database\game_tracker.db
 
 # Import cost of a module
 .venv\Scripts\python.exe -X importtime -m poller --help
