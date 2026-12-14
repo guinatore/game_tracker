@@ -264,6 +264,45 @@ MIGRATIONS = [
         CREATE UNIQUE INDEX app_exe_name ON app (exe_name);
         """,
     ),
+    Migration(
+        # The poller keys sessions by app: one open session per app, as the foreground
+        # intervals already link them (app_id, session_started_at). No duplicate in prod
+        # on 2026-12-14. name stays, read by nothing.
+        # started_at first: the key's index also serves the reads by date range, so the
+        # game_session_started_at index goes with the old table. On a simulated year
+        # (6,935 sessions), 2026-12-14, the same as (app_id, started_at) with that index:
+        # /timeseries 12 months by day 12.7 vs 12.8 ms, a poll's 4 upserts 285 vs 290 us.
+        "game_session primary key (started_at, app_id), instead of (name, started_at)",
+        """
+        CREATE TABLE game_session_new (
+            name TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            last_updated_at TEXT NOT NULL,
+            activity_duration_seconds REAL NOT NULL,
+            is_foreground_window BOOL NOT NULL
+                CHECK (
+                    typeof(is_foreground_window) = 'integer'
+                    AND is_foreground_window IN (0, 1)
+                ),
+            idle_duration_seconds REAL NOT NULL,
+            is_idle BOOL NOT NULL DEFAULT 0
+                CHECK (typeof(is_idle) = 'integer' AND is_idle IN (0, 1)),
+            app_id INTEGER NOT NULL REFERENCES app (id),
+
+            PRIMARY KEY (started_at, app_id)
+        );
+        INSERT INTO game_session_new (
+            name, started_at, last_updated_at, activity_duration_seconds,
+            is_foreground_window, idle_duration_seconds, is_idle, app_id
+        )
+        SELECT
+            name, started_at, last_updated_at, activity_duration_seconds,
+            is_foreground_window, idle_duration_seconds, is_idle, app_id
+        FROM game_session;
+        DROP TABLE game_session;
+        ALTER TABLE game_session_new RENAME TO game_session;
+        """,
+    ),
 ]
 
 

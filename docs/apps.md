@@ -22,8 +22,8 @@ the file name as Windows has it, not a name to display.
 
 Two different apps with the same exe name are one app: two games that both ship a
 `Launcher.exe` count as one app, with one name, one icon and one play time.
-Sessions already merge them the same way: `apps_from_windows()` logs a
-"Display name collision" warning when it happens.
+Sessions already merge them the same way: `apps_from_windows()` logs an
+"Exe name collision" warning when it happens.
 
 If it becomes a problem, the full path can disambiguate later: keep the exe name, and
 split an app only when two of its paths are open at the same time.
@@ -32,6 +32,10 @@ split an app only when two of its paths are open at the same time.
 
 The `app` table has `id INTEGER PRIMARY KEY`, and sessions point to the app with `app_id`.
 `exe_name` is unique through a separate index, `app_exe_name`.
+
+The poller keeps one open session per exe name, and `game_session`'s primary key is
+`(started_at, app_id)` since migration 15. `game_session.name`, the exe file name without
+`.exe`, is still written, and read by nothing.
 
 What identifies an app is going to change: Store apps get identified by their AUMID
 (below), and two apps with the same exe name may be split by path. With the exe name as

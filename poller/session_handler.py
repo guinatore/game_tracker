@@ -185,7 +185,7 @@ class GameSession:
     def write_to_db(self, cur):
         if not self.has_been_active_once():
             return
-        pk_fields = ["name", "started_at"]
+        pk_fields = ["started_at", "app_id"]
         row = self.to_database_session()
         statement = f"""
         INSERT INTO game_session ({",".join(row.keys())})
@@ -212,6 +212,7 @@ class GameSession:
 
 class GameSessionRegistry:
     def __init__(self, connection):
+        # Exe name -> its open session: one session per app (AppResolver.exe_name).
         self.game_sessions: dict[str, GameSession] = {}
         self.connection = connection
         # The open transaction's cursor, None outside one: see __transaction.
@@ -290,15 +291,15 @@ class GameSessionRegistry:
 
     def __interrupt(self):
         """interrupt(), inside the current transaction: poll() calls it on a gap."""
-        for name in list(self.game_sessions):
-            self.__end_session(name, interrupted=True)
+        for exe_name in list(self.game_sessions):
+            self.__end_session(exe_name, interrupted=True)
         self.__last_poll_wall, self.__last_poll_monotonic = None, None
 
-    def close_session(self, name: str):
+    def close_session(self, exe_name: str):
         """End a session whose window is gone, as of now. Inside poll()."""
-        self.__end_session(name, interrupted=False)
+        self.__end_session(exe_name, interrupted=False)
 
-    def __end_session(self, name: str, interrupted: bool):
+    def __end_session(self, exe_name: str, interrupted: bool):
         """
         The only way a session leaves the registry: write its last state with the
         live flags cleared, then forget it. The caller's transaction commits it.
@@ -306,10 +307,10 @@ class GameSessionRegistry:
         interrupted: end it at its last update. Otherwise as of now. Both save the
         session as not in the foreground.
         """
-        if name not in self.game_sessions:
-            raise KeyError(f"Session {name} doesn't exists")
+        if exe_name not in self.game_sessions:
+            raise KeyError(f"Session {exe_name} doesn't exists")
         cur = self.__write_cursor()
-        session = self.game_sessions.pop(name)
+        session = self.game_sessions.pop(exe_name)
         if interrupted:
             session.clear_live_flags(cur)
         else:
@@ -320,16 +321,18 @@ class GameSessionRegistry:
                 seconds_since_input=0,  # Unused: not in the foreground.
             )
 
-    def register_session(self, name: str, exe_path: str):
+    def register_session(self, exe_name: str, exe_path: str, name: str):
         """Start tracking a session, and give it an app_id. Inside poll()."""
 
-        if name in self.game_sessions:
-            raise KeyError(f"Session {name} already exists")
+        if exe_name in self.game_sessions:
+            raise KeyError(f"Session {exe_name} already exists")
 
-        app_id = self.__get_or_create_app_id(exe_path, name)
-        self.game_sessions[name] = GameSession(name=name, app_id=app_id)
+        app_id = self.__get_or_create_app_id(exe_name, exe_path, name)
+        self.game_sessions[exe_name] = GameSession(name=name, app_id=app_id)
 
-    def __get_or_create_app_id(self, exe_path: str, session_name: str) -> int:
+    def __get_or_create_app_id(
+        self, exe_name: str, exe_path: str, session_name: str
+    ) -> int:
         """
         Add a new app to the table if it doesn't exist. Return the app_id eitherway.
         The only place that adds an app.
@@ -340,7 +343,6 @@ class GameSessionRegistry:
         This is a cheap method: there is no exe parsing here, we're just registering the path and id.
         The icon and name are resolved at the end of the poll, the first time this run sees the app.
         """
-        exe_name = AppResolver(exe_path).exe_name
         if exe_name in self.__app_ids:
             return self.__app_ids[exe_name]
         # Keeps the latest path: it changes on updates (docs/apps.md). fetchall():
@@ -395,12 +397,12 @@ class GameSessionRegistry:
             logger.info(f"Resolved app {app.exe_name}: {app.name!r}, {icon}")
 
     def update_session(
-        self, name: str, is_foreground: bool, seconds_since_input: float
+        self, exe_name: str, is_foreground: bool, seconds_since_input: float
     ):
         """Count the time since the session's last update. Inside poll()."""
-        if name not in self.game_sessions:
-            raise KeyError(f"Session {name} doesn't exists")
-        self.game_sessions[name].update(
+        if exe_name not in self.game_sessions:
+            raise KeyError(f"Session {exe_name} doesn't exists")
+        self.game_sessions[exe_name].update(
             cur=self.__write_cursor(),
             is_foreground=is_foreground,
             seconds_since_input=seconds_since_input,
@@ -413,8 +415,8 @@ class GameSessionRegistry:
         notifying the server (poller.notify).
         """
         return frozenset(
-            (name, *session.live_state())
-            for name, session in self.game_sessions.items()
+            (exe_name, *session.live_state())
+            for exe_name, session in self.game_sessions.items()
             if session.has_been_active_once()
         )
 

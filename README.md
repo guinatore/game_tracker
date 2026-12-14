@@ -116,7 +116,7 @@ the dashboard (http://localhost:8765, served by the server task). Right-click it
 flowchart TD
     windows["Windows: Alt+Tab windows, foreground window, last input"]
     poller["<b>Poller</b> · python -m poller<br/>GameSessionRegistry: one GameSession per open app, in memory<br/>each poll counts the time since the previous one as active,<br/>idle or background (time.monotonic()), then upserts every<br/>open session in one transaction<br/>a pause or a gap between polls (sleep) ends open sessions"]
-    db[("<b>SQLite</b>, WAL journal · #lt;data folder#gt;\database\game_tracker.db<br/>game_session: name, started_at, last_updated_at,<br/>active and idle seconds, is_foreground_window, is_idle")]
+    db[("<b>SQLite</b>, WAL journal · #lt;data folder#gt;\database\game_tracker.db<br/>game_session: app_id, started_at, last_updated_at,<br/>active and idle seconds, is_foreground_window, is_idle")]
     backend["<b>Backend</b> · FastAPI<br/>/api/ongoing: open sessions = updated in the last 2 polls<br/>/api/summary, /api/timeseries: seconds per app over a range<br/>/api/apps/{id}/icon: an app's icon<br/>also serves the built frontend at /"]
     frontend["<b>Frontend</b> · Vue<br/>usePolling: the last response, and reconciledAt<br/>between fetches, live values tick locally:<br/>shown = backend value + (now - reconciledAt), at 1 Hz"]
 

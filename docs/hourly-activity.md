@@ -85,7 +85,7 @@ together added 0.02 ms per poll.
 - **Each interval names its session**: `app_id` and `session_started_at` are
   game_session's `(app_id, started_at)`. To reconcile the two tables, or count a stretch
   on its session's start day. Unique in practice (no duplicate in prod or dev on
-  2026-12-12), not enforced. It survives the renames migrations do to session names,
+  2026-12-12), and game_session's primary key since migration 15. It survives the renames migrations do to session names,
   which a link on `name` wouldn't.
 - **Old sessions are backfilled**, one active interval each (see "Backfill").
 - **Session totals stay**: the live cards read them, and launches and sittings need
