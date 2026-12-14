@@ -37,7 +37,7 @@ onMounted(load)
           :aria-pressed="showExePaths"
           @click="showExePaths = !showExePaths"
         >
-          Exe paths
+          Show exe path
         </button>
       </div>
       <div class="segmented">
