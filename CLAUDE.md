@@ -16,8 +16,8 @@ say when something comes from memory rather than from a source you checked.
 This file holds the conventions that are written nowhere else. Whenever a review
 settles a convention (a naming, a "we always do X this way", a rejected pattern, a
 gotcha), **suggest adding or updating the note here** at that moment, in the same
-short style. Same when you run a check that isn't in "Verifying changes": suggest
-adding it.
+short style. Same for a script or a check that isn't in "Verifying changes": suggest
+committing and documenting it (see there).
 
 ## Stack
 - `poller/`: reads Windows every second (pywin32, psutil), keeps the open sessions in
@@ -194,6 +194,11 @@ is empty for now: black reformats 5 committed files at 88, and that formatting c
 is pending (`todo.md`, "dev tools in the venv"). Until then, format only what you touch.
 
 ## Verifying changes
+**A script you write to investigate is worth committing**: querying the DB, logging the
+foreground window, timing a query. Put it in `scripts/` and document it: in
+`README.md` if the maintainer would run it, here if it's for you. There are no tests
+yet, but unit and end-to-end tests are welcome.
+
 Run from the repo root, Windows paths (`.venv\Scripts\python.exe`).
 
 ```powershell
