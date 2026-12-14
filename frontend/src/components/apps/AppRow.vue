@@ -64,8 +64,15 @@ async function save(displayName: string | null): Promise<void> {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-1) 0;
+  /* The highlight overflows the content, which stays aligned with the section titles. */
+  margin: 0 calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
   font-size: 14px;
+}
+
+.app-row:hover {
+  background: var(--surface-hover);
 }
 
 .app-row__name {
