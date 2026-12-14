@@ -58,22 +58,24 @@ An app's name has one column per source, and the first one set wins:
 | Column | Source | Example |
 | --- | --- | --- |
 | `display_name` | The name a person chose on the Apps page | |
-| `version_name` | The exe's version resource, read by the poller | "Visual Studio Code" |
-| `file_name` | The exe file name without `.exe`, case kept. Never NULL | "Code" |
+| `exe_version_info_name` | The exe's version resource, read by the poller | "Visual Studio Code" |
+| `exe_stem` | The exe file name without `.exe`, case kept. Never NULL | "Code" |
 
 The backend picks it in SQL (`get_app_name_column()`): changing the order changes every
 app at once, the uninstalled ones too, whose exe can't be read again. Each column keeps
 its source's name, so where a name comes from stays known.
 
-The poller writes `file_name` when it adds an app (`AppResolver.file_name`), then
-`version_name` once per run (`AppResolver.version_name()`): `FileDescription`, else
-`ProductName`, else `None`. A `None` keeps the stored name. Migrations 17 to 19 split
-them out of `app.name`, which held the name read, else the file name (2026-12-14).
+The poller writes `exe_stem` when it adds an app (`AppResolver.exe_stem`), then
+`exe_version_info_name` once per run (`AppResolver.exe_version_info_name()`):
+`FileDescription`, else `ProductName`, else `None`. A `None` keeps the stored name.
+Migrations 17 to 19 split them out of `app.name`, which held the name read, else the
+file name (2026-12-14).
 
-`version_name()` reads the string tables the exe lists, then US English's (`040904b0`) if it isn't
-listed: Notepad and Snipping Tool list a language-neutral table, empty, and store their
-names under US English. A `FileDescription` that is only the file name is skipped:
-Notepad's is "Notepad.exe", its `ProductName` "Notepad" (checked 2026-12-14).
+`exe_version_info_name()` reads the string tables the exe lists, then US English's
+(`040904b0`) if it isn't listed: Notepad and Snipping Tool list a language-neutral
+table, empty, and store their names under US English. A `FileDescription` that is only
+the file name is skipped: Notepad's is "Notepad.exe", its `ProductName` "Notepad"
+(checked 2026-12-14).
 
 It isn't always a good name for a game:
 
@@ -178,7 +180,7 @@ Importing the resolver adds about 50 ms to the poller's start and 3 MB of RAM.
 ### Sessions from before the `app` table
 
 Migration 6 gives them an `app_id`. A session's name gives its exe name, the reverse of
-`AppResolver.file_name`: `Discord` → `discord.exe`. VS Code's sessions were named
+`AppResolver.exe_stem`: `Discord` → `discord.exe`. VS Code's sessions were named
 `VS Code` by a hand-written mapping, so `VS Code` → `code.exe` too. Migration 8 then
 renamed them `Code`, the name the poller gives them since that mapping was removed.
 
@@ -195,7 +197,7 @@ again, like an uninstalled game, keeps its session's name and no path.
 | Key | Value |
 | --- | --- |
 | `app_id` | The `app` row. The dashboard's key: two apps can share a name |
-| `name` | `app.display_name`, else the default name: `app.version_name`, else `app.file_name`. Never `null` |
+| `name` | `app.display_name`, else the default name: `app.exe_version_info_name`, else `app.exe_stem`. Never `null` |
 
 `GET /api/apps` lists the apps for the Apps page: `recently_opened`, the apps in the
 foreground in the last 30 days, the most foreground time first, then `all`, by name. Each

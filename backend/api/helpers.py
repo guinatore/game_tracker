@@ -28,7 +28,7 @@ def get_app_default_name_column():
     An app's name when no person chose one, for a query on `app`: the name read from
     the exe, else the exe file name (docs/apps.md). Never NULL. Without an alias.
     """
-    return "coalesce(app.version_name, app.file_name)"
+    return "coalesce(app.exe_version_info_name, app.exe_stem)"
 
 
 def get_app_name_column():

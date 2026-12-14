@@ -43,7 +43,8 @@ LOAD_AS_RESOURCES = LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE
 RT_GROUP_ICON: Any = win32con.RT_GROUP_ICON
 
 # The string table of US English in Unicode, (language, codepage): where most exes
-# store their names, even some that list another table (see AppResolver.version_name).
+# store their names, even some that list another table (see
+# AppResolver.exe_version_info_name).
 US_ENGLISH_UNICODE = (0x0409, 0x04B0)
 
 _user32 = ctypes.windll.user32
@@ -69,7 +70,7 @@ class ResolvedApp:
 
     exe_name: str  # The identity, e.g 'discord.exe'
     exe_path: str  # Input of the other fields. Changes over the app's life
-    version_name: str | None
+    exe_version_info_name: str | None
     icon_png: bytes | None
 
 
@@ -89,7 +90,7 @@ class AppResolver:
         return ResolvedApp(
             exe_name=self.exe_name,
             exe_path=self.exe_path,
-            version_name=self.version_name(),
+            exe_version_info_name=self.exe_version_info_name(),
             icon_png=self.icon_png(),
         )
 
@@ -101,14 +102,14 @@ class AppResolver:
         return os.path.basename(self.exe_path).lower()
 
     @property
-    def file_name(self) -> str:
+    def exe_stem(self) -> str:
         """
         The app's name when the exe has none, and its sessions' name: the exe file
         name without `.exe`, case kept ("Discord").
         """
         return os.path.basename(self.exe_path).removesuffix(".exe")
 
-    def version_name(self) -> str | None:
+    def exe_version_info_name(self) -> str | None:
         """
         The App name, as shown by Explorer in the exe's Properties > Details: FileDescription,
         else ProductName. None when the exe has no version resource, or no name in it.

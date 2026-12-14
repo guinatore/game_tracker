@@ -328,17 +328,15 @@ class GameSessionRegistry:
             raise KeyError(f"Session {app.exe_name} already exists")
 
         app_id = self.__get_or_create_app_id(app)
-        self.game_sessions[app.exe_name] = GameSession(
-            name=app.file_name, app_id=app_id
-        )
+        self.game_sessions[app.exe_name] = GameSession(name=app.exe_stem, app_id=app_id)
 
     def __get_or_create_app_id(self, app: AppResolver) -> int:
         """
         Add a new app to the table if it doesn't exist. Return the app_id eitherway.
         The only place that adds an app.
 
-        A new app gets its file name (AppResolver.file_name). The name read from the exe
-        goes to version_name, when the exe has one (docs/apps.md).
+        A new app gets its file name (AppResolver.exe_stem). The name read from the exe
+        goes to exe_version_info_name, when the exe has one (docs/apps.md).
 
         This is a cheap method: there is no exe parsing here, we're just registering the path and id.
         The icon and name are resolved at the end of the poll, the first time this run sees the app.
@@ -351,11 +349,11 @@ class GameSessionRegistry:
             self.__write_cursor()
             .execute(
                 """
-                INSERT INTO app (exe_name, exe_path, file_name) VALUES (?, ?, ?)
+                INSERT INTO app (exe_name, exe_path, exe_stem) VALUES (?, ?, ?)
                 ON CONFLICT (exe_name) DO UPDATE SET exe_path = excluded.exe_path
                 RETURNING id
                 """,
-                (app.exe_name, app.exe_path, app.file_name),
+                (app.exe_name, app.exe_path, app.exe_stem),
             )
             .fetchall()
         )
@@ -383,13 +381,16 @@ class GameSessionRegistry:
                 for app_id, app in resolved.items():
                     cur.execute(
                         """
-                        UPDATE app SET version_name = COALESCE(:version_name, version_name),
+                        UPDATE app SET
+                            exe_version_info_name = COALESCE(
+                                :exe_version_info_name, exe_version_info_name
+                            ),
                             icon_png = COALESCE(:icon_png, icon_png)
                         WHERE id = :id
                         """,
                         {
                             "id": app_id,
-                            "version_name": app.version_name,
+                            "exe_version_info_name": app.exe_version_info_name,
                             "icon_png": app.icon_png,
                         },
                     )
@@ -398,7 +399,9 @@ class GameSessionRegistry:
             return
         for app in resolved.values():
             icon = f"{len(app.icon_png)} B icon" if app.icon_png else "no icon"
-            logger.info(f"Resolved app {app.exe_name}: {app.version_name!r}, {icon}")
+            logger.info(
+                f"Resolved app {app.exe_name}: {app.exe_version_info_name!r}, {icon}"
+            )
 
     def update_session(
         self, exe_name: str, is_foreground: bool, seconds_since_input: float
