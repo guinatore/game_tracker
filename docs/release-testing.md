@@ -88,18 +88,6 @@ is compared with a committed snapshot.
    bugs: the exe name collision, the sleep, idle.
 3. C only if A's diff of real data turns out too noisy to read.
 
-## Gotcha
-
-A headless Edge leaves "Game Tracker" entries in Alt+Tab, until Explorer restarts,
-unless the script:
-
-- closes Edge with the DevTools `Browser.close` command, not by killing its process
-  (#81);
-- loads its pages in the tab Edge opens at start, not in new tabs opened with
-  `/json/new` (#102).
-
-`inspect.mjs` and `screenshot_diff.py` do both.
-
 ## Open questions
 
 - Should `install_startup.ps1` run the check before deploying, or is it run by hand?

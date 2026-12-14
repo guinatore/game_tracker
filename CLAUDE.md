@@ -248,4 +248,4 @@ After a deploy with a migration, check `<data folder>\logs\poller.log` and the
 A script that drives a headless Edge closes it with `Browser.close` and loads its
 pages in the tab Edge opens at start, as `inspect.mjs` and `screenshot_diff.py` do.
 Otherwise each run leaves a "Game Tracker" entry in Alt+Tab until Explorer
-restarts (`docs/release-testing.md`).
+restarts.
