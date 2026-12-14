@@ -43,7 +43,7 @@ export interface AppListItem extends AppRef {
   /** The name from the app's store, else the exe's, else the exe file name. */
   default_name: string
   /** Where default_name comes from: the store, the exe's version resource, or the file name. */
-  default_name_source: 'steam' | 'version' | 'file'
+  default_name_source: 'steam' | 'version_info' | 'stem'
   /** The name a person chose, null when they didn't. */
   display_name: string | null
   exe_path: string | null

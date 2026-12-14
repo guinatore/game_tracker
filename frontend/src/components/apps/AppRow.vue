@@ -14,8 +14,8 @@ const props = defineProps<{ app: AppListItem; showSources: boolean }>()
 
 const NAME_SOURCES: Record<AppListItem['default_name_source'], string> = {
   steam: 'Steam',
-  version: 'Exe details',
-  file: 'File name',
+  version_info: 'Exe details',
+  stem: 'File name',
 }
 const emit = defineEmits<{ renamed: [] }>()
 
