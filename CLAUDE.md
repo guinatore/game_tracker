@@ -49,6 +49,10 @@ committing and documenting it (see there).
   bug; find the definition that has no inconsistency.
 - **Use the tool the standard way.** If a solution bends a framework (signal wrappers,
   hand-rolled machinery), prefer the plain approach, even with a small loss.
+- **Generated files are temporary by default.** A script writes to a temp folder,
+  with fixed file names (each run replaces the last) or deleted at exit
+  (`tempfile.TemporaryDirectory`, `mkdtemp` + `rmSync`), never to the repo or the
+  maintainer's folders unless asked.
 - **Fail loudly** rather than fall back silently, unless the fallback is the intended
   behaviour and documented.
 - **Temporary code says so**: its docstring says it is temporary and names the
@@ -219,12 +223,24 @@ cd frontend; npm run typecheck
 # Optional, ~13 s, needs the backend: clicks through the pages in headless Edge
 cd frontend; npm run inspect
 
+# Does a frontend change look the same? ~20 s. Run main's dev frontend and the branch's
+# side by side (`npx --no-install vite --port 5175` in the branch's checkout), then this
+# screenshots every page on both in headless Edge and counts the pixels that differ.
+# --hover PAGE:X,Y adds a screenshot with the mouse at X,Y, for tooltips.
+.venv\Scripts\python.exe scripts\screenshot_diff.py 5173 5175
+
 # Import cost of a module
 .venv\Scripts\python.exe -X importtime -m poller --help
 
 # Prod deploy, after a merge: backs up the DB, migrates, restarts both tasks
 .\scripts\install_startup.ps1
 ```
+
+`screenshot_diff.py` is for you, not for the maintainer: run it before saying a
+frontend change "looks the same", and open the saved PNGs yourself (in
+`%TEMP%\game-tracker-screenshots`; leave `--out` to its default). Live
+data moves between the two screenshots (timers, today's totals, the cat): differences
+there are expected.
 
 After a deploy with a migration, check `<data folder>\logs\poller.log` and the
 `schema_migration` table of the prod DB.
