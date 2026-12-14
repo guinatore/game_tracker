@@ -76,11 +76,11 @@ One word per concept, in code, comments, docs and commit messages.
 
 ## Poller
 - **Isolation of concepts.** One module per concern: `win_api.py` reads Windows,
-  `app_resolver.py` turns an exe into a name and icon, `session_handler.py` holds the
-  sessions, `notify.py` talks to the server, `tray.py` draws the icon. A class doesn't
-  reach into another's concern: the registry doesn't call the notifier, it keeps its
-  last state and returns whether it changed. The poller and the server share only the
-  DB and the notify POST.
+  `app_resolver.py` turns windows into apps and an exe into a name and icon,
+  `session_handler.py` holds the sessions, `notify.py` talks to the server, `tray.py`
+  draws the icon. A class doesn't reach into another's concern: the registry doesn't
+  call the notifier, it keeps its last state and returns whether it changed. The poller
+  and the server share only the DB and the notify POST.
 - **One entry point per state change.** When something can leave a state in several
   ways (close, interrupt, pause), one private helper does every step and every path
   calls it. Remove public methods that do only part of the job.
