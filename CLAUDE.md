@@ -216,6 +216,8 @@ Run from the repo root, Windows paths (`.venv\Scripts\python.exe`).
 .venv\Scripts\python.exe -m poller                 # runs the migrations on the dev DB
 .venv\Scripts\python.exe -m backend.server --dev   # :8000
 cd frontend; npm run dev                           # :5173, proxies /api to :8000
+# The server refuses to start without frontend/dist, even with --dev and Vite: in a
+# fresh checkout or worktree, `npm run build` once first.
 
 # Frontend types (not part of the build)
 cd frontend; npm run typecheck
