@@ -11,7 +11,7 @@ import PanelState from '@/components/ui/PanelState.vue'
 
 const apps = shallowRef<AppList>()
 const error = shallowRef<Error>()
-const showExePaths = ref(false)
+const showSources = ref(false)
 
 async function load(): Promise<void> {
   try {
@@ -29,15 +29,15 @@ onMounted(load)
   <div class="stack">
     <div class="filters">
       <h1>Apps</h1>
-      <div class="segmented apps__exe-paths">
+      <div class="segmented apps__sources">
         <button
           type="button"
           class="segmented__option"
-          :class="{ 'is-selected': showExePaths }"
-          :aria-pressed="showExePaths"
-          @click="showExePaths = !showExePaths"
+          :class="{ 'is-selected': showSources }"
+          :aria-pressed="showSources"
+          @click="showSources = !showSources"
         >
-          Show exe path
+          Show sources
         </button>
       </div>
       <div class="segmented">
@@ -57,7 +57,7 @@ onMounted(load)
           v-for="app in apps.recently_opened"
           :key="app.app_id"
           :app="app"
-          :show-exe-path="showExePaths"
+          :show-sources="showSources"
           @renamed="load"
         />
 
@@ -65,14 +65,14 @@ onMounted(load)
           <h2>All apps</h2>
           <span class="muted apps__last-seen">Last seen</span>
         </div>
-        <AppRow v-for="app in apps.all" :key="app.app_id" :app="app" :show-exe-path="showExePaths" @renamed="load" />
+        <AppRow v-for="app in apps.all" :key="app.app_id" :app="app" :show-sources="showSources" @renamed="load" />
       </template>
     </section>
   </div>
 </template>
 
 <style scoped>
-.apps__exe-paths {
+.apps__sources {
   margin-left: auto;
 }
 

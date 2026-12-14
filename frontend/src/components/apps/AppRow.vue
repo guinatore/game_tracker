@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /*
 An app's name, as text to edit. Saved when the field changes: Enter, or leaving it.
-A renamed app shows its default name beside, and × to go back to it.
+A renamed app shows its default name beside, and × to go back to it. With the
+sources shown, where the default name comes from, and the exe path.
 */
 import { computed, ref } from 'vue'
 import { setAppDisplayName } from '@/api/client'
@@ -9,7 +10,13 @@ import type { AppListItem } from '@/api/types'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { DAY_FORMAT, TIME_FORMAT, fromBackendTimestamp } from '@/utils/datetime'
 
-const props = defineProps<{ app: AppListItem; showExePath: boolean }>()
+const props = defineProps<{ app: AppListItem; showSources: boolean }>()
+
+const NAME_SOURCES: Record<AppListItem['default_name_source'], string> = {
+  steam: 'Steam',
+  version: 'Exe details',
+  file: 'File name',
+}
 const emit = defineEmits<{ renamed: [] }>()
 
 const error = ref<string>()
@@ -47,7 +54,10 @@ async function save(displayName: string | null): Promise<void> {
       <span class="muted app-row__default">{{ app.default_name }}</span>
     </template>
     <span v-if="error" class="app-row__error">{{ error }}</span>
-    <span v-if="showExePath" class="muted app-row__path" :title="app.exe_path ?? undefined">{{ app.exe_path }}</span>
+    <template v-if="showSources">
+      <span class="muted app-row__source">{{ NAME_SOURCES[app.default_name_source] }}</span>
+      <span class="muted app-row__path" :title="app.exe_path ?? undefined">{{ app.exe_path }}</span>
+    </template>
     <span v-if="app.is_open" class="app-row__seen app-row__seen--open">open</span>
     <span v-else class="muted app-row__seen">{{ lastSeen }}</span>
   </div>
@@ -99,6 +109,13 @@ async function save(displayName: string | null): Promise<void> {
 
 .app-row__error {
   color: var(--critical);
+  font-size: 13px;
+}
+
+.app-row__source {
+  flex: none;
+  /* The longest source, "Exe details", so the paths after it line up. */
+  width: 6em;
   font-size: 13px;
 }
 
