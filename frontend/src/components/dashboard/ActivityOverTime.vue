@@ -11,7 +11,7 @@ import { OTHER_LABEL, rankEntries } from '@/charts/slices'
 import { registerChartJs } from '@/charts/register'
 import { useFilters } from '@/composables/useFilters'
 import { usePolling } from '@/composables/usePolling'
-import { fromBackendTimestamp } from '@/utils/datetime'
+import { DAY_FORMAT, TIME_FORMAT, fromBackendTimestamp } from '@/utils/datetime'
 import { formatShort } from '@/utils/format'
 
 registerChartJs()
@@ -89,7 +89,7 @@ const hasData = computed(() => series.value.length > 0)
 /* Labels follow the bucket the data was fetched with, not the selector. */
 function axisLabel(span: TimeBucket, key: BucketKey): string {
   const start = fromBackendTimestamp(span.start)
-  if (key === 'hour') return start.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  if (key === 'hour') return start.toLocaleTimeString(undefined, TIME_FORMAT)
   if (key === 'month') return start.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
   return start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 }
@@ -99,20 +99,18 @@ Tooltip title: the days the bucket actually covers. A first or last bucket
 clipped by the range shows its real span rather than the full week or month.
 */
 function spanTitle(span: TimeBucket, key: BucketKey): string {
-  const format: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
   const first = fromBackendTimestamp(span.start)
   if (key === 'hour') {
-    const time: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' }
     const end = fromBackendTimestamp(span.end)
-    return `${first.toLocaleDateString(undefined, { weekday: 'long', ...format })}, ${first.toLocaleTimeString(undefined, time)}–${end.toLocaleTimeString(undefined, time)}`
+    return `${first.toLocaleDateString(undefined, { weekday: 'long', ...DAY_FORMAT })}, ${first.toLocaleTimeString(undefined, TIME_FORMAT)}–${end.toLocaleTimeString(undefined, TIME_FORMAT)}`
   }
   // `end` is exclusive: the last covered day is the one just before it.
   const last = new Date(fromBackendTimestamp(span.end).getTime() - 1)
 
   if (first.toDateString() === last.toDateString()) {
-    return first.toLocaleDateString(undefined, { weekday: 'long', ...format })
+    return first.toLocaleDateString(undefined, { weekday: 'long', ...DAY_FORMAT })
   }
-  return `${first.toLocaleDateString(undefined, format)} – ${last.toLocaleDateString(undefined, format)}`
+  return `${first.toLocaleDateString(undefined, DAY_FORMAT)} – ${last.toLocaleDateString(undefined, DAY_FORMAT)}`
 }
 
 /* Minutes for hours (0 to 60), hours otherwise, so the axis lands on round ticks. */

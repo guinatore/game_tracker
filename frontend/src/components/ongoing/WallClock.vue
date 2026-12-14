@@ -6,15 +6,14 @@ it only gives the tick: each tick reads new Date().
 */
 import { computed, ref, watch } from 'vue'
 import { useLiveClock } from '@/composables/useLiveClock'
+import { TIME_FORMAT } from '@/utils/datetime'
 
 const now = ref(new Date())
 watch(useLiveClock(), () => {
   now.value = new Date()
 })
 
-const time = computed(() =>
-  now.value.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
-)
+const time = computed(() => now.value.toLocaleTimeString(undefined, TIME_FORMAT))
 const date = computed(() =>
   now.value.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }),
 )

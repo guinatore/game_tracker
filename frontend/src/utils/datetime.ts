@@ -4,6 +4,10 @@ that is what the backend stores.
 */
 import { pad2 } from '@/utils/format'
 
+/* The app's day and time, for toLocaleString() and its siblings: "14 Dec 2026", "02:54". */
+export const DAY_FORMAT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
+export const TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' }
+
 export function startOfDay(date: Date): Date {
   const d = new Date(date)
   d.setHours(0, 0, 0, 0)
@@ -28,7 +32,7 @@ export function toBackendTimestamp(date: Date): string {
 /*
 Inverse of toBackendTimestamp: read a naive backend string as local time.
 Parsed by hand because `new Date("YYYY-MM-DD HH:MM:SS")` is not a format
-the standard requires engines to accept.
+the standard requires engines to accept. Milliseconds (".099") are dropped.
 */
 export function fromBackendTimestamp(value: string): Date {
   const [year, month, day, hours, minutes, seconds] = value.split(/[- :]/).map(Number)
