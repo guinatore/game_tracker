@@ -20,7 +20,7 @@ const sessions = computed(() =>
 <template>
   <section class="panel">
     <div class="section-title">
-      <h2>Ongoing</h2>
+      <h2>Ongoing sessions</h2>
       <span class="muted">{{ sessions.length }} open</span>
     </div>
 
