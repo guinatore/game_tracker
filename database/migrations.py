@@ -231,6 +231,39 @@ MIGRATIONS = [
         CREATE INDEX game_session_started_at ON game_session (started_at);
         """,
     ),
+    Migration(
+        # The apps whose exe gave no name: the poller now names a new app after its
+        # session, the exe file name without .exe, and the exe's name replaces it. The
+        # older ones get their sessions' name: an app's sessions all have the same one
+        # (55 apps and 55 session names in prod on 2026-12-14).
+        "app.name backfilled from the sessions' name, for the apps the exe didn't name",
+        """
+        UPDATE app SET name = (
+            SELECT max(game_session.name) FROM game_session
+            WHERE game_session.app_id = app.id
+        )
+        WHERE name IS NULL;
+        """,
+    ),
+    Migration(
+        # Every app has a name since the previous migration. SQLite can't add a NOT NULL:
+        # the table is copied into a new one.
+        "app.name NOT NULL",
+        """
+        CREATE TABLE app_new (
+            id INTEGER PRIMARY KEY,
+            exe_name TEXT NOT NULL,
+            exe_path TEXT,
+            name TEXT NOT NULL,
+            icon_png BLOB
+        );
+        INSERT INTO app_new (id, exe_name, exe_path, name, icon_png)
+            SELECT id, exe_name, exe_path, name, icon_png FROM app;
+        DROP TABLE app;
+        ALTER TABLE app_new RENAME TO app;
+        CREATE UNIQUE INDEX app_exe_name ON app (exe_name);
+        """,
+    ),
 ]
 
 

@@ -326,13 +326,16 @@ class GameSessionRegistry:
         if name in self.game_sessions:
             raise KeyError(f"Session {name} already exists")
 
-        app_id = self.__get_or_create_app_id(exe_path)
+        app_id = self.__get_or_create_app_id(exe_path, name)
         self.game_sessions[name] = GameSession(name=name, app_id=app_id)
 
-    def __get_or_create_app_id(self, exe_path: str) -> int:
+    def __get_or_create_app_id(self, exe_path: str, session_name: str) -> int:
         """
         Add a new app to the table if it doesn't exist. Return the app_id eitherway.
         The only place that adds an app.
+
+        A new app is named after its session, the exe file name without `.exe`: the
+        name read from the exe replaces it, when the exe has one (docs/apps.md).
 
         This is a cheap method: there is no exe parsing here, we're just registering the path and id.
         The icon and name are resolved at the end of the poll, the first time this run sees the app.
@@ -346,11 +349,11 @@ class GameSessionRegistry:
             self.__write_cursor()
             .execute(
                 """
-                INSERT INTO app (exe_name, exe_path) VALUES (?, ?)
+                INSERT INTO app (exe_name, exe_path, name) VALUES (?, ?, ?)
                 ON CONFLICT (exe_name) DO UPDATE SET exe_path = excluded.exe_path
                 RETURNING id
                 """,
-                (exe_name, exe_path),
+                (exe_name, exe_path, session_name),
             )
             .fetchall()
         )
