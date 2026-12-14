@@ -6,7 +6,7 @@ Lightweight utilitary to track and report on app usage.
 - [x] Record app sessions in a local db 
 - [x] Track activity per session
 - [x] Track idle time per session
-- [ ] Resolve app name and icon
+- [x] Resolve app name and icon
 - [x] Monitor the ongoing session
 - [x] Monitor the top apps
 - [x] Dynamic dashboard filters
