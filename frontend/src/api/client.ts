@@ -56,8 +56,11 @@ export function fetchApps(): Promise<AppList> {
 }
 
 /* The name a person chose for an app. null, a blank name or the default one removes it. */
-export function setAppDisplayName(appId: number, displayName: string | null): Promise<AppListItem> {
-  return requestJson<AppListItem>(`/apps/${appId}/display-name`, {
+export function setAppDisplayName(
+  appId: number,
+  displayName: string | null,
+): Promise<Omit<AppListItem, 'last_seen_at' | 'is_open'>> {
+  return requestJson(`/apps/${appId}/display-name`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ display_name: displayName }),

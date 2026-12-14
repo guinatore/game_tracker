@@ -3,15 +3,28 @@
 An app's name, as text to edit. Saved when the field changes: Enter, or leaving it.
 A renamed app shows its default name beside, and × to go back to it.
 */
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { setAppDisplayName } from '@/api/client'
 import type { AppListItem } from '@/api/types'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import { fromBackendTimestamp } from '@/utils/datetime'
 
-const props = defineProps<{ app: AppListItem }>()
+const props = defineProps<{ app: AppListItem; showExePath: boolean }>()
 const emit = defineEmits<{ renamed: [] }>()
 
 const error = ref<string>()
+
+const lastSeen = computed(() =>
+  props.app.last_seen_at === null
+    ? ''
+    : fromBackendTimestamp(props.app.last_seen_at).toLocaleString(undefined, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+)
 
 async function save(displayName: string | null): Promise<void> {
   try {
@@ -40,6 +53,9 @@ async function save(displayName: string | null): Promise<void> {
       <span class="muted app-row__default">{{ app.default_name }}</span>
     </template>
     <span v-if="error" class="app-row__error">{{ error }}</span>
+    <span v-if="showExePath" class="muted app-row__path" :title="app.exe_path ?? undefined">{{ app.exe_path }}</span>
+    <span v-if="app.is_open" class="app-row__seen app-row__seen--open">open</span>
+    <span v-else class="muted app-row__seen">{{ lastSeen }}</span>
   </div>
 </template>
 
@@ -83,5 +99,24 @@ async function save(displayName: string | null): Promise<void> {
 .app-row__error {
   color: var(--critical);
   font-size: 13px;
+}
+
+.app-row__path {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.app-row__seen {
+  flex: none;
+  margin-left: auto;
+  font-size: 13px;
+}
+
+.app-row__seen--open {
+  color: var(--good);
 }
 </style>
