@@ -62,20 +62,21 @@ def find_browser() -> str:
 
 
 class Page(contextlib.ExitStack):
-    """One browser tab, driven over its DevTools websocket. A context manager."""
+    """
+    The tab Edge opens at start, driven over its DevTools websocket. A context manager.
+
+    Not a new tab per page (/json/new): a run with 8 of them left one "Game Tracker"
+    entry in Alt+Tab (2026-12-14). inspect.mjs also keeps to the start tab.
+    """
 
     def __init__(self, width: int, height: int, verbose: bool):
         super().__init__()
-        request = urllib.request.Request(
-            f"http://127.0.0.1:{DEBUG_PORT}/json/new?about:blank", method="PUT"
+        targets = json.load(
+            urllib.request.urlopen(f"http://127.0.0.1:{DEBUG_PORT}/json/list")
         )
-        self.target = json.load(urllib.request.urlopen(request))
-        self.callback(
-            urllib.request.urlopen,
-            f"http://127.0.0.1:{DEBUG_PORT}/json/close/{self.target['id']}",
-        )
+        start_tab = next(target for target in targets if target["type"] == "page")
         self.ws = self.enter_context(
-            connect(self.target["webSocketDebuggerUrl"], max_size=None)
+            connect(start_tab["webSocketDebuggerUrl"], max_size=None)
         )
         self.ids = itertools.count(1)
         self.width, self.height, self.verbose = width, height, verbose
