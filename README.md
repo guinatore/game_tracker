@@ -117,12 +117,12 @@ flowchart TD
     windows["Windows: Alt+Tab windows, foreground window, last input"]
     poller["<b>Poller</b> · python -m poller<br/>GameSessionRegistry: one GameSession per open app, in memory<br/>each poll counts the time since the previous one as active,<br/>idle or background (time.monotonic()), then upserts every<br/>open session in one transaction<br/>a pause or a gap between polls (sleep) ends open sessions"]
     db[("<b>SQLite</b>, WAL journal · #lt;data folder#gt;\database\game_tracker.db<br/>game_session: app_id, started_at, last_updated_at,<br/>active and idle seconds, is_foreground_window, is_idle")]
-    backend["<b>Backend</b> · FastAPI<br/>/api/ongoing: open sessions = updated in the last 2 polls<br/>/api/summary, /api/timeseries: seconds per app over a range<br/>/api/apps/{id}/icon: an app's icon<br/>also serves the built frontend at /"]
+    backend["<b>Backend</b> · FastAPI<br/>/api/ongoing: open sessions = updated in the last 2 polls<br/>/api/summary, /api/timeseries: seconds per app over a range<br/>/api/apps: the Apps page, its PUT sets a name<br/>/api/apps/{id}/icon: an app's icon<br/>also serves the built frontend at /"]
     frontend["<b>Frontend</b> · Vue<br/>usePolling: the last response, and reconciledAt<br/>between fetches, live values tick locally:<br/>shown = backend value + (now - reconciledAt), at 1 Hz"]
 
     windows -- "read every 1 s" --> poller
     poller -- "upsert: one row per session" --> db
-    db -- "SQL, read only" --> backend
+    db -- "SQL, writes only the names set on the Apps page" --> backend
     backend -- "JSON, fetched every 30 s" --> frontend
     poller -. "POST /api/events: focus or idle changed" .-> backend
     backend -. "SSE: sessions-changed, refetch now" .-> frontend
