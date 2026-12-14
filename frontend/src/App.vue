@@ -12,8 +12,8 @@ import { RouterLink, RouterView } from 'vue-router'
         <RouterLink to="/" class="sidebar__link">Live</RouterLink>
         <RouterLink to="/dashboard" class="sidebar__link">Dashboard</RouterLink>
         <RouterLink to="/timeline" class="sidebar__link">Timeline</RouterLink>
-        <RouterLink to="/apps" class="sidebar__link">Apps</RouterLink>
-        <RouterLink to="/settings" class="sidebar__link sidebar__link--end">Settings</RouterLink>
+        <RouterLink to="/apps" class="sidebar__link sidebar__link--end">Apps</RouterLink>
+        <RouterLink to="/settings" class="sidebar__link">Settings</RouterLink>
       </nav>
     </aside>
 
@@ -63,7 +63,7 @@ import { RouterLink, RouterView } from 'vue-router'
   font-weight: 500;
 }
 
-/* Settings sits apart from the pages, at the bottom. */
+/* Apps and Settings sit apart from the pages, at the bottom. */
 .sidebar__link--end {
   margin-top: auto;
 }
