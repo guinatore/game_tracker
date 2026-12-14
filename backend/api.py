@@ -113,7 +113,7 @@ def get_last_seen_join():
     with no session.
 
     A join on a grouped read of the sessions: 1.2 ms on a simulated year (6,935
-    sessions). A subquery per app took 3.2 ms, and grows with apps ? sessions
+    sessions). A subquery per app took 3.2 ms, and grows with apps times sessions
     (measured 2026-12-14).
     """
     clause, params = get_open_session_clause()
