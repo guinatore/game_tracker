@@ -1,5 +1,5 @@
 /*
-Response shapes served by backend/api.py.
+Response shapes served by backend/api/.
 
 The backend stores naive *local* timestamps ("YYYY-MM-DD HH:MM:SS"), not UTC.
 Anything we send back as a range must use the same convention - see

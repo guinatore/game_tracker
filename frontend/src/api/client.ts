@@ -78,7 +78,7 @@ export function appIconUrl(appId: number): string {
 Foreground totals per app over a range.
 
 A session counts entirely in the range containing its start, even when it
-runs past range.to (see get_app_totals in backend/api.py).
+runs past range.to (see get_app_totals in backend/api/totals.py).
 */
 export function fetchAppTotals(range: DateRange): Promise<AppTotal[]> {
   return getJson<AppTotal[]>('/summary', {
