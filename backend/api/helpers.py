@@ -32,6 +32,21 @@ def get_app_default_name_column():
     return "coalesce(app.store_name, app.exe_version_info_name, app.exe_stem)"
 
 
+def get_app_default_name_source_column():
+    """
+    Where the default name comes from, in the order of get_app_default_name_column():
+    the store ('steam'), else 'version' (the exe's version resource), else 'file'.
+    Without an alias.
+    """
+    return """
+        case
+            when app.store_name is not null then app.store
+            when app.version_name is not null then 'version'
+            else 'file'
+        end
+    """
+
+
 def get_app_name_column():
     """
     `name` column every endpoint adds to its rows, for a query joining `app`: the
