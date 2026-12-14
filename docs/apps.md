@@ -71,7 +71,8 @@ It isn't always a good name for a game:
   and its launcher, `LeagueClientUx.exe`, is "League of Legends".
 
 The dashboard shows `app.display_name`, the name a person chose on the Apps page, else
-`app.name`. VS Code's sessions are named `Code`, and it shows as "Visual Studio Code".
+`app.name`, which the resolver reads from the exe. Code's sessions are named "Code", after
+`Code.exe`, but the dashboard shows "Visual Studio Code", its `FileDescription`.
 `display_name` is NULL until someone sets it (migration 16). The poller never writes it,
 so a new exe version can't undo it.
 
