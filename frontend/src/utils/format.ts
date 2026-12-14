@@ -41,11 +41,6 @@ export function formatShort(totalSeconds: number): string {
   return `${Math.max(0, Math.floor(totalSeconds))}s`
 }
 
-/** Decimal hours, for tooltips: "2.24 h". */
-export function formatHours(totalSeconds: number): string {
-  return `${(totalSeconds / 3600).toFixed(2)} h`
-}
-
 export function formatPercent(fraction: number): string {
   return `${(fraction * 100).toFixed(fraction < 0.1 ? 1 : 0)}%`
 }
