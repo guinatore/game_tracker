@@ -2,7 +2,7 @@
 
 What makes two windows the same app, and where its name and icon come from.
 Code: [poller/app_resolver.py](../poller/app_resolver.py). To see it on the apps open
-right now: `python -m debug.resolve_apps --icons-dir icons`.
+right now: `python -m debug.resolve_apps --icons`.
 
 ## An app is its exe name
 

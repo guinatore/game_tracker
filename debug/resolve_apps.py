@@ -5,23 +5,29 @@ Reads windows and exe files only: no database, safe while the poller runs.
 
 Run from the project root:
     python -m debug.resolve_apps
-    python -m debug.resolve_apps --icons-dir icons    # also save each icon as <exe name>.png
+    python -m debug.resolve_apps --icons    # also save each icon, see ICONS_DIR
 """
 
 import argparse
 import os
+import tempfile
 import time
 
 from poller.app_resolver import AppResolver
 from poller.win_api import get_alt_tab_windows
 
+# Where --icons saves them, as <exe name>.png: a temp folder, overwritten at each run.
+ICONS_DIR = os.path.join(tempfile.gettempdir(), "game-tracker-icons")
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
-    parser.add_argument("--icons-dir", help="save each icon there as <exe name>.png")
+    parser.add_argument(
+        "--icons", action="store_true", help=f"save each icon in {ICONS_DIR}"
+    )
     args = parser.parse_args()
-    if args.icons_dir:
-        os.makedirs(args.icons_dir, exist_ok=True)
+    if args.icons:
+        os.makedirs(ICONS_DIR, exist_ok=True)
 
     exes = sorted({window.process.exe() for window in get_alt_tab_windows()})
     # Several exe paths can share an exe name: that's the merge docs/apps.md describes.
@@ -41,8 +47,8 @@ def main() -> None:
             f"icon {(done - named) * 1000:5.1f} ms  {icon_text:<8} {name!r}\n"
             f"{'':<28} {exe}"
         )
-        if icon and args.icons_dir:
-            with open(os.path.join(args.icons_dir, f"{exe_name}.png"), "wb") as file:
+        if icon and args.icons:
+            with open(os.path.join(ICONS_DIR, f"{exe_name}.png"), "wb") as file:
                 file.write(icon)
 
 
