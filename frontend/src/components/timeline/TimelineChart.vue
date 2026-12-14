@@ -83,7 +83,7 @@ const hourRange = computed(() => {
   }
 })
 
-const DATASETS = ['Open', 'Active', 'Idle'] as const
+const DATASETS = ['Open', 'Active', 'AFK'] as const
 
 const chartData = computed<ChartData<'bar', Span[]>>(() => {
   const timeline = data.value
@@ -186,7 +186,7 @@ const chartHeight = computed(() => `${(data.value?.apps.length ?? 0) * 28 + 40}p
       <span class="timeline__key muted" :style="{ '--key-color': keyColor }">
         <span class="timeline__swatch timeline__swatch--open" /> open
         <span class="timeline__swatch" /> active
-        <span class="timeline__swatch timeline__swatch--idle" /> idle
+        <span class="timeline__swatch timeline__swatch--idle" /> afk
       </span>
     </div>
 
