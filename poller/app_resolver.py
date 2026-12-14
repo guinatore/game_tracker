@@ -104,7 +104,7 @@ class AppResolver:
         A new app's name until the exe's is read, and its sessions' name: the exe file
         name without `.exe`, case kept ("Discord").
         """
-        return os.path.splitext(os.path.basename(self.exe_path))[0]
+        return os.path.basename(self.exe_path).removesuffix(".exe")
 
     def name(self) -> str | None:
         """
