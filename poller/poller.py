@@ -52,25 +52,28 @@ def poll_and_register_windows(
             # Once per poll: input is system-wide, not per app.
             seconds_since_input = get_seconds_since_input()
 
-            app_names = set(apps.keys())
-            session_names = set(sessions.game_sessions.keys())
+            open_exe_names = set(apps.keys())
+            session_exe_names = set(sessions.game_sessions.keys())
 
-            to_update = set.intersection(app_names, session_names)
-            to_register = set.difference(app_names, session_names)
-            to_remove = set.difference(session_names, app_names)
+            to_update = set.intersection(open_exe_names, session_exe_names)
+            to_register = set.difference(open_exe_names, session_exe_names)
+            to_remove = set.difference(session_exe_names, open_exe_names)
             logger.debug(f"new: {to_register},\ndied: {to_remove},\nkept: {to_update}")
-            for name in to_update:
+            for exe_name in to_update:
                 sessions.update_session(
-                    name=name,
-                    is_foreground=apps[name].is_foreground,
+                    exe_name=exe_name,
+                    is_foreground=apps[exe_name].is_foreground,
                     seconds_since_input=seconds_since_input,
                 )
 
-            for name in to_register:
-                sessions.register_session(name=name, exe_path=apps[name].exe_path)
+            for exe_name in to_register:
+                app = apps[exe_name]
+                sessions.register_session(
+                    exe_name=exe_name, exe_path=app.exe_path, name=app.display_name
+                )
 
-            for name in to_remove:
-                sessions.close_session(name)
+            for exe_name in to_remove:
+                sessions.close_session(exe_name)
 
         # Fetch new names and icons before notifying the backend
         sessions.resolve_new_apps()

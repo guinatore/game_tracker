@@ -9,6 +9,8 @@ import win32con
 import win32gui
 import win32process
 
+from poller.app_resolver import AppResolver
+
 logger = logging.getLogger(__name__)
 
 
@@ -113,6 +115,7 @@ class App:
     into Apps in apps_from_windows()
     """
 
+    exe_name: str
     display_name: str
     exe_path: str
     # In the foreground if any of its windows is.
@@ -167,32 +170,34 @@ def get_alt_tab_windows() -> list[AppWindow]:
 
 def apps_from_windows(windows: list[AppWindow]) -> dict[str, App]:
     """
-    Deduplicate the process by display name. A merged process is in the foreground if
-    one of its process is.
+    Deduplicate the windows by exe name, the app's identity (AppResolver.exe_name). A
+    merged app is in the foreground if one of its windows is.
 
-    Since display_name only depends on the executable name, this effectively merges :
+    This merges:
     - 2 instances of the same app (2 chrome windows),
-    - 2 different window whose executable has the same name (2 windows running Launcher.exe)
+    - 2 different exes with the same file name (2 windows running Launcher.exe)
     The latter is logged as a warning, that's a limitation of the model.
     """
     apps: dict[str, App] = {}
     for window in windows:
-        name = window.display_name
-        app = apps.get(name)
+        exe_path = window.process.exe()
+        exe_name = AppResolver(exe_path).exe_name
+        app = apps.get(exe_name)
         if app is None:
-            apps[name] = App(
-                display_name=name,
-                exe_path=window.process.exe(),
+            apps[exe_name] = App(
+                exe_name=exe_name,
+                display_name=window.display_name,
+                exe_path=exe_path,
                 is_foreground=window.is_foreground,
             )
             continue
         # app.exe_path is the first one seen: a different one is a collision.
-        if window.process.exe() != app.exe_path:
+        if exe_path != app.exe_path:
             logger.warning(
-                "Display name collision on %r: %s and %s count as one session",
-                name,
+                "Exe name collision on %r: %s and %s count as one session",
+                exe_name,
                 app.exe_path,
-                window.process.exe(),
+                exe_path,
             )
         app.is_foreground |= window.is_foreground
     return apps
