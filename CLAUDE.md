@@ -101,7 +101,7 @@ One word per concept, in code, comments, docs and commit messages.
 ## Database
 - Migrations live in `database/migrations.py`: append only, each one checked by its
   sha256, so a migration that has run never changes. One concern per migration (a
-  table rebuild and its backfill are two). Prefer a CTE to a temp table.
+  table rebuild and its backfill are two). A temp table is fine in a migration.
 - **Tell the maintainer about every migration** and every changed install step: they
   pass it on to users. Run it on the dev DB before merging; the deploy backs prod up
   first.
@@ -117,7 +117,8 @@ One word per concept, in code, comments, docs and commit messages.
 - **Named CTEs with a clear intent**, in the order the computation reads: bounds, then
   totals, then ranking, then reconstruction. A CTE's name says what each of its rows is
   (`ranked_app_per_bucket`, `top_app_per_bucket`, `top_app_span_per_bucket`), and a
-  one-line comment above it says what it holds. Prefer a named CTE to a subquery.
+  one-line comment above it says what it holds. Prefer a named CTE to a subquery: a
+  subquery has no name, so its intent is lost.
 - **Window functions over self-joins** when they read better (`lag()`, `lead()`,
   `row_number()`).
 - **Qualify every column in a statement that reads several tables**, even when
