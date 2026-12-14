@@ -53,12 +53,24 @@ stops a deleted id from being reused, at the cost of an extra internal table.
 
 ## Name
 
-`AppResolver.name()` reads the exe's version resource: `FileDescription`, else `ProductName`,
-else `None`. The poller names a new app `AppResolver.default_name`, the exe file name without
-`.exe`, and the name read replaces it when there is one: `app.name` is never NULL
-(`NOT NULL` since migration 14).
+An app's name has one column per source, and the first one set wins:
 
-It reads the string tables the exe lists, then US English's (`040904b0`) if it isn't
+| Column | Source | Example |
+| --- | --- | --- |
+| `display_name` | The name a person chose on the Apps page | |
+| `version_name` | The exe's version resource, read by the poller | "Visual Studio Code" |
+| `file_name` | The exe file name without `.exe`, case kept. Never NULL | "Code" |
+
+The backend picks it in SQL (`get_app_name_column()`): changing the order changes every
+app at once, the uninstalled ones too, whose exe can't be read again. Each column keeps
+its source's name, so where a name comes from stays known.
+
+The poller writes `file_name` when it adds an app (`AppResolver.file_name`), then
+`version_name` once per run (`AppResolver.version_name()`): `FileDescription`, else
+`ProductName`, else `None`. A `None` keeps the stored name. Migrations 17 to 19 split
+them out of `app.name`, which held the name read, else the file name (2026-12-14).
+
+`version_name()` reads the string tables the exe lists, then US English's (`040904b0`) if it isn't
 listed: Notepad and Snipping Tool list a language-neutral table, empty, and store their
 names under US English. A `FileDescription` that is only the file name is skipped:
 Notepad's is "Notepad.exe", its `ProductName` "Notepad" (checked 2026-12-14).
@@ -70,9 +82,6 @@ It isn't always a good name for a game:
 - League of Legends: the game, `League of Legends.exe`, is "League of Legends (TM) Client",
   and its launcher, `LeagueClientUx.exe`, is "League of Legends".
 
-The dashboard shows `app.display_name`, the name a person chose on the Apps page, else
-`app.name`, which the resolver reads from the exe. Code's sessions are named "Code", after
-`Code.exe`, but the dashboard shows "Visual Studio Code", its `FileDescription`.
 `display_name` is NULL until someone sets it (migration 16). The poller never writes it,
 so a new exe version can't undo it.
 
@@ -169,7 +178,7 @@ Importing the resolver adds about 50 ms to the poller's start and 3 MB of RAM.
 ### Sessions from before the `app` table
 
 Migration 6 gives them an `app_id`. A session's name gives its exe name, the reverse of
-`AppResolver.default_name`: `Discord` → `discord.exe`. VS Code's sessions were named
+`AppResolver.file_name`: `Discord` → `discord.exe`. VS Code's sessions were named
 `VS Code` by a hand-written mapping, so `VS Code` → `code.exe` too. Migration 8 then
 renamed them `Code`, the name the poller gives them since that mapping was removed.
 
@@ -186,16 +195,16 @@ again, like an uninstalled game, keeps its session's name and no path.
 | Key | Value |
 | --- | --- |
 | `app_id` | The `app` row. The dashboard's key: two apps can share a name |
-| `name` | `app.display_name`, else `app.name`: the name read from the exe, else the exe file name without `.exe`. Never `null` |
+| `name` | `app.display_name`, else the default name: `app.version_name`, else `app.file_name`. Never `null` |
 
 `GET /api/apps` lists the apps for the Apps page: `recently_opened`, the apps in the
 foreground in the last 30 days, the most foreground time first, then `all`, by name. Each
-has `app_id`, `name`, and the two names it comes from: `default_name` (`app.name`) and
-`display_name`.
+has `app_id`, `name`, and the two names it comes from: `default_name`, the name without
+`display_name`, and `display_name`.
 
 `PUT /api/apps/{app_id}/display-name` with `{"display_name": "..."}` sets the name,
-trimmed, and returns the app as the list has it. `null`, a blank name or `app.name` removes
-it. It
+trimmed, and returns the app as the list has it. `null`, a blank name or the default name
+removes it. It
 is the server's only write: SQLite lets one connection write at a time, so it waits for
 the poller's transaction to end, up to the 5 s busy timeout of `sqlite3.connect()`.
 

@@ -6,7 +6,11 @@ import sqlite3
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
-from backend.api.helpers import get_app_name_column, get_open_session_clause
+from backend.api.helpers import (
+    get_app_default_name_column,
+    get_app_name_column,
+    get_open_session_clause,
+)
 from backend.db_helper import dictify_rows, get_database_connection, merge_params
 from poller.session_handler import datetime_to_naive_sqlite
 
@@ -49,7 +53,7 @@ def get_app_list_columns() -> str:
     return f"""
         app.id AS app_id,
         {get_app_name_column()},
-        app.name AS default_name,
+        {get_app_default_name_column()} AS default_name,
         app.display_name,
         app.exe_path
     """
@@ -155,7 +159,9 @@ def set_app_display_name(app_id: int, update: DisplayNameUpdate):
     with get_database_connection() as connection:
         row = connection.execute(
             f"""
-            update app set display_name = nullif(nullif(trim(:display_name), ''), name)
+            update app set display_name = nullif(
+                nullif(trim(:display_name), ''), {get_app_default_name_column()}
+            )
             where id = :app_id
             returning {get_app_list_columns()}
             """,

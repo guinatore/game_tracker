@@ -313,6 +313,53 @@ MIGRATIONS = [
             CHECK (display_name = trim(display_name) AND display_name <> '');
         """,
     ),
+    Migration(
+        # app.name is the name read from the exe, else the exe file name: the two can't
+        # be told apart. The file name gets its own column, from the sessions' name:
+        # every app has sessions, and they all have that name (55 apps in prod on
+        # 2026-12-14, none with two session names).
+        "app.file_name: the exe file name without .exe, from the sessions' name",
+        """
+        ALTER TABLE app ADD COLUMN file_name TEXT;
+        UPDATE app SET file_name = (
+            SELECT max(game_session.name) FROM game_session
+            WHERE game_session.app_id = app.id
+        );
+        """,
+    ),
+    Migration(
+        # The table is copied into a new one: SQLite can't drop a NOT NULL, nor add one.
+        "app.name renamed version_name and nullable, app.file_name NOT NULL",
+        """
+        CREATE TABLE app_new (
+            id INTEGER PRIMARY KEY,
+            exe_name TEXT NOT NULL,
+            exe_path TEXT,
+            version_name TEXT,
+            icon_png BLOB,
+            display_name TEXT
+                CHECK (display_name = trim(display_name) AND display_name <> ''),
+            file_name TEXT NOT NULL
+        );
+        INSERT INTO app_new (
+            id, exe_name, exe_path, version_name, icon_png, display_name, file_name
+        )
+        SELECT id, exe_name, exe_path, name, icon_png, display_name, file_name
+        FROM app;
+        DROP TABLE app;
+        ALTER TABLE app_new RENAME TO app;
+        CREATE UNIQUE INDEX app_exe_name ON app (exe_name);
+        """,
+    ),
+    Migration(
+        # The apps whose exe gave no name hold their file name in version_name. An exe
+        # whose name is its file name (Celeste, Discord) loses it too, until the
+        # poller reads it again: the dashboard shows the same name meanwhile.
+        "app.version_name NULL where it is the file name",
+        """
+        UPDATE app SET version_name = NULL WHERE version_name = file_name;
+        """,
+    ),
 ]
 
 

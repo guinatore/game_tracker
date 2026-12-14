@@ -23,13 +23,20 @@ def get_open_session_clause():
     }
 
 
+def get_app_default_name_column():
+    """
+    An app's name when no person chose one, for a query on `app`: the name read from
+    the exe, else the exe file name (docs/apps.md). Never NULL. Without an alias.
+    """
+    return "coalesce(app.version_name, app.file_name)"
+
+
 def get_app_name_column():
     """
     `name` column every endpoint adds to its rows, for a query joining `app`: the
-    name a person chose, else the name read from the exe, else the exe file name
-    (docs/apps.md). Never NULL.
+    name a person chose, else the default name. Never NULL.
     """
-    return "coalesce(app.display_name, app.name) AS name"
+    return f"coalesce(app.display_name, {get_app_default_name_column()}) AS name"
 
 
 def to_local_naive(moment: dt.datetime) -> dt.datetime:
