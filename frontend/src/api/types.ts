@@ -44,6 +44,10 @@ export interface AppListItem extends AppRef {
   default_name: string
   /** The name a person chose, null when they didn't. */
   display_name: string | null
+  exe_path: string | null
+  /** The poller's last update of the app's sessions. null when it has none. */
+  last_seen_at: string | null
+  is_open: boolean
 }
 
 export interface AppList {
