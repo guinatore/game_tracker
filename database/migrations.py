@@ -363,6 +363,20 @@ MIGRATIONS = [
         WHERE exe_version_info_name = exe_stem;
         """,
     ),
+    Migration(
+        # The store an app was installed from ('steam'), the app's id there, and its
+        # name there, the one its store page shows. An exe is in one store's folder at
+        # most, so the three columns serve every store. TEXT ids: other stores' aren't
+        # numbers. Not unique: a game's exes share its id. NULL for the other apps, and
+        # until the poller reads the app again.
+        "app.store, store_app_id and store_name: where the app was installed from, "
+        "its id and name there",
+        """
+        ALTER TABLE app ADD COLUMN store TEXT;
+        ALTER TABLE app ADD COLUMN store_app_id TEXT;
+        ALTER TABLE app ADD COLUMN store_name TEXT;
+        """,
+    ),
 ]
 
 
