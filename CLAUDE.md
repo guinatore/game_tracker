@@ -230,6 +230,8 @@ cd frontend; npm run dev                           # :5173, proxies /api to :800
 # fresh checkout or worktree, `npm run build` once first.
 # After a rebase or a branch switch under a running Vite, restart it: its watcher can
 # keep an intermediate version of a file's styles.
+# Stopping a background `npm run dev` can leave its node process listening: stop the
+# process that owns the port.
 
 # Frontend types (not part of the build)
 cd frontend; npm run typecheck
