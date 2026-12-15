@@ -382,6 +382,7 @@ class GameSessionRegistry:
                     cur.execute(
                         """
                         UPDATE app SET store = COALESCE(:store, store),
+                            store_app_id = COALESCE(:store_app_id, store_app_id),
                             store_name = COALESCE(:store_name, store_name),
                             exe_version_info_name = COALESCE(
                                 :exe_version_info_name, exe_version_info_name
@@ -392,6 +393,7 @@ class GameSessionRegistry:
                         {
                             "id": app_id,
                             "store": app.store,
+                            "store_app_id": app.store_app_id,
                             "store_name": app.store_name,
                             "exe_version_info_name": app.exe_version_info_name,
                             "icon_png": app.icon_png,
@@ -404,6 +406,7 @@ class GameSessionRegistry:
             icon = f"{len(app.icon_png)} B icon" if app.icon_png else "no icon"
             logger.info(
                 f"Resolved app {app.exe_name}: store={app.store}"
+                f" store_app_id={app.store_app_id}"
                 f" store_name={app.store_name!r}"
                 f" exe_version_info_name={app.exe_version_info_name!r}, {icon}"
             )

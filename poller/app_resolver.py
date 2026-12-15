@@ -56,8 +56,10 @@ STEAM_GAME_PATH = re.compile(
     r"^(?P<steamapps>.+\\steamapps)\\common\\(?P<installdir>[^\\]+)\\",
     re.IGNORECASE,
 )
-# The two fields read from a Steam manifest, one per line: "name"<tabs>"Hollow Knight".
-STEAM_MANIFEST_FIELD = re.compile(r'^\s*"(name|installdir)"\s+"(.*)"$', re.MULTILINE)
+# The fields read from a Steam manifest, one per line: "name"<tabs>"Hollow Knight".
+STEAM_MANIFEST_FIELD = re.compile(
+    r'^\s*"(appid|name|installdir)"\s+"(.*)"$', re.MULTILINE
+)
 
 _user32 = ctypes.windll.user32
 _user32.PrivateExtractIconsW.argtypes = [
@@ -83,6 +85,7 @@ class ResolvedApp:
     exe_name: str  # The identity, e.g 'discord.exe'
     exe_path: str  # Input of the other fields. Changes over the app's life
     store: str | None  # Where the app was installed from: 'steam', None when unknown
+    store_app_id: str | None  # The app's id in that store, e.g '367520'
     store_name: str | None  # The app's name in that store
     exe_version_info_name: str | None
     icon_png: bytes | None
@@ -101,11 +104,12 @@ class AppResolver:
         self.exe_path = exe_path
 
     def resolve(self) -> ResolvedApp:
-        steam_name = self.steam_name()
+        steam_app_id, steam_name = self.steam_app() or (None, None)
         return ResolvedApp(
             exe_name=self.exe_name,
             exe_path=self.exe_path,
             store=STEAM_STORE if steam_name else None,
+            store_app_id=steam_app_id,
             store_name=steam_name,
             exe_version_info_name=self.exe_version_info_name(),
             icon_png=self.icon_png(),
@@ -168,17 +172,18 @@ class AppResolver:
                 return name
         return None
 
-    def steam_name(self) -> str | None:
+    def steam_app(self) -> tuple[str | None, str | None] | None:
         """
-        The game's name in Steam, the one its store page shows, for an exe Steam
-        installed: "Hollow Knight" for hollow_knight.exe, whose exe has no name. None
-        for other exes.
+        The game's Steam app id and its name there, the one its store page shows, for
+        an exe Steam installed: ("367520", "Hollow Knight") for hollow_knight.exe, whose
+        exe has no name. None for other exes.
 
         1. The exe's path gives its library and install folder:
            C:\\...\\steamapps\\common\\Hollow Knight\\hollow_knight.exe.
         2. Each appmanifest_<app id>.acf in that steamapps folder describes one
            installed game: "name" "Hollow Knight", "installdir" "Hollow Knight". The
-           first one, by file name, whose installdir is the exe's folder gives the name.
+           first one, by file name, whose installdir is the exe's folder gives the id
+           and the name.
 
         See docs/apps.md, "Steam games".
         """
@@ -191,7 +196,7 @@ class AppResolver:
                 with open(manifest, encoding="utf-8") as file:
                     fields = dict(STEAM_MANIFEST_FIELD.findall(file.read()))
                 if fields.get("installdir", "").lower() == match["installdir"].lower():
-                    return fields.get("name")
+                    return fields.get("appid"), fields.get("name")
         except (OSError, UnicodeDecodeError) as error:
             logger.warning(
                 f"Could not read the Steam manifests of {self.exe_path}: {error}"

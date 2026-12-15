@@ -67,7 +67,7 @@ app at once, the uninstalled ones too, whose exe can't be read again. Each colum
 its source's name, so where a name comes from stays known.
 
 The poller writes `exe_stem` when it adds an app (`AppResolver.exe_stem`), then
-`store` and `store_name`, and `exe_version_info_name`, once per run.
+`store`, `store_app_id` and `store_name`, and `exe_version_info_name`, once per run.
 `AppResolver.exe_version_info_name()` reads `FileDescription`, else `ProductName`, else
 `None`. A `None` keeps the stored name. Migrations 17 to 19 split them out of
 `app.name`, which held the name read, else the file name (2026-12-14).
@@ -94,19 +94,24 @@ apps by `app_id`, so they stay two entries, with the same label.
 
 ### Stores
 
-An exe installed by a store, such as Steam, has `app.store` set (`'steam'`), and
-`app.store_name`, the name its store page shows. It comes before the exe's: a store's
-name is the one a publisher chose, the exe's is often a build name. An exe sits in one
-store's install folder at most, so these two columns serve every store, and a new store
-needs no migration. `store` has no `CHECK`: its values are the ones listed here.
+An exe installed by a store, such as Steam, has `app.store` set (`'steam'`),
+`app.store_app_id`, its id in that store (`'367520'`), and `app.store_name`, the name its
+store page shows. The name comes before the exe's: a store's name is the one a publisher
+chose, the exe's is often a build name. The id stays when the store renames the game, so
+it says which store entry gave the name. An exe sits in one store's install folder at
+most, so these three columns serve every store, and a new store needs no migration.
+`store` has no `CHECK`: its values are the ones listed here. `store_app_id` is `TEXT`,
+since other stores' ids aren't numbers, and not unique: every exe in a game's folder gets
+the game's id.
 
 | `store` | Read by |
 | --- | --- |
-| `'steam'` | `AppResolver.steam_name()`, below |
+| `'steam'` | `AppResolver.steam_app()`, below |
 
 #### Steam
 
-For a game Steam installed, `AppResolver.steam_name()` reads the name Steam has for it.
+For a game Steam installed, `AppResolver.steam_app()` reads the id and the name Steam has
+for it.
 Of the 7 Steam games the poller had seen, the exe named 2 (Celeste, and "DARK SOULS(TM):
 REMASTERED"), and the others gave nothing: `hollow_knight`, `RainWorld`, `GeometryDash`,
 `TheGame` (You Have to Win the Game). Steam names all 7 (2026-12-14).
@@ -122,8 +127,8 @@ format:
 ```
 
 The exe's path gives the library and the install folder, so no Steam setting is read,
-and a library on another drive works the same. The name is the manifest's whose
-`installdir` is the exe's folder.
+and a library on another drive works the same. The id and the name are the manifest's
+whose `installdir` is the exe's folder.
 
 - Every exe in a game's folder gets the game's name: Celeste's mod loader,
   `EverestSplash.exe`, is "Celeste" too. Its display name can tell them apart.
