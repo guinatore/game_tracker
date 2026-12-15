@@ -140,6 +140,20 @@ whose `installdir` is the exe's folder.
   characters a file name can't hold: `Hollow Knight Silksong.url` for "Hollow Knight:
   Silksong". And a game has one only if it was made at install.
 
+Valve doesn't document this file, only the KeyValues format it is written in, informally
+(searched 2026-12-15). Launchers and mod managers read the same three keys, so it is
+unlikely to change, but Valve did change `libraryfolders.vdf` around 2021, from a flat
+list to nested blocks. So `read_app()` is lenient where Steam may differ, and logs a
+warning when it finds nothing:
+
+- Keys match in any case: an old example on the web spells `"AppID"`. No real manifest
+  was seen with it: the 25 manifests checked spell `appid`, `name` and `installdir`.
+- A key's first line wins, the top-level one: a nested block could repeat `"name"`.
+- An exe under `steamapps\common` that no manifest installs logs a warning. Either the
+  game's files outlived its manifest, or the format changed.
+- Not handled: KeyValues escapes `"` and `\` in values, so a name holding one would show
+  `\"`. None of the 25 does.
+
 ## Icon
 
 `AppResolver.icon_png()` returns the exe's first icon as a PNG: its largest image, up to

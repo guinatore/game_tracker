@@ -18,8 +18,11 @@ GAME_PATH = re.compile(
     r"^(?P<steamapps>.+\\steamapps)\\common\\(?P<installdir>[^\\]+)\\",
     re.IGNORECASE,
 )
-# The fields read from a manifest, one per line: "name"<tabs>"Hollow Knight".
-MANIFEST_FIELD = re.compile(r'^\s*"(appid|name|installdir)"\s+"(.*)"$', re.MULTILINE)
+# The fields read from a manifest, one per line: "name"<tabs>"Hollow Knight". Keys
+# in any case: an older client may have written "AppID" (docs/apps.md).
+MANIFEST_FIELD = re.compile(
+    r'^\s*"(appid|name|installdir)"\s+"(.*)"$', re.MULTILINE | re.IGNORECASE
+)
 
 
 def read_app(exe_path: str) -> tuple[str | None, str | None] | None:
@@ -42,9 +45,19 @@ def read_app(exe_path: str) -> tuple[str | None, str | None] | None:
     try:
         for manifest in sorted(manifests):
             with open(manifest, encoding="utf-8") as file:
-                fields = dict(MANIFEST_FIELD.findall(file.read()))
+                text = file.read()
+            fields = {}
+            # A key's first line is the game's: a later one sits in a nested block.
+            for key, value in MANIFEST_FIELD.findall(text):
+                fields.setdefault(key.lower(), value)
             if fields.get("installdir", "").lower() == match["installdir"].lower():
                 return fields.get("appid"), fields.get("name")
     except (OSError, UnicodeDecodeError) as error:
         logger.warning(f"Could not read the Steam manifests of {exe_path}: {error}")
+    else:
+        # A game's files can outlive its manifest, or Steam changed the format.
+        logger.warning(
+            f"No Steam manifest in {match['steamapps']} installs"
+            f" {match['installdir']!r}, for {exe_path}"
+        )
     return None
