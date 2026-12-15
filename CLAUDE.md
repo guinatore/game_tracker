@@ -116,9 +116,10 @@ One word per concept, in code, comments, docs and commit messages.
   `exe_version_info_name` (from its version resource).
 - An index comes with a measurement (before/after, on a simulated year) written in the
   migration's comment, with the date.
-- **A migration changes only what it says.** Run `scripts/schema_diff.py` on a prod copy:
-  it prints the lines of the stored CREATE statements each migration removes and adds.
-  A table rebuild shows only its intended change; its output goes in the reply.
+- **A migration changes only what it says.** Run `scripts/migration_diff.py` on a prod
+  copy: it prints the lines of the stored CREATE statements each migration removes and
+  adds, the tables whose row count changes, and the rows left pointing to no row. A
+  table rebuild shows only its intended change; its output goes in the reply.
 
 ## API (`backend/api/`)
 - **One module per concern**, its routes and the functions only they use: `ongoing`,
@@ -242,9 +243,9 @@ cd frontend; npm run inspect
 # --hover PAGE:X,Y adds a screenshot with the mouse at X,Y, for tooltips.
 .venv\Scripts\python.exe scripts\screenshot_diff.py 5173 5175
 
-# What each pending migration changes in the schema, on a copy (the DB is only read).
-# Default: the dev DB. Pass prod's path to check a migration before the deploy.
-.venv\Scripts\python.exe -m scripts.schema_diff %LOCALAPPDATA%\GameTracker\database\game_tracker.db
+# What each pending migration changes in the schema and the row counts, on a copy (the
+# DB is only read). Default: the dev DB. Pass prod's path to check before the deploy.
+.venv\Scripts\python.exe -m scripts.migration_diff %LOCALAPPDATA%\GameTracker\database\game_tracker.db
 
 # Import cost of a module
 .venv\Scripts\python.exe -X importtime -m poller --help
