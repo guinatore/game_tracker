@@ -266,7 +266,8 @@ again, like an uninstalled game, keeps its session's name and no path.
 `GET /api/apps` lists the apps for the Apps page: `recently_opened`, the apps in the
 foreground in the last 30 days, the most foreground time first, then `all`, by name. Each
 has `app_id`, `name`, and the two names it comes from: `default_name`, the name without
-`display_name`, and `display_name`.
+`display_name`, and `display_name`. `default_name_source` says which column gave the
+default name: the store (`'steam'`), `'version_info'` or `'stem'`.
 
 `PUT /api/apps/{app_id}/display-name` with `{"display_name": "..."}` sets the name,
 trimmed, and returns the app as the list has it. `null`, a blank name or the default name
