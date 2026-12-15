@@ -54,13 +54,13 @@ const selectedTags = ref<string[]>([])
 /*
 Ticks over when the local calendar day changes, so `range` recomputes and
 every dependent query re-runs. Without this a dashboard left open across
-midnight keeps querying yesterday.
+midnight keeps querying yesterday. Assigned every minute: a ref only notifies
+when its value changes, so the same day's string triggers nothing.
 */
 const dayKey = ref(new Date().toDateString())
 
 window.setInterval(() => {
-  const current = new Date().toDateString()
-  if (current !== dayKey.value) dayKey.value = current
+  dayKey.value = new Date().toDateString()
 }, 60_000)
 
 export function useFilters() {

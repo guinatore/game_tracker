@@ -171,6 +171,9 @@ One word per concept, in code, comments, docs and commit messages.
   colour, not a grey.
 - **Styles**: shared rules in `base.css`, a component's own rules scoped in it. No
   inline styles for static values, no `:deep` without a reason.
+- **Columns that line up** (the Apps page): one grid on the list, each row and header a
+  `subgrid` of it. What changes per row (a renamed app's × and default name) stays
+  inside its column's cell.
 - **UI text is minimal**, British spelling ("colour"; identifiers stay `color`). No hint
   or bracketed explanation the user doesn't need: people experiment.
 - **No new dependency** without asking. Use `npx --no-install`, or `npm run` from
@@ -230,6 +233,8 @@ cd frontend; npm run dev                           # :5173, proxies /api to :800
 # fresh checkout or worktree, `npm run build` once first.
 # After a rebase or a branch switch under a running Vite, restart it: its watcher can
 # keep an intermediate version of a file's styles.
+# Stopping a background `npm run dev` can leave its node process listening: stop the
+# process that owns the port.
 
 # Frontend types (not part of the build)
 cd frontend; npm run typecheck
