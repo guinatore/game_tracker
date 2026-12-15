@@ -25,10 +25,11 @@ def get_open_session_clause():
 
 def get_app_default_name_column():
     """
-    An app's name when no person chose one, for a query on `app`: the name read from
-    the exe, else the exe file name (docs/apps.md). Never NULL. Without an alias.
+    An app's name when no person chose one, for a query on `app`: its store's name,
+    else the name read from the exe, else the exe file name (docs/apps.md). Never
+    NULL. Without an alias.
     """
-    return "coalesce(app.exe_version_info_name, app.exe_stem)"
+    return "coalesce(app.store_name, app.exe_version_info_name, app.exe_stem)"
 
 
 def get_app_name_column():

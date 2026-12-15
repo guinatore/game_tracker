@@ -25,6 +25,7 @@ import win32gui
 import win32ui
 from PIL import Image
 
+from poller.store import steam
 from poller.win_api import AppWindow
 
 logger = logging.getLogger(__name__)
@@ -70,6 +71,9 @@ class ResolvedApp:
 
     exe_name: str  # The identity, e.g 'discord.exe'
     exe_path: str  # Input of the other fields. Changes over the app's life
+    store: str | None  # Where the app was installed from: 'steam', None when unknown
+    store_app_id: str | None  # The app's id in that store, e.g '367520'
+    store_name: str | None  # The app's name in that store
     exe_version_info_name: str | None
     icon_png: bytes | None
 
@@ -87,9 +91,13 @@ class AppResolver:
         self.exe_path = exe_path
 
     def resolve(self) -> ResolvedApp:
+        steam_app_id, steam_name = steam.read_app(self.exe_path) or (None, None)
         return ResolvedApp(
             exe_name=self.exe_name,
             exe_path=self.exe_path,
+            store=steam.STORE if steam_name else None,
+            store_app_id=steam_app_id,
+            store_name=steam_name,
             exe_version_info_name=self.exe_version_info_name(),
             icon_png=self.icon_png(),
         )
