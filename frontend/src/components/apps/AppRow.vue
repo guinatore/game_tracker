@@ -1,7 +1,9 @@
 <script setup lang="ts">
 /*
 An app's name, as text to edit. Saved when the field changes: Enter, or leaving it.
-A renamed app shows its default name beside, and × to go back to it.
+A renamed app shows its default name beside, and × to go back to it. With the
+sources shown, where the default name comes from, and the exe path. A row of
+AppsView's grid: one cell per column.
 */
 import { computed, ref } from 'vue'
 import { setAppDisplayName } from '@/api/client'
@@ -9,7 +11,13 @@ import type { AppListItem } from '@/api/types'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { DAY_FORMAT, TIME_FORMAT, fromBackendTimestamp } from '@/utils/datetime'
 
-const props = defineProps<{ app: AppListItem; showExePath: boolean }>()
+const props = defineProps<{ app: AppListItem; showSources: boolean }>()
+
+const NAME_SOURCES: Record<AppListItem['default_name_source'], string> = {
+  steam: 'Steam',
+  version_info: 'Exe details',
+  stem: 'File name',
+}
 const emit = defineEmits<{ renamed: [] }>()
 
 const error = ref<string>()
@@ -33,21 +41,26 @@ async function save(displayName: string | null): Promise<void> {
 
 <template>
   <div class="app-row">
-    <AppIcon :app-id="app.app_id" />
-    <input
-      class="app-row__name"
-      :value="app.name"
-      :aria-label="`Name of ${app.default_name}`"
-      @change="save(($event.target as HTMLInputElement).value)"
-    />
-    <template v-if="app.display_name !== null">
-      <button type="button" class="app-row__reset" :aria-label="`Back to ${app.default_name}`" @click="save(null)">
-        ×
-      </button>
-      <span class="muted app-row__default">{{ app.default_name }}</span>
+    <div class="app-row__names">
+      <AppIcon :app-id="app.app_id" />
+      <input
+        class="app-row__name"
+        :value="app.name"
+        :aria-label="`Name of ${app.default_name}`"
+        @change="save(($event.target as HTMLInputElement).value)"
+      />
+      <template v-if="app.display_name !== null">
+        <button type="button" class="app-row__reset" :aria-label="`Back to ${app.default_name}`" @click="save(null)">
+          ×
+        </button>
+        <span class="muted app-row__default">{{ app.default_name }}</span>
+      </template>
+      <span v-if="error" class="app-row__error">{{ error }}</span>
+    </div>
+    <template v-if="showSources">
+      <span class="muted app-row__source">{{ NAME_SOURCES[app.default_name_source] }}</span>
+      <span class="muted app-row__path" :title="app.exe_path ?? undefined">{{ app.exe_path }}</span>
     </template>
-    <span v-if="error" class="app-row__error">{{ error }}</span>
-    <span v-if="showExePath" class="muted app-row__path" :title="app.exe_path ?? undefined">{{ app.exe_path }}</span>
     <span v-if="app.is_open" class="app-row__seen app-row__seen--open">open</span>
     <span v-else class="muted app-row__seen">{{ lastSeen }}</span>
   </div>
@@ -55,9 +68,10 @@ async function save(displayName: string | null): Promise<void> {
 
 <style scoped>
 .app-row {
-  display: flex;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: var(--space-3);
   /* The highlight overflows the content, which stays aligned with the section titles. */
   margin: 0 calc(-1 * var(--space-2));
   padding: var(--space-1) var(--space-2);
@@ -69,8 +83,15 @@ async function save(displayName: string | null): Promise<void> {
   background: var(--surface-hover);
 }
 
+.app-row__names {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
 .app-row__name {
-  flex: 0 1 320px;
+  width: 320px;
   min-width: 0;
   font: inherit;
   color: var(--text-primary);
@@ -94,6 +115,10 @@ async function save(displayName: string | null): Promise<void> {
 }
 
 .app-row__default {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13px;
 }
 
@@ -102,9 +127,11 @@ async function save(displayName: string | null): Promise<void> {
   font-size: 13px;
 }
 
+.app-row__source {
+  font-size: 13px;
+}
+
 .app-row__path {
-  flex: 1 1 0;
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -112,8 +139,7 @@ async function save(displayName: string | null): Promise<void> {
 }
 
 .app-row__seen {
-  flex: none;
-  margin-left: auto;
+  justify-self: end;
   font-size: 13px;
 }
 

@@ -3,7 +3,7 @@
 Every app, to rename it. Fetched once, after each rename and on Refresh, not
 polled: a reload would reset a name being typed.
 */
-import { onMounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, ref, shallowRef } from 'vue'
 import { fetchApps } from '@/api/client'
 import type { AppList } from '@/api/types'
 import AppRow from '@/components/apps/AppRow.vue'
@@ -11,7 +11,16 @@ import PanelState from '@/components/ui/PanelState.vue'
 
 const apps = shallowRef<AppList>()
 const error = shallowRef<Error>()
-const showExePaths = ref(false)
+const showSources = ref(false)
+
+const sections = computed(() =>
+  apps.value
+    ? [
+        { title: 'Recently opened', apps: apps.value.recently_opened },
+        { title: 'All apps', apps: apps.value.all },
+      ]
+    : [],
+)
 
 async function load(): Promise<void> {
   try {
@@ -29,15 +38,15 @@ onMounted(load)
   <div class="stack">
     <div class="filters">
       <h1>Apps</h1>
-      <div class="segmented apps__exe-paths">
+      <div class="segmented apps__sources">
         <button
           type="button"
           class="segmented__option"
-          :class="{ 'is-selected': showExePaths }"
-          :aria-pressed="showExePaths"
-          @click="showExePaths = !showExePaths"
+          :class="{ 'is-selected': showSources }"
+          :aria-pressed="showSources"
+          @click="showSources = !showSources"
         >
-          Show exe path
+          Show sources
         </button>
       </div>
       <div class="segmented">
@@ -48,42 +57,65 @@ onMounted(load)
     <section class="panel">
       <PanelState v-if="error" kind="error" message="Could not load the apps." :hint="error.message" />
       <PanelState v-else-if="!apps" kind="loading" message="Loading…" />
-      <template v-else>
-        <div class="section-title">
-          <h2>Recently opened</h2>
-          <span class="muted apps__last-seen">Last seen</span>
-        </div>
-        <AppRow
-          v-for="app in apps.recently_opened"
-          :key="app.app_id"
-          :app="app"
-          :show-exe-path="showExePaths"
-          @renamed="load"
-        />
-
-        <div class="section-title apps__all">
-          <h2>All apps</h2>
-          <span class="muted apps__last-seen">Last seen</span>
-        </div>
-        <AppRow v-for="app in apps.all" :key="app.app_id" :app="app" :show-exe-path="showExePaths" @renamed="load" />
-      </template>
+      <div v-else class="apps__list" :class="{ 'apps__list--sources': showSources }">
+        <template v-for="section in sections" :key="section.title">
+          <div class="section-title apps__header">
+            <h2>{{ section.title }}</h2>
+            <template v-if="showSources">
+              <span class="muted apps__column">Name source</span>
+              <span class="muted apps__column">Exe path</span>
+            </template>
+            <span class="muted apps__column apps__last-seen">Last seen</span>
+          </div>
+          <AppRow
+            v-for="app in section.apps"
+            :key="app.app_id"
+            :app="app"
+            :show-sources="showSources"
+            @renamed="load"
+          />
+        </template>
+      </div>
     </section>
   </div>
 </template>
 
 <style scoped>
-.apps__exe-paths {
+.apps__sources {
   margin-left: auto;
 }
 
-.apps__last-seen {
-  margin-left: auto;
-  font-size: 13px;
+/* One grid for both sections, so their columns line up: each header and AppRow is a
+subgrid of it. Columns: the name, then the source and the path, then last seen. On a
+narrow page the name shrinks before the path does, down to the path's minimum. */
+.apps__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
 }
 
-.apps__all {
+.apps__list--sources {
+  grid-template-columns: minmax(0, max-content) auto minmax(10em, 1fr) auto;
+}
+
+.apps__header {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+.apps__header:not(:first-child) {
   margin-top: var(--space-5);
   padding-top: var(--space-5);
   border-top: 1px solid var(--border);
+}
+
+.apps__column {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.apps__last-seen {
+  justify-self: end;
 }
 </style>
