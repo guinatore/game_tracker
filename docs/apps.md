@@ -106,12 +106,12 @@ the game's id.
 
 | `store` | Read by |
 | --- | --- |
-| `'steam'` | `AppResolver.steam_app()`, below |
+| `'steam'` | `steam.read_app()` (`poller/store/steam.py`), below |
 
 #### Steam
 
-For a game Steam installed, `AppResolver.steam_app()` reads the id and the name Steam has
-for it.
+For a game Steam installed, `steam.read_app()` reads the id and the name Steam has for
+it.
 Of the 7 Steam games the poller had seen, the exe named 2 (Celeste, and "DARK SOULS(TM):
 REMASTERED"), and the others gave nothing: `hollow_knight`, `RainWorld`, `GeometryDash`,
 `TheGame` (You Have to Win the Game). Steam names all 7 (2026-12-14).
