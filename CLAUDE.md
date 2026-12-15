@@ -111,6 +111,9 @@ One word per concept, in code, comments, docs and commit messages.
   first.
 - Names say the concept: `exe_name`, not `key`. Booleans `is_*` (stored 0/1, `CHECK`
   constrained); durations `*_duration_seconds`; timestamps `*_at`, naive local text.
+- Columns read from the exe share the `exe_` prefix: `exe_name` (the identity,
+  lowercased: `discord.exe`), `exe_stem` (`Discord`), `exe_path`,
+  `exe_version_info_name` (from its version resource).
 - An index comes with a measurement (before/after, on a simulated year) written in the
   migration's comment, with the date.
 - **A migration changes only what it says.** Run `scripts/schema_diff.py` on a prod copy:

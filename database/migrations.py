@@ -313,6 +313,56 @@ MIGRATIONS = [
             CHECK (display_name = trim(display_name) AND display_name <> '');
         """,
     ),
+    Migration(
+        # app.name is the name read from the exe, else the exe file name: the two can't
+        # be told apart. The file name gets its own column, from the sessions' name:
+        # every app has sessions, and they all have that name (55 apps in prod on
+        # 2026-12-14, none with two session names).
+        "app.exe_stem: the exe file name without .exe, from the sessions' name",
+        """
+        ALTER TABLE app ADD COLUMN exe_stem TEXT;
+        UPDATE app SET exe_stem = (
+            SELECT max(game_session.name) FROM game_session
+            WHERE game_session.app_id = app.id
+        );
+        """,
+    ),
+    Migration(
+        # The table is copied into a new one: SQLite can't drop a NOT NULL, nor add one.
+        "app.name renamed exe_version_info_name and nullable, app.exe_stem NOT NULL",
+        """
+        CREATE TABLE app_new (
+            id INTEGER PRIMARY KEY,
+            exe_name TEXT NOT NULL,
+            exe_path TEXT,
+            exe_version_info_name TEXT,
+            icon_png BLOB,
+            display_name TEXT
+                CHECK (display_name = trim(display_name) AND display_name <> ''),
+            exe_stem TEXT NOT NULL
+        );
+        INSERT INTO app_new (
+            id, exe_name, exe_path, exe_version_info_name, icon_png, display_name,
+            exe_stem
+        )
+        SELECT id, exe_name, exe_path, name, icon_png, display_name, exe_stem
+        FROM app;
+        DROP TABLE app;
+        ALTER TABLE app_new RENAME TO app;
+        CREATE UNIQUE INDEX app_exe_name ON app (exe_name);
+        """,
+    ),
+    Migration(
+        # The apps whose exe gave no name hold their file name in
+        # exe_version_info_name. An exe whose name is its file name (Celeste, Discord)
+        # loses it too, until the poller reads it again: the dashboard shows the same
+        # name meanwhile.
+        "app.exe_version_info_name NULL where it is the file name",
+        """
+        UPDATE app SET exe_version_info_name = NULL
+        WHERE exe_version_info_name = exe_stem;
+        """,
+    ),
 ]
 
 
