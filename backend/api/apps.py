@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from backend.api.helpers import (
     get_app_default_name_column,
+    get_app_default_name_source_column,
     get_app_name_column,
     get_open_session_clause,
 )
@@ -48,12 +49,14 @@ def get_app_icon(app_id: int):
 def get_app_list_columns() -> str:
     """
     An app's own columns, for a query joining `app`: `name` as every endpoint has
-    it, the two names it comes from, and the exe it was read from.
+    it, the two names it comes from, where the default one comes from, and the exe it
+    was read from.
     """
     return f"""
         app.id AS app_id,
         {get_app_name_column()},
         {get_app_default_name_column()} AS default_name,
+        {get_app_default_name_source_column()} AS default_name_source,
         app.display_name,
         app.exe_path
     """
