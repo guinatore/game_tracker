@@ -10,8 +10,8 @@ an exe it has never seen, or the dashboard can stop rendering.
 ## What we ran by hand before deploying #89–#93 (2026-12-14)
 
 1. Copy prod's DB with SQLite's backup API, opened read-only.
-2. `scripts/schema_diff.py` (#99) on the copy: each pending migration changes only what
-   it says.
+2. `scripts/schema_diff.py` (#99, now `migration_diff.py`) on the copy: each pending
+   migration changes only what it says.
 3. Every GET endpoint, through the deployed commit on the unmigrated copy and through
    origin/main on the migrated copy: the sha256 of each JSON body, best of 10 times.
 4. Main's poller for 20 s on the migrated copy: a session and a foreground interval
