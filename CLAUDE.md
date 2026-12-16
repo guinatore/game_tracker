@@ -260,6 +260,10 @@ cd frontend; npm run inspect
 # Its data folder is %TEMP%\game-tracker-simulated-year: serve it with --data-dir.
 .venv\Scripts\python.exe -m scripts.simulate_year
 
+# Each endpoint's median time and response size, per Dashboard period, on the simulated
+# year (or --data-dir): the before and after of a query change.
+.venv\Scripts\python.exe -m scripts.time_endpoints
+
 # Import cost of a module
 .venv\Scripts\python.exe -X importtime -m poller --help
 
