@@ -65,33 +65,57 @@ dashboard only reads the row while the event says paused.
 
 ## Why an event, and not the other choices
 
-| Choice | Sees a dead poller | Cost per poll | Survives a server restart | Migration | Lets the server pause later |
-|---|---|---|---|---|---|
-| **Named event** (chosen) | At once, for sure | None | Yes: kernel state | No | Yes: set or reset it, the poller wakes up |
-| DB status row with a heartbeat | After a threshold (a minute or two) | One more write per poll, or a coarser threshold | Yes | Yes | Only if the paused poller wakes up to read the DB |
-| Derive it from `game_session.last_updated_at` | After a threshold | None | Yes | No | No |
-| State sent in the notify POST, kept by the server | Never, without heartbeat POSTs | None | No: lost on restart | No | No |
-| An HTTP listener in the poller | When a request fails | A thread and a port | Yes | No | Yes |
-| The single-instance mutex alone | At once | None | Yes | No | No: running only, not paused |
+The goal is to see whether tracking is paused. Seeing that no poller runs comes with it,
+but it is not what the choice was made for: a broken poller has never been seen (below),
+and a release is checked for one before it ships (`docs/release-testing.md`, step 4).
 
-- **A heartbeat row** was the first plan (`todo.md`). The poller writes every poll anyway,
-  but the status row sits in its own table page: one more 4 KB page in each commit's WAL
-  frame. It also needs a "too old" threshold, and the dashboard says "tracking" for that
-  long after a crash. Its one advantage: it sees a poller that is alive but stuck.
-- **Session timestamps** look dead whenever no app has been in the foreground yet, and mix
-  two concepts.
+The criteria, most important first:
+
+1. The server knows whether tracking is paused, and isn't wrong after a crash.
+2. No "too old" threshold: what the dashboard shows is true now, not probably true.
+3. A Pause button on the dashboard stays simple.
+4. No schema change for a state that only matters now.
+5. Second: a poller that doesn't run shows as not running.
+
+| Choice | Paused known | Wrong after a crash | Threshold | Pause from the dashboard | Migration | Not running seen |
+|---|---|---|---|---|---|---|
+| **Named event** (chosen) | Yes | No: the event goes with the process | No | Yes: the server sets or resets it, the paused poller wakes up | No | At once |
+| DB status row (paused, last poll) | Yes | Until the threshold | Yes | The paused poller reads the DB every second or so | Yes | After the threshold |
+| State in the notify POST, kept by the server | Yes | Yes: a dead poller sends nothing | Only with heartbeat POSTs | No | No | Only with heartbeat POSTs |
+| An HTTP listener in the poller | Yes | No | No | Yes | No | When a request fails |
+| The single-instance mutex alone | No | No | No | No | No | At once |
+| `game_session.last_updated_at` | No: a pause looks like no open app | Until the threshold | Yes | No | No | After the threshold |
+
+- **A DB status row** was the first plan (`todo.md`), and it would work. After a crash the
+  row keeps saying "tracking" or "paused" until the "too old" threshold passes. Its one
+  strength: a heartbeat sees a poller that is alive but stuck.
 - **The notify POST** only reaches a running server: a server started after the poller
-  knows nothing until the next change, and a dead poller sends nothing.
-- **A listener in the poller** adds a thread and a port, and a second channel from the
-  server to the poller. CLAUDE.md keeps the poller and the server to the DB, the notify
-  POST and this event.
+  knows nothing until the next change, and a server restart forgets it.
+- **A listener in the poller** adds a thread, a port, and a second channel from the server
+  to the poller. CLAUDE.md keeps the poller and the server to the DB, the notify POST and
+  this event.
 - **The mutex** already tells whether a poller runs (`poller/lock.py`), but not whether it
   is paused. The event answers both, with the same mechanism.
 
+The event and a DB row both work. The event is simpler: no threshold, no state left
+behind by a crash, and a Pause button needs no polling.
+
+## How often the poller breaks
+
+From prod's `poller.log`, 2026-10-25 to 2026-12-16:
+
+- 71 starts, no "Poller crashed" line, no error. Each run ended with a shutdown or a
+  logoff, a deploy's restart or a test: a killed poller logs nothing
+  (`docs/power-states.md`).
+- Two "Poll gap" warnings, both sleeps: 297 s on 2026-11-10 (the test in
+  `docs/power-states.md`), 105 s on 2026-11-14 (Modern Standby from 17:50:23 to 17:52:05
+  in the System log). No stall.
+
+The likely way to lose the poller is a release whose poller fails to start or migrate.
+
 ## Limits
 
-- **A stuck poller shows "tracking".** The process is alive and holds the event. Only a
-  heartbeat would see it; none has been seen so far.
+- **A stuck poller shows "tracking".** Alive, it holds the event. None seen (above).
 - **Same machine, same Windows session.** The event is in the `Local\` namespace, like the
   lock. A server running as a Windows service, or as another user, wouldn't see it.
 - **Windows only**, like the rest of the poller.
