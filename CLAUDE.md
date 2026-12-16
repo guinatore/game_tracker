@@ -116,8 +116,8 @@ One word per concept, in code, comments, docs and commit messages.
 - Columns read from the exe share the `exe_` prefix: `exe_name` (the identity,
   lowercased: `discord.exe`), `exe_stem` (`Discord`), `exe_path`,
   `exe_version_info_name` (from its version resource).
-- An index comes with a measurement (before/after, on a simulated year) written in the
-  migration's comment, with the date.
+- An index comes with a measurement (`scripts/time_endpoints.py --compare origin/main`,
+  on a simulated year built on main) written in the migration's comment, with the date.
 - **A migration changes only what it says.** Run `scripts/migration_diff.py` on a prod
   copy: it prints the lines of the stored CREATE statements each migration removes and
   adds, the tables whose row count changes, and the rows left pointing to no row. A

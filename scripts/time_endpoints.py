@@ -14,6 +14,11 @@ Two uses:
 - the cost of a new endpoint, once _calls() lists it. On a ref without it, its line
   shows "-".
 
+Each run times a copy of the data folder's DB, migrated by the code it times: with
+--compare, each side has its own schema, so an index shows. The DB itself is only opened
+read-only, so it is never migrated, even prod's. It must not have run a migration the
+ref doesn't have, or the ref's migrate() refuses it: build the simulated year on main.
+
 A call is the route's function and FastAPI's JSON encoding, in this process: what the
 server spends on a request, without the HTTP around it.
 
@@ -28,15 +33,19 @@ import datetime as dt
 import importlib
 import json
 import os
+import pathlib
+import sqlite3
 import statistics
 import subprocess
 import sys
 import tempfile
 import time
+from contextlib import closing
 
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 
+from database import migrations
 from database.config import DATA_DIR_ENV_VAR, database_path
 
 RUNS = 15
@@ -112,6 +121,24 @@ def _run() -> Results:
     return results
 
 
+def _run_on_migrated_copy(source: str) -> Results:
+    """
+    _run() on a copy of the DB at `source`, migrated by the code this process imports.
+    The copy uses SQLite's backup API rather than database/snapshot.py's: on --compare,
+    this process imports a ref's database package, whose private helpers may differ.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        os.environ[DATA_DIR_ENV_VAR] = folder
+        os.makedirs(os.path.dirname(database_path()))
+        # Read-only: SQLite refuses any write to the source through this connection.
+        source_uri = f"{pathlib.Path(source).resolve().as_uri()}?mode=ro"
+        with closing(sqlite3.connect(source_uri, uri=True)) as original:
+            with closing(sqlite3.connect(database_path())) as copy:
+                original.backup(copy)
+                migrations.migrate(copy)
+        return _run()
+
+
 def _run_in(root: str, data_dir: str) -> Results:
     """
     _run() in a new process that imports the code of the checkout at `root`: Python
@@ -182,16 +209,17 @@ def main() -> None:
 
         args.data_dir = DEFAULT_DATA_DIR
     os.environ[DATA_DIR_ENV_VAR] = args.data_dir
+    source = database_path()
     # sqlite3.connect() would create an empty DB, and every query would fail on it.
-    if not os.path.exists(database_path()):
-        parser.error(f"no DB at {database_path()}")
+    if not os.path.exists(source):
+        parser.error(f"no DB at {source}")
 
     if args.json:
-        print(json.dumps(_run()))
+        print(json.dumps(_run_on_migrated_copy(source)))
         return
-    print(database_path())
+    print(source)
     if args.compare is None:
-        for label, value in _run().items():
+        for label, value in _run_on_migrated_copy(source).items():
             print(f"{label:38} {_format(value)}")
         return
     ref_results, here_results = _compare(args.compare, args.data_dir)
