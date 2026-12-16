@@ -116,8 +116,8 @@ One word per concept, in code, comments, docs and commit messages.
 - Columns read from the exe share the `exe_` prefix: `exe_name` (the identity,
   lowercased: `discord.exe`), `exe_stem` (`Discord`), `exe_path`,
   `exe_version_info_name` (from its version resource).
-- An index comes with a measurement (before/after, on a simulated year) written in the
-  migration's comment, with the date.
+- An index comes with a measurement (`scripts/time_endpoints.py --compare origin/main`,
+  on a simulated year built on main) written in the migration's comment, with the date.
 - **A migration changes only what it says.** Run `scripts/migration_diff.py` on a prod
   copy: it prints the lines of the stored CREATE statements each migration removes and
   adds, the tables whose row count changes, and the rows left pointing to no row. A
@@ -259,6 +259,12 @@ cd frontend; npm run inspect
 # A year of made-up sessions at prod's rate, the "simulated year" to measure on.
 # Its data folder is %TEMP%\game-tracker-simulated-year: serve it with --data-dir.
 .venv\Scripts\python.exe -m scripts.simulate_year
+
+# Each endpoint's time and response size on the simulated year: before and after a
+# change (--compare), or for a new endpoint. How to read them and how long a run takes:
+# the script's docstring. Estimate it first; a change that may be slow starts with
+# --runs 1 --rounds 1.
+.venv\Scripts\python.exe -m scripts.time_endpoints --compare origin/main
 
 # Import cost of a module
 .venv\Scripts\python.exe -X importtime -m poller --help
