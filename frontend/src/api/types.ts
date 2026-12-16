@@ -29,6 +29,14 @@ export interface OngoingSession extends AppRef {
   open_since_seconds: number
 }
 
+/*
+GET /api/poller. not_running: no poller writes to the server's data folder
+(crashed, killed, not started).
+*/
+export interface PollerStatus {
+  status: 'tracking' | 'paused' | 'not_running'
+}
+
 /* GET /api/summary - foreground seconds grouped by app. */
 export interface AppTotal extends AppRef {
   duration: number
