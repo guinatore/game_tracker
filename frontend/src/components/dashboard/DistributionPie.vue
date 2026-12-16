@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Doughnut } from 'vue-chartjs'
 import type { ChartData, ChartOptions, TooltipItem } from 'chart.js'
+import { withAlpha } from '@/charts/color'
 import { chartTheme, tooltipTheme } from '@/charts/theme'
 import { OTHER_LABEL, toSlices, type Entry } from '@/charts/slices'
 import { registerChartJs } from '@/charts/register'
@@ -16,12 +17,20 @@ registerChartJs()
 const slices = computed(() => toSlices(props.entries))
 const total = computed(() => slices.value.reduce((sum, slice) => sum + slice.seconds, 0))
 
+/* The slice whose legend row is under the mouse: the others fade. */
+const hoveredSlice = ref<number>()
+const FADED_ALPHA = 0.22
+
 const chartData = computed<ChartData<'doughnut'>>(() => ({
   labels: slices.value.map((slice) => slice.name),
   datasets: [
     {
       data: slices.value.map((slice) => slice.seconds),
-      backgroundColor: slices.value.map((slice) => slice.color),
+      backgroundColor: slices.value.map((slice, index) =>
+        hoveredSlice.value === undefined || hoveredSlice.value === index
+          ? slice.color
+          : withAlpha(slice.color, FADED_ALPHA),
+      ),
       // A 2px ring in the surface colour separates adjacent slices without
       // adding a visible outline.
       borderColor: chartTheme().surface,
@@ -37,6 +46,9 @@ const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
   return {
     responsive: true,
     maintainAspectRatio: false,
+    // Colours change in a tenth of a second, so a hovered legend row's slice stands
+    // out at once (1 s by default).
+    animations: { colors: { duration: 100 } },
     cutout: '62%',
     plugins: {
       // Own legend below - it shows durations and shares, which the built-in
@@ -72,8 +84,14 @@ function share(seconds: number): string {
 
     <!-- Doubles as the table view: every slice carries its own value, so the
          chart never relies on color alone. -->
-    <ul class="distribution__legend">
-      <li v-for="slice in slices" :key="slice.appId ?? OTHER_LABEL" class="distribution__item">
+    <!-- Cleared on leaving the list, not a row: the gap between two rows keeps the last. -->
+    <ul class="distribution__legend" @mouseleave="hoveredSlice = undefined">
+      <li
+        v-for="(slice, index) in slices"
+        :key="slice.appId ?? OTHER_LABEL"
+        class="distribution__item"
+        @mouseenter="hoveredSlice = index"
+      >
         <span class="distribution__swatch" :style="{ background: slice.color }" aria-hidden="true" />
         <span class="distribution__name" :title="slice.name">{{ slice.name }}</span>
         <span class="distribution__value">{{ formatShort(slice.seconds) }}</span>
