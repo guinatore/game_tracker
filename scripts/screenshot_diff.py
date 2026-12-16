@@ -5,6 +5,10 @@ main on :5173 against a branch's on :5175.
 
     python scripts/screenshot_diff.py 5173 5175
     python scripts/screenshot_diff.py 5173 5175 dashboard --hover dashboard:420,700
+    python scripts/screenshot_diff.py 5173 5175 dashboard --click dashboard:450,53
+
+--click comes first: the period isn't in the URL, so a click on "7 days" (450,53 at
+the default size) chooses it before the page's screenshots and hovers.
 
 Drives a headless Edge (or Chrome) over the DevTools protocol, with websockets (from
 uvicorn[standard]) and Pillow (requirements.txt). Prints, per page, how many pixels
@@ -136,13 +140,32 @@ class Page(contextlib.ExitStack):
         )
 
     def open(self, url: str) -> None:
-        """Load `url`, then make the viewport as tall as the page.
+        self.call("Page.navigate", url=url)
+        self.settle()
+        self.__fit_to_page()
+
+    def click(self, x: int, y: int) -> None:
+        """Click at X,Y, wait for what it loads, then fit the viewport again."""
+        for event in ("mousePressed", "mouseReleased"):
+            self.call(
+                "Input.dispatchMouseEvent",
+                type=event,
+                x=x,
+                y=y,
+                button="left",
+                clickCount=1,
+            )
+        # The click's requests may not have started yet: settle waits QUIET_S anyway.
+        self.last_activity = time.monotonic()
+        self.settle()
+        self.__fit_to_page()
+
+    def __fit_to_page(self) -> None:
+        """Make the viewport as tall as the page.
 
         Not captureBeyondViewport: it resizes the viewport during the capture, Chart.js
         redraws, and a hovered tooltip shows at its old place.
         """
-        self.call("Page.navigate", url=url)
-        self.settle()
         height = self.call("Page.getLayoutMetrics")["cssContentSize"]["height"]
         if height > self.height:
             self.call(
@@ -176,6 +199,15 @@ def diff(first: Path, second: Path, out: Path) -> str:
     changed = sum(1 for value in mask.get_flattened_data() if value)
     Image.composite(Image.new("RGB", b.size, (255, 0, 0)), b, mask).save(out)
     return f"{changed} pixels differ, box {mask.getbbox()}"
+
+
+def _points_by_page(specs: list[str]) -> dict[str, list[tuple[int, int]]]:
+    """["dashboard:420,700", ...] → {"dashboard": [(420, 700), ...]}, in order."""
+    points: dict[str, list[tuple[int, int]]] = {}
+    for spec in specs:
+        page, point = spec.split(":")
+        points.setdefault(page, []).append(tuple(map(int, point.split(","))))
+    return points
 
 
 def close_browser(browser: subprocess.Popen) -> None:
@@ -219,6 +251,13 @@ def main() -> None:
         help="Also screenshot PAGE with the mouse at X,Y (a tooltip). Repeatable.",
     )
     parser.add_argument(
+        "--click",
+        action="append",
+        default=[],
+        metavar="PAGE:X,Y",
+        help="Click PAGE at X,Y before its screenshots (a period). Repeatable, in order.",
+    )
+    parser.add_argument(
         "--out",
         type=Path,
         default=Path(tempfile.gettempdir()) / "game-tracker-screenshots",
@@ -241,10 +280,7 @@ def main() -> None:
             f"unknown pages {sorted(unknown)}, choose among {', '.join(PAGES)}"
         )
     width, height = map(int, args.size.split("x"))
-    hovers: dict[str, list[tuple[int, int]]] = {}
-    for spec in args.hover:
-        page, point = spec.split(":")
-        hovers.setdefault(page, []).append(tuple(map(int, point.split(","))))
+    hovers, clicks = _points_by_page(args.hover), _points_by_page(args.click)
     args.out.mkdir(parents=True, exist_ok=True)
 
     # Deleted at exit: Edge writes tens of MB of profile.
@@ -286,6 +322,8 @@ def main() -> None:
                     print(f"{name} on :{port}")
                 with Page(width, height, args.verbose) as page:
                     page.open(f"http://localhost:{port}/{PAGES[name]}")
+                    for point in clicks.get(name, []):
+                        page.click(*point)
                     for shot, point in shots:
                         if point:
                             page.hover(*point)

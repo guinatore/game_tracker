@@ -249,6 +249,7 @@ cd frontend; npm run inspect
 # side by side (`npx --no-install vite --port 5175` in the branch's checkout), then this
 # screenshots every page on both in headless Edge and counts the pixels that differ.
 # --hover PAGE:X,Y adds a screenshot with the mouse at X,Y, for tooltips.
+# --click PAGE:X,Y clicks first, e.g. a period button (the period isn't in the URL).
 .venv\Scripts\python.exe scripts\screenshot_diff.py 5173 5175
 
 # What each pending migration changes in the schema and the row counts, on a copy (the
