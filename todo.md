@@ -13,9 +13,10 @@
 - activity over time: return the bucket CTE from a function (sql, params) and test it against a test DB
 - charts: make the number of apps shown before "Other" configurable (maxNamed = 7 in rankEntries, shared by the doughnut and the bars)
 - palettes in light mode: they were made for the dark background, the top app gets a gradient's light end. On the light chart background (#fcfcfb), measured 2026-12-11 (WCAG contrast, 3:1 is the usual minimum for chart marks): only Default holds (lowest 3.0, 1/7 colours under 3:1). Pastel 7/7 under 3:1 (lowest 1.2); Viridis, Plasma, Teal, Blue, Rose 3-4/7 (lowest 1.0-1.2); Rainbow 5/7; Cool, Spring, Sunset, Ocean 3-5/7 (Spring's #ffff00: 1.0, invisible). Lead: in light mode a gradient runs from its dark end and drops its palest stretch; Pastel has no usable version on white (hide it in light mode). The light block of tokens.css had light variants of Default's colours (#2a78d6, #eb6834, #1baf7a, #eda100, #e87ba4, #008300, #4a3aa7, #e34948), removed with the palettes (#60).
-- filter on which apps to retrieve: an apps parameter on /api/summary and /api/timeseries, and a picker in the dashboard. With it, maybe an index on game_session (app_id), to measure then.
-- custom filtering for time period: a from/to date picker next to the period presets. Also, the "today" view gets wiped when going from 11:59pm to midnight.
-- Apps page, tags: set an app's tags (game, web, productivity...), which TagFilter is waiting for (APPS_ENDPOINT_AVAILABLE in api/client.ts). Maybe also its exe and total time.
+- dashboard filters, by app then by tag (set on the Apps page, suggested by the poller): what is decided and what is open in docs/filters.md.
+- save the dashboard's filters (period, apps, tags) in the URL: a view can be bookmarked, and a reload keeps it.
+- Apps page: each app's total time.
+- custom period: a from/to date picker next to the period presets, on the Dashboard. Maybe on the Timeline too, with longer buckets and a time picker, to see a night's sessions. Also, the "today" view gets wiped when going from 11:59pm to midnight.
 - linux compatibility?
 - dev tools in the venv: a requirements-dev.txt with black (26.5.1 here, installed by hand) and isort (VS Code's isort.path points to .venv, not installed). Then one formatting commit: at 88, black reformats 5 committed files.
 - number of sessions
