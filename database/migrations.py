@@ -377,6 +377,48 @@ MIGRATIONS = [
         ALTER TABLE app ADD COLUMN store_name TEXT;
         """,
     ),
+    Migration(
+        # Tags group apps in the Dashboard's filter (docs/filters.md), any number per
+        # app. default_key names a tag this code ships, the same on every machine and
+        # through a rename: code finds a tag by it, never by its name or id. NULL for
+        # a tag a person creates.
+        "tag and app_tag tables, and the default tags",
+        """
+        CREATE TABLE tag (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL UNIQUE CHECK (name = trim(name) AND name <> ''),
+            default_key TEXT UNIQUE
+        );
+        CREATE TABLE app_tag (
+            app_id INTEGER NOT NULL REFERENCES app (id),
+            tag_id INTEGER NOT NULL REFERENCES tag (id),
+            PRIMARY KEY (app_id, tag_id)
+        );
+        INSERT INTO tag (name, default_key) VALUES
+            ('game', 'game'),
+            ('launcher', 'launcher'),
+            ('browser', 'browser'),
+            ('social', 'social'),
+            ('media', 'media'),
+            ('dev', 'dev'),
+            ('office', 'office'),
+            ('system', 'system');
+        """,
+    ),
+    Migration(
+        # Two rules give the existing apps a default tag: an exe Steam installed is a
+        # game, an exe in Windows' folder is a system tool, on any drive ('_' is one
+        # character). LIKE ignores case, and \ is no escape character in it.
+        "app_tag: the existing apps' games and system tools",
+        """
+        INSERT INTO app_tag (app_id, tag_id)
+        SELECT app.id, tag.id
+        FROM app
+        JOIN tag
+            ON (tag.default_key = 'game' AND app.exe_path LIKE '%\\steamapps\\common\\%')
+            OR (tag.default_key = 'system' AND app.exe_path LIKE '_:\\Windows\\%');
+        """,
+    ),
 ]
 
 
