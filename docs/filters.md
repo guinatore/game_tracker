@@ -49,32 +49,23 @@ What a click costs, 12 months by day, 2 apps chosen:
 
 The chart redraws the same either way.
 
-## The picker: open
+## The picker
 
-The idea so far: one dropdown, the apps grouped by tag, an app listed under each of its
-tags. Ticking a tag sends its `tag_id`: it includes the tag's apps, and the apps that
-get the tag later. Ticking an app sends its `app_id`. The user sees what is included.
+One dropdown, the apps grouped by tag, an app listed under each of its tags. Ticking a
+tag sends its `tag_id`: it includes the tag's apps, and the apps that get the tag later.
+Ticking an app sends its `app_id`. The user sees what is included.
 
-Open points:
+- **Unticking an app inside a ticked tag** replaces the tag by the ids of its other apps.
+  The choice then no longer includes the apps that get the tag later.
+- **Apps with no tag** have a group of their own, made by the frontend: it is not a tag.
+- **One series per app**, also when a tag is chosen: to compare the games with each
+  other. A series per tag ("games vs work") is a grouping, another feature. The
+  endpoints' rows per app allow it later: a tag's series is the sum of its apps'.
+- **Every app is listed**, sorted by its time in the period, those with none dimmed at
+  the end. A chosen app stays listed when the period changes, so it can be unticked.
+- Open: **a search box**. Prod has 55 apps, more with an app under several tags.
 
-- **Unticking an app inside a ticked tag.** A union can't say "this tag but not this
-  app". Either the tag's apps show as included and can't be unticked, or unticking one
-  replaces the tag by its other apps (and loses the apps tagged later), or the filter
-  learns exclusions (`and app_id not in (...)`).
-- **Apps with no tag** need a group of their own, which is not a tag.
-- **Only the apps on screen.** The picker could list only the apps with time in the
-  period: a shorter list, and no choice that gives empty charts. But the list then
-  moves when the period changes, a chosen app with no time in the new period must stay
-  listed (or it can't be unticked), and the picker needs the unfiltered `/summary`
-  while the charts get the filtered one. A middle way: every app, sorted by time in the
-  period, those with none dimmed at the end.
-- **One series per app or per tag** when a tag is chosen. Per app is what the filter is
-  for. Per tag ("games vs work") is a grouping, another feature.
-- **A search box**: prod has 55 apps, more with an app under several tags.
-
-Whatever the picker looks like: the chosen ids live in `useFilters`, next to the
-period, the fetches send them, and the charts refetch when they change. Before tags
-exist, the picker is the same dropdown with one group.
+Before tags exist, the picker is the same dropdown with one group.
 
 ## Tags: open, before the migration
 
