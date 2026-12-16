@@ -177,10 +177,12 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
         filter: (item: TooltipItem<'bar'>) => (item.parsed.y ?? 0) > 0,
         // Read the exact seconds back rather than converting the plotted hours.
         callbacks: {
-          title: (items: TooltipItem<'bar'>[]) => {
+          // The filter leaves no items on a bucket with nothing tracked: the
+          // hovered bucket is read from the tooltip (`this`) instead.
+          title() {
+            const index = this.getActiveElements()[0].index
             const timeseries = data.value
-            const span = timeseries?.buckets[items[0]?.dataIndex ?? 0]
-            return timeseries && span ? spanTitle(span, timeseries.bucket) : ''
+            return timeseries ? spanTitle(timeseries.buckets[index], timeseries.bucket) : ''
           },
           label: (item: TooltipItem<'bar'>) =>
             ` ${item.dataset.label}: ${formatShort(series.value[item.datasetIndex].durations[item.dataIndex])}`,
