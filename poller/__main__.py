@@ -7,13 +7,13 @@ import argparse
 import logging
 import os
 import sys
-import threading
 
 from database.config import DATA_DIR_ENV_VAR, DEV_SERVER_PORT, data_dir
 from database.logging_setup import setup_logging
 from poller.lock import acquire_single_instance_lock
 from poller.notify import ServerNotifier
 from poller.poller import poll_and_register_windows, prepare_database
+from poller.tracking import TrackingEvent
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +59,7 @@ def acquire_lock_or_exit():
     return lock
 
 
-def start_tray(tracking: threading.Event):
+def start_tray(tracking: TrackingEvent):
     """Show the tray icon and return it, or None if it fails: the icon is optional."""
     try:
         # Imported here so that without --tray, pystray and Pillow are not needed.
@@ -85,8 +85,8 @@ def main():
     lock = acquire_lock_or_exit()  # Held until main() returns.
     logger.info("Starting poller")
     prepare_database()
-    # Set while tracking runs; the tray's Pause clears it.
-    tracking = threading.Event()
+    # Set while tracking runs; the tray's Pause clears it. The server reads it.
+    tracking = TrackingEvent(data_dir())
     tracking.set()
     # The poll loop keeps the main thread: only there do its exceptions and
     # Ctrl+C reach the handlers below. The icon gets a thread of its own.

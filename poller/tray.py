@@ -7,6 +7,7 @@ import pystray
 from PIL import Image, ImageDraw
 
 from database.config import SERVER_PORT, data_dir, log_dir
+from poller.tracking import TrackingEvent
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +85,7 @@ class PollerTrayIcon:
     connection from another thread).
     """
 
-    def __init__(self, tracking: threading.Event):
+    def __init__(self, tracking: TrackingEvent):
         self.tracking = tracking
         self._icon = self.make_tray_icon()
         self._refresh()

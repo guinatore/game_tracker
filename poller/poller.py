@@ -2,13 +2,13 @@ import time
 import sqlite3
 import os
 import logging
-import threading
 from database.config import data_dir, database_path
 from database.migrations import migrate
 from database.snapshot import back_up_at_start
 from poller.notify import ServerNotifier
 from poller.app_resolver import apps_from_windows
 from poller.session_handler import GameSessionRegistry
+from poller.tracking import TrackingEvent
 from poller.win_api import get_alt_tab_windows, get_seconds_since_input
 from poller.config import POLLING_INTERVAL_SECONDS
 
@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 def poll_and_register_windows(
-    tracking: threading.Event, notifier: ServerNotifier | None = None
+    tracking: TrackingEvent, notifier: ServerNotifier | None = None
 ):
     """
     Main poller loop. Read all open windows at each poll,
@@ -26,19 +26,23 @@ def poll_and_register_windows(
     session stays open: GameSession.update counts the time since its previous
     update, so a session kept open across a pause or a sleep would count all of it.
 
-    After a commit that changed the sessions' live state (focus, idle, a new
-    session written), `notifier` tells the server to push it to the dashboards.
+    After a commit that changed what the dashboards show (pause, focus, idle, a
+    new session written), `notifier` tells the server to push it to them.
     """
 
     sessions = GameSessionRegistry(get_database_connection())
+
+    def notify_if_changed():
+        # What the dashboards show: whether tracking runs, and the open sessions.
+        if notifier is not None:
+            notifier.notify_if_changed((tracking.is_set(), sessions.live_state()))
 
     while True:
         if not tracking.is_set():
             if sessions.game_sessions:
                 logger.debug(f"Paused, closing: {set(sessions.game_sessions)}")
             sessions.interrupt()
-            if notifier is not None:
-                notifier.notify_if_changed(sessions.live_state())
+            notify_if_changed()
             # Sleeps until Resume sets it: nothing runs while paused.
             tracking.wait()
             continue
@@ -72,8 +76,7 @@ def poll_and_register_windows(
         sessions.resolve_new_apps()
         # After the commits: the server reads what the notification announces.
         # The first poll always notifies because the startup cleared the live flags.
-        if notifier is not None:
-            notifier.notify_if_changed(sessions.live_state())
+        notify_if_changed()
         logger.debug(sessions)
 
         time.sleep(POLLING_INTERVAL_SECONDS)
