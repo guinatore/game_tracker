@@ -32,13 +32,17 @@ def poll_and_register_windows(
 
     sessions = GameSessionRegistry(get_database_connection())
 
+    def notify_if_changed():
+        # What the dashboards show: whether tracking runs, and the open sessions.
+        if notifier is not None:
+            notifier.notify_if_changed((tracking.is_set(), sessions.live_state()))
+
     while True:
         if not tracking.is_set():
             if sessions.game_sessions:
                 logger.debug(f"Paused, closing: {set(sessions.game_sessions)}")
             sessions.interrupt()
-            if notifier is not None:
-                notifier.notify_if_changed((tracking.is_set(), sessions.live_state()))
+            notify_if_changed()
             # Sleeps until Resume sets it: nothing runs while paused.
             tracking.wait()
             continue
@@ -72,8 +76,7 @@ def poll_and_register_windows(
         sessions.resolve_new_apps()
         # After the commits: the server reads what the notification announces.
         # The first poll always notifies because the startup cleared the live flags.
-        if notifier is not None:
-            notifier.notify_if_changed((tracking.is_set(), sessions.live_state()))
+        notify_if_changed()
         logger.debug(sessions)
 
         time.sleep(POLLING_INTERVAL_SECONDS)

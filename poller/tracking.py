@@ -25,7 +25,7 @@ def _is_set(handle) -> bool:
     return win32event.WaitForSingleObject(handle, 0) == win32event.WAIT_OBJECT_0
 
 
-def tracking_event_name(data_dir: str) -> str:
+def _tracking_event_name(data_dir: str) -> str:
     """
     One event per data folder, like the poller's lock. The suffix keeps the names
     apart: a mutex and an event can't share a name.
@@ -43,7 +43,7 @@ class TrackingEvent:
         # A handle to a new manual-reset event, not set: it stays set until reset,
         # and wakes every waiter. e.g. <PyHANDLE:1234>
         self._handle = win32event.CreateEvent(
-            None, True, False, tracking_event_name(data_dir)
+            None, True, False, _tracking_event_name(data_dir)
         )
 
     def is_set(self) -> bool:
@@ -66,7 +66,7 @@ def read_tracking_status(data_dir: str) -> TrackingStatus:
     try:
         # A handle to the poller's event, only allowed to wait on it. e.g. <PyHANDLE:1234>
         handle = win32event.OpenEvent(
-            win32con.SYNCHRONIZE, False, tracking_event_name(data_dir)
+            win32con.SYNCHRONIZE, False, _tracking_event_name(data_dir)
         )
     except pywintypes.error as error:
         # No process holds the event, so no poller runs.
