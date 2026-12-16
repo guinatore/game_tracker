@@ -277,6 +277,11 @@ frontend change "looks the same", and open the saved PNGs yourself (in
 data moves between the two screenshots (timers, today's totals, the cat): differences
 there are expected.
 
+Estimate a benchmark's duration before running it: `time_endpoints.py`'s docstring
+gives its cost model. For a change that may be slow (an index, a query's shape), start
+with `--runs 1 --rounds 1`: a slow endpoint multiplies the full run (one call at 32 s
+made the defaults take 26 minutes).
+
 After a deploy with a migration, check `<data folder>\logs\poller.log` and the
 `schema_migration` table of the prod DB.
 
