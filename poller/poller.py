@@ -31,6 +31,7 @@ def poll_and_register_windows(
     """
 
     sessions = GameSessionRegistry(get_database_connection())
+    sessions.resume()
 
     def notify_if_changed():
         # What the dashboards show: whether tracking runs, and the open sessions.
@@ -41,10 +42,11 @@ def poll_and_register_windows(
         if not tracking.is_set():
             if sessions.game_sessions:
                 logger.debug(f"Paused, closing: {set(sessions.game_sessions)}")
-            sessions.interrupt()
+            sessions.pause()
             notify_if_changed()
             # Sleeps until Resume sets it: nothing runs while paused.
             tracking.wait()
+            sessions.resume()
             continue
 
         # One transaction per poll: every session write below commits together.

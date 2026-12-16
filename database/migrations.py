@@ -377,6 +377,18 @@ MIGRATIONS = [
         ALTER TABLE app ADD COLUMN store_name TEXT;
         """,
     ),
+    Migration(
+        # ended_at NULL while the pause lasts. A pause ends when tracking resumes: the
+        # tray's Resume, or the next poller start if the poller stopped while paused.
+        "tracking_pause table: when tracking was paused, and resumed",
+        """
+        CREATE TABLE tracking_pause (
+            id INTEGER PRIMARY KEY,
+            started_at TEXT NOT NULL,
+            ended_at TEXT
+        );
+        """,
+    ),
 ]
 
 

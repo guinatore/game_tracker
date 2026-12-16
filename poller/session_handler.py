@@ -274,23 +274,41 @@ class GameSessionRegistry:
 
     def __write_cursor(self):
         if self.__cursor is None:
-            raise RuntimeError("Session writes happen inside poll() or interrupt()")
+            raise RuntimeError("Session writes happen inside poll() or pause()")
         return self.__cursor
 
-    def interrupt(self):
+    def pause(self):
+        """
+        Tracking is paused: interrupt the open sessions and start a tracking_pause
+        row, in one transaction. resume() ends it.
+        """
+        with self.__transaction():
+            self.__interrupt()
+            self.__write_cursor().execute(
+                "INSERT INTO tracking_pause (started_at) VALUES (?)",
+                (datetime_to_naive_sqlite_ms(dt.datetime.now()),),
+            )
+
+    def resume(self):
+        """
+        Tracking starts again: end the open tracking_pause row, if any. Also at the
+        poller's start, for a pause its previous run left open.
+        """
+        with self.__transaction():
+            self.__write_cursor().execute(
+                "UPDATE tracking_pause SET ended_at = ? WHERE ended_at IS NULL",
+                (datetime_to_naive_sqlite_ms(dt.datetime.now()),),
+            )
+
+    def __interrupt(self):
         """
         End every open session at its last update, and forget it: tracking is
-        paused, or was interrupted.
+        paused, or was interrupted (a gap in poll()).
 
         The time since the last poll belongs to no session: nothing tells what
         happened during it. The next poll starts new sessions, with no previous
         poll to compare with.
         """
-        with self.__transaction():
-            self.__interrupt()
-
-    def __interrupt(self):
-        """interrupt(), inside the current transaction: poll() calls it on a gap."""
         for exe_name in list(self.game_sessions):
             self.__end_session(exe_name, interrupted=True)
         self.__last_poll_wall, self.__last_poll_monotonic = None, None
