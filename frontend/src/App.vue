@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from 'vue-router'
+import PollerStatus from '@/components/ui/PollerStatus.vue'
 </script>
 
 <template>
   <div class="app">
     <!-- A column on the left, a bar on top on narrow screens. -->
     <aside class="sidebar">
-      <h1 class="sidebar__title">Game Tracker</h1>
+      <div class="sidebar__header">
+        <h1 class="sidebar__title">Game Tracker</h1>
+        <PollerStatus />
+      </div>
 
       <nav class="sidebar__nav">
         <RouterLink to="/" class="sidebar__link">Live</RouterLink>
@@ -40,6 +44,12 @@ import { RouterLink, RouterView } from 'vue-router'
   padding: var(--space-6) var(--space-3);
   background: var(--surface-1);
   border-right: 1px solid var(--border);
+}
+
+.sidebar__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
 .sidebar__title {

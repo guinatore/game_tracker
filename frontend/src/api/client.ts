@@ -5,6 +5,7 @@ import type {
   BucketKey,
   DateRange,
   OngoingSession,
+  PollerStatus,
   TimelineDay,
   Timeseries,
 } from './types'
@@ -48,6 +49,11 @@ export function openServerEvents(): EventSource {
 /* Live sessions */
 export function fetchOngoing(): Promise<OngoingSession[]> {
   return getJson<OngoingSession[]>('/ongoing')
+}
+
+/* Whether the poller tracks, is paused, or isn't running. */
+export function fetchPollerStatus(): Promise<PollerStatus> {
+  return getJson<PollerStatus>('/poller')
 }
 
 /* The Apps page: the recently opened apps, then every app. */
