@@ -17,7 +17,10 @@ registerChartJs()
 const slices = computed(() => toSlices(props.entries))
 const total = computed(() => slices.value.reduce((sum, slice) => sum + slice.seconds, 0))
 
-/* The slice whose legend row is under the mouse: the others fade. */
+/*
+The slice under the mouse, on the chart or as a legend row: the other slices fade
+and its row is highlighted.
+*/
 const hoveredSlice = ref<number>()
 
 const chartData = computed<ChartData<'doughnut'>>(() => ({
@@ -46,6 +49,9 @@ const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
     responsive: true,
     maintainAspectRatio: false,
     cutout: '62%',
+    onHover: (_, elements) => {
+      hoveredSlice.value = elements[0]?.index
+    },
     plugins: {
       // Own legend below - it shows durations and shares, which the built-in
       // one cannot.
@@ -86,6 +92,7 @@ function share(seconds: number): string {
         v-for="(slice, index) in slices"
         :key="slice.appId ?? OTHER_LABEL"
         class="distribution__item"
+        :class="{ 'distribution__item--hovered': hoveredSlice === index }"
         @mouseenter="hoveredSlice = index"
       >
         <span class="distribution__swatch" :style="{ background: slice.color }" aria-hidden="true" />
@@ -164,7 +171,8 @@ function share(seconds: number): string {
   font-size: 13px;
 }
 
-.distribution__item:hover {
+.distribution__item:hover,
+.distribution__item--hovered {
   background: var(--surface-hover);
 }
 
