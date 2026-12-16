@@ -4,7 +4,6 @@ import ActivityOverTime from '@/components/dashboard/ActivityOverTime.vue'
 import DistributionPie from '@/components/dashboard/DistributionPie.vue'
 import PeriodSelector from '@/components/dashboard/PeriodSelector.vue'
 import PanelState from '@/components/ui/PanelState.vue'
-import TagFilter from '@/components/dashboard/TagFilter.vue'
 import TopApps from '@/components/dashboard/TopApps.vue'
 import { fetchAppTotals } from '@/api/client'
 import type { Entry } from '@/charts/slices'
@@ -36,7 +35,6 @@ const entries = computed<Entry[]>(() =>
     <!-- Filters sit in one row above every chart they drive. -->
     <div class="filters">
       <PeriodSelector />
-      <TagFilter />
       <span class="filters__range muted">{{ range.label }}</span>
     </div>
 

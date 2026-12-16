@@ -108,10 +108,6 @@ export function fetchTimeseries(range: DateRange, bucket: BucketKey): Promise<Ti
 }
 
 
-/* Capability flags. */
-
-export const APPS_ENDPOINT_AVAILABLE: boolean = false
-
 /* One day as timeline lanes; `day` is "YYYY-MM-DD", local. */
 export function fetchTimeline(day: string): Promise<TimelineDay> {
   return getJson<TimelineDay>('/timeline', { day })
