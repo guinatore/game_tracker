@@ -35,6 +35,8 @@ GET /api/poller. not_running: no poller writes to the server's data folder
 */
 export interface PollerStatus {
   status: 'tracking' | 'paused' | 'not_running'
+  /** While paused, when the pause started. Null for a moment after the tray's Pause. */
+  paused_at: string | null
 }
 
 /* GET /api/summary - foreground seconds grouped by app. */

@@ -3,6 +3,7 @@ import { computed, watchEffect } from 'vue'
 import { fetchPollerStatus } from '@/api/client'
 import type { PollerStatus } from '@/api/types'
 import { usePolling } from '@/composables/usePolling'
+import { DAY_FORMAT, TIME_FORMAT, fromBackendTimestamp, startOfDay } from '@/utils/datetime'
 
 /*
 The poller's status in the sidebar, the tab's title and its icon. The icons are
@@ -20,6 +21,14 @@ const APP_TITLE = 'Game Tracker'
 const { data } = usePolling(fetchPollerStatus)
 const status = computed(() => data.value?.status)
 
+// The time of day when the pause started today, else its day too.
+const pausedSince = computed(() => {
+  if (!data.value?.paused_at) return undefined
+  const pausedAt = fromBackendTimestamp(data.value.paused_at)
+  const format = pausedAt >= startOfDay(new Date()) ? TIME_FORMAT : { ...DAY_FORMAT, ...TIME_FORMAT }
+  return pausedAt.toLocaleString(undefined, format)
+})
+
 const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')!
 
 watchEffect(() => {
@@ -34,14 +43,16 @@ watchEffect(() => {
 <template>
   <p v-if="status" class="poller-status" :class="`poller-status--${status}`">
     {{ STATUSES[status].label }}
+    <span v-if="pausedSince" class="poller-status__since">since {{ pausedSince }}</span>
   </p>
 </template>
 
 <style scoped>
 .poller-status {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: 0 var(--space-2);
   margin: 0;
   padding: 0 var(--space-3);
   color: var(--text-secondary);
@@ -52,8 +63,14 @@ watchEffect(() => {
   content: '';
   width: 8px;
   height: 8px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: var(--good);
+}
+
+.poller-status__since {
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .poller-status--paused::before {
