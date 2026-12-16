@@ -9,10 +9,26 @@ import {
   CategoryScale,
   Chart,
   DoughnutController,
+  Interaction,
   Legend,
   LinearScale,
   Tooltip,
+  type InteractionModeFunction,
 } from 'chart.js'
+
+declare module 'chart.js' {
+  interface InteractionModeMap {
+    segmentOrBar: InteractionModeFunction
+  }
+}
+
+/* The hovered segment of a stacked bar; elsewhere in its column, the whole bar. */
+const segmentOrBar: InteractionModeFunction = (chart, e, options, useFinalPosition) => {
+  const segment = Interaction.modes.point(chart, e, options, useFinalPosition)
+  return segment.length > 0
+    ? segment
+    : Interaction.modes.index(chart, e, { ...options, intersect: false }, useFinalPosition)
+}
 
 let registered = false
 
@@ -32,6 +48,7 @@ export function registerChartJs(): void {
     Legend,
     Tooltip,
   )
+  Interaction.modes.segmentOrBar = segmentOrBar
 
   registered = true
 }

@@ -142,7 +142,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
   return {
     responsive: true,
     maintainAspectRatio: false,
-    interaction: { mode: 'index', intersect: false },
+    interaction: { mode: 'segmentOrBar', intersect: false },
     scales: {
       x: {
         stacked: true,
@@ -186,11 +186,13 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
           },
           label: (item: TooltipItem<'bar'>) =>
             ` ${item.dataset.label}: ${formatShort(series.value[item.datasetIndex].durations[item.dataIndex])}`,
-          // Sums the listed items only, so series hidden from the legend are
-          // left out, like they are from the bar.
-          footer: (items: TooltipItem<'bar'>[]) => {
-            const total = items.reduce(
-              (sum, item) => sum + series.value[item.datasetIndex].durations[item.dataIndex],
+          // The whole bar's total, also on a single segment. Series hidden from
+          // the legend are left out, like they are from the bar.
+          footer() {
+            const index = this.getActiveElements()[0].index
+            const total = series.value.reduce(
+              (sum, s, datasetIndex) =>
+                this.chart.isDatasetVisible(datasetIndex) ? sum + s.durations[index] : sum,
               0,
             )
             return `Total: ${formatShort(total)}`
