@@ -13,61 +13,51 @@ can't be seen today. Later, the same for a group of apps: the games, the browser
 
 - **Where**: the Dashboard (top apps, the doughnut, Activity over time). Not Live, not
   the Timeline: no use case.
-- **In SQL.** `/summary` and `/timeseries` take a repeated `app_id`
-  (`?app_id=3&app_id=7`). One clause, `get_app_filter_clause()` in
-  `backend/api/helpers.py`, filters both. Tags will add a `tag_id` to the same clause.
-- **A union.** The filter keeps the chosen apps, and later the apps of the chosen tags.
-  No exclusion: "every game but this one" can't be expressed.
+- **In the frontend.** The endpoints keep sending every app. The Dashboard drops the
+  rows of the apps not chosen, before ranking the rest into 7 apps and "Other". A tag
+  becomes its apps through `/api/apps`, which will list each app's tags.
+- **A union.** The filter keeps the chosen apps, and the apps of the chosen tags.
+  No exclusion: "every game but this one" becomes the list of the other games (see the
+  picker).
 - **Not saved**, like the period: a reload shows every app. Saving the filters in the
   URL is in `todo.md`.
 
-## Filtering in SQL or in the frontend
+## Filtering in the frontend rather than in SQL
 
-The frontend already receives every app, so it could filter the rows itself: two
-`.filter()` lines, one in `DashboardView`, one in `ActivityOverTime`. SQL was chosen
-anyway: the computation stays in SQL like the rest of the API, and a tag filter is one
-more condition in the same clause. Both are fast enough.
+SQL was built (#135, closed), and the frontend filter timed on the same responses. The
+user sees no difference: a click costs 0.7 µs in the frontend, 6 ms in SQL (12 months by day, 2 apps, through FastAPI, on the
+simulated year of `scripts/simulate_year.py`). The frontend version is two `.filter()`
+lines, against about 25 lines of SQL and Python. And the picker needs the unfiltered
+totals anyway, to sort the apps by their time in the period: filtered in SQL, that is a
+second `/summary` request at each refresh.
 
-Measured on the simulated year (`scripts/simulate_year.py`: 55 apps, 7,300 sessions,
-219,000 foreground intervals), median of 15 runs, in ms, `/summary` | `/timeseries`:
+SQL filtering made the queries faster (12 months by day: 10.2 ms → 2.6 ms) and the
+response smaller (168 KB → 31 KB). But the unfiltered view is the default, so it has to
+be fast anyway.
 
-| Range | Every app | 1 app | 2 apps | 1 rarely used app |
-|---|---|---|---|---|
-| Today, by hour | 0.3 \| 1.3 | 0.3 \| 1.3 | 0.3 \| 1.3 | 0.3 \| 1.3 |
-| 30 days, by day | 0.5 \| 1.1 | 0.4 \| 0.5 | 0.4 \| 0.6 | 0.3 \| 0.5 |
-| 12 months, by month | 2.3 \| 4.2 | 1.3 \| 1.7 | 1.5 \| 2.0 | 0.9 \| 1.0 |
-| 12 months, by day | 2.2 \| 10.2 | 1.3 \| 2.6 | 1.5 \| 3.1 | 0.9 \| 1.7 |
-
-A filtered query is never slower, so no index on `game_session (app_id)`.
-
-What a click costs, 12 months by day, 2 apps chosen:
-
-| | Click | Response |
-|---|---|---|
-| SQL: a refetch through FastAPI | 6 ms (`/timeseries`), 3 ms (`/summary`), in parallel | 31 KB instead of 168 KB |
-| Frontend: filter the rows already there | 0.7 µs | 168 KB, every 30 s too |
-
-The chart redraws the same either way.
+Here a filter only drops rows. The backend is needed when a filter changes the
+computation (the Timeline merges short visits to other apps into the main app's span),
+or when a response gets too large to send whole.
 
 ## The picker
 
 One dropdown, the apps grouped by tag, an app listed under each of its tags. Ticking a
-tag sends its `tag_id`: it includes the tag's apps, and the apps that get the tag later.
-Ticking an app sends its `app_id`. The user sees what is included.
+tag chooses its apps, and the apps that get the tag later. Ticking an app chooses that
+app. The user sees what is included.
 
 - **Unticking an app inside a ticked tag** replaces the tag by the ids of its other apps.
   The choice then no longer includes the apps that get the tag later.
 - **Apps with no tag** have a group of their own, made by the frontend: it is not a tag.
 - **One series per app**, also when a tag is chosen: to compare the games with each
   other. A series per tag ("games vs work") is a grouping, another feature. The
-  endpoints' rows per app allow it later: a tag's series is the sum of its apps'.
+  endpoints' rows per app allow it: a tag's series is the sum of its apps'.
 - **Every app is listed**, sorted by its time in the period, those with none dimmed at
   the end. A chosen app stays listed when the period changes, so it can be unticked.
 - Open: **a search box**. Prod has 55 apps, more with an app under several tags.
 
 Before tags exist, the picker is the same dropdown with one group.
 
-## Tags: open, before the migration
+## Tags
 
 Decided:
 
@@ -75,17 +65,35 @@ Decided:
 - **The poller suggests, then never touches.** When it first resolves an app, the poller
   gives it the tags its rules suggest. After that the tags are the user's: a removed tag
   stays removed.
-- **A fixed set of tags for now**, no tag created by the user. A `tag` table (id, name)
-  rather than a list in a `CHECK`, so creating tags later is a route, not a migration.
+- **A fixed set of tags for now**, no tag created by the user, but the door stays open.
+- **Two tables**: `tag (id, name)` and `app_tag (app_id, tag_id)`, the pair as primary
+  key, both ids declared as references. Not a JSON array on `app`: renaming a tag is
+  one row, and `scripts/migration_diff.py` counts the `app_tag` rows pointing to no app
+  or tag (SQLite doesn't enforce references here: `foreign_keys` is off). An id inside
+  JSON can't be checked that way.
+- **Backups**: the previous start backup is kept too (its own MR): tag edits are the
+  server's first write that deletes rows.
 
-Open:
+The first set, from prod's 55 apps (2026-12-16):
 
-- **The tags.** Candidates: game, browser, social, streaming, dev, system (Explorer,
-  Task Manager).
-- **The rules.** General criteria, not a list of exe names (the hand-written name
-  mapping was removed in #52): from a store (Steam) → game; exe under `C:\Windows` →
-  system. Streaming services have no obvious criterion, and Store apps can't be told
-  apart yet (they are all ApplicationFrameHost, `todo.md`).
-- **The apps that exist when the tags ship**: the same rules, run once by the migration.
-- **Backups**: tag edits are the server's second write. `todo.md` says to keep the
-  previous start backup too, or to back up before each edit.
+| Tag | Prod apps | Suggested by |
+|---|---|---|
+| game | Geometry Dash, Dark Souls, Rain World, Hollow Knight, Celeste, League of Legends, Fortnite, osu! | a store, or an exe under `steamapps\common` |
+| launcher | Steam, Riot Client, League's client, Epic, Minecraft Launcher | the user |
+| browser | Chrome, Firefox | the user |
+| social | Discord | the user |
+| media | Windows Media Player, Films & TV; streaming services elsewhere | the user |
+| dev | VS Code, Windows Terminal, WinDbg | the user |
+| office | LibreOffice, Notepad, Photos, Snipping Tool | the user |
+| system | Explorer, Task Manager, the volume mixer, Settings, installers | an exe under `<drive>:\Windows` |
+
+- **launcher** keeps "game" to the time spent playing: League's client alone is 6.7 h.
+- The rules are general criteria, not a list of exe names (the hand-written name mapping
+  was removed in #52). Store apps can't be told apart yet (they are all
+  ApplicationFrameHost, `todo.md`).
+- Rain World, Celeste and TheGame have no store in prod: an app's store is read when it
+  runs, and they haven't run since the Steam lookup shipped. The path rule catches them.
+- An app with no exe path in the DB (`javaw`, `mmc` in prod) gets no suggestion from
+  the path rules.
+
+Open: how the tags get into the table, and how the rules name them.
