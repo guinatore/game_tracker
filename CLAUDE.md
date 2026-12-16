@@ -260,11 +260,9 @@ cd frontend; npm run inspect
 # Its data folder is %TEMP%\game-tracker-simulated-year: serve it with --data-dir.
 .venv\Scripts\python.exe -m scripts.simulate_year
 
-# Each endpoint's median time and response size, per Dashboard period, on the simulated
-# year (or --data-dir): the before and after of a query change. The times vary up to
-# 2x between sittings (18 to 43 ms for 12 months by day, 2026-12-16): an order of
-# magnitude on their own, a comparison only within one sitting.
-.venv\Scripts\python.exe -m scripts.time_endpoints
+# Each endpoint's time and response size on the simulated year: before and after a
+# change (--compare), or for a new endpoint. How to read them: the script's docstring.
+.venv\Scripts\python.exe -m scripts.time_endpoints --compare origin/main
 
 # Import cost of a module
 .venv\Scripts\python.exe -X importtime -m poller --help

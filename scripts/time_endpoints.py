@@ -1,34 +1,47 @@
 """
 Time the endpoints the pages call, on a data folder: by default the simulated year
 (scripts/simulate_year.py). Each range endpoint runs for every period the Dashboard
-offers. Prints the median time and the response's size: the before and after of a
-query change.
+offers. Prints the median time and the response's size.
+
+Two uses:
+- the before and after of a change, with --compare: the same endpoints timed on a git
+  ref's code and on this checkout's, side by side. Both on the same DB, one after the
+  other, ROUNDS times: times vary up to 2x between sittings (18 to 43 ms for 12 months
+  by day, 2026-12-16), so runs made at different moments don't compare. The ref's code
+  is checked out in a temporary git worktree, removed at exit. On the same code, lines
+  differ by up to 2x under 3 ms and by about 15% above (2026-12-16): a smaller
+  difference is noise.
+- the cost of a new endpoint, once _calls() lists it. On a ref without it, its line
+  shows "-".
 
 A call is the route's function and FastAPI's JSON encoding, in this process: what the
 server spends on a request, without the HTTP around it.
 
 Run from the project root:
     python -m scripts.time_endpoints
+    python -m scripts.time_endpoints --compare origin/main
     python -m scripts.time_endpoints --data-dir %LOCALAPPDATA%\\GameTracker
 """
 
 import argparse
 import datetime as dt
+import importlib
+import json
 import os
 import statistics
+import subprocess
+import sys
+import tempfile
 import time
 
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 
-from backend.api.apps import get_apps
-from backend.api.timeline import get_timeline
-from backend.api.timeseries import get_timeseries
-from backend.api.totals import get_summary
 from database.config import DATA_DIR_ENV_VAR, database_path
-from scripts.simulate_year import DEFAULT_DATA_DIR
 
 RUNS = 15
+# With --compare: each side runs this many times, alternately, each in a new process.
+ROUNDS = 3
 # The Dashboard's periods (PERIOD_OPTIONS in useFilters.ts): days back from today,
 # and their default bucket. 12 months by day too: the largest response.
 PERIODS = [
@@ -38,6 +51,37 @@ PERIODS = [
     ("30 days", 29, ["day"]),
     ("12 months", 364, ["month", "day"]),
 ]
+# One run's results: per label, the median milliseconds and the size in bytes, or
+# None for an endpoint the code doesn't have.
+Results = dict[str, tuple[float, int] | None]
+
+
+def _calls() -> list[tuple[str, str, str, tuple]]:
+    """What a run times: (label, module, route function, its arguments)."""
+    today = dt.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    tomorrow = today + dt.timedelta(days=1)
+    calls = []
+    for name, days_back, buckets in PERIODS:
+        start = today - dt.timedelta(days=days_back)
+        # Yesterday ends at today's midnight, the other periods at tomorrow's.
+        end = today if name == "yesterday" else tomorrow
+        calls.append(
+            (f"/summary, {name}", "backend.api.totals", "get_summary", (start, end))
+        )
+        for bucket in buckets:
+            calls.append(
+                (
+                    f"/timeseries, {name} by {bucket}",
+                    "backend.api.timeseries",
+                    "get_timeseries",
+                    (start, end, bucket),
+                )
+            )
+    calls.append(
+        ("/timeline, today", "backend.api.timeline", "get_timeline", (today.date(),))
+    )
+    calls.append(("/apps", "backend.api.apps", "get_apps", ()))
+    return calls
 
 
 def _time(call) -> tuple[float, int]:
@@ -54,35 +98,106 @@ def _time(call) -> tuple[float, int]:
     return statistics.median(times), len(body)
 
 
-def _print(label: str, call) -> None:
-    milliseconds, size = _time(call)
-    print(f"{label:38} {milliseconds:8.1f} ms {size / 1024:8.1f} KB")
+def _run() -> Results:
+    """Time every call of _calls() on the code this process imports."""
+    results: Results = {}
+    for label, module, function, arguments in _calls():
+        try:
+            route = getattr(importlib.import_module(module), function)
+        # An endpoint this code doesn't have: a ref older than the endpoint.
+        except (ImportError, AttributeError):
+            results[label] = None
+            continue
+        results[label] = _time(lambda: route(*arguments))
+    return results
+
+
+def _run_in(root: str, data_dir: str) -> Results:
+    """
+    _run() in a new process that imports the code of the checkout at `root`: Python
+    can't import two versions of a module in one process.
+    """
+    output = subprocess.run(
+        [sys.executable, os.path.abspath(__file__), "--data-dir", data_dir, "--json"],
+        cwd=root,
+        env={**os.environ, "PYTHONPATH": root},
+        stdout=subprocess.PIPE,
+        text=True,
+        check=True,
+    ).stdout
+    return {
+        label: value and tuple(value) for label, value in json.loads(output).items()
+    }
+
+
+def _median_of(runs: list[Results]) -> Results:
+    """Per label, the median time of the runs. The size is the same in each run."""
+    return {
+        label: value and (statistics.median(run[label][0] for run in runs), value[1])
+        for label, value in runs[0].items()
+    }
+
+
+def _compare(ref: str, data_dir: str) -> tuple[Results, Results]:
+    """
+    The ref's results and this checkout's, each the median of ROUNDS runs made
+    alternately, so a machine that slows down slows both.
+    """
+    here = os.getcwd()
+    with tempfile.TemporaryDirectory() as folder:
+        ref_root = os.path.join(folder, "ref")
+        subprocess.run(
+            ["git", "worktree", "add", "--quiet", "--detach", ref_root, ref], check=True
+        )
+        try:
+            ref_runs, here_runs = [], []
+            for _ in range(ROUNDS):
+                ref_runs.append(_run_in(ref_root, data_dir))
+                here_runs.append(_run_in(here, data_dir))
+        finally:
+            subprocess.run(["git", "worktree", "remove", "--force", ref_root])
+    return _median_of(ref_runs), _median_of(here_runs)
+
+
+def _format(value: tuple[float, int] | None) -> str:
+    if value is None:
+        return f"{'-':>8}    {'-':>8}   "
+    milliseconds, size = value
+    return f"{milliseconds:8.1f} ms {size / 1024:8.1f} KB"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--data-dir", default=DEFAULT_DATA_DIR)
+    parser.add_argument("--data-dir", help="default: the simulated year's")
+    parser.add_argument(
+        "--compare", metavar="REF", help="a git ref: origin/main, a SHA"
+    )
+    # One run's results as JSON, for --compare's processes.
+    parser.add_argument("--json", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.data_dir is None:
+        # Imported here: --compare's processes run on a ref's code, which may be older
+        # than scripts/simulate_year.py. They always get --data-dir.
+        from scripts.simulate_year import DEFAULT_DATA_DIR
+
+        args.data_dir = DEFAULT_DATA_DIR
     os.environ[DATA_DIR_ENV_VAR] = args.data_dir
     # sqlite3.connect() would create an empty DB, and every query would fail on it.
     if not os.path.exists(database_path()):
         parser.error(f"no DB at {database_path()}")
-    print(database_path())
 
-    today = dt.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-    tomorrow = today + dt.timedelta(days=1)
-    for name, days_back, buckets in PERIODS:
-        start = today - dt.timedelta(days=days_back)
-        # Yesterday ends at today's midnight, the other periods at tomorrow's.
-        end = today if name == "yesterday" else tomorrow
-        _print(f"/summary, {name}", lambda: get_summary(start, end))
-        for bucket in buckets:
-            _print(
-                f"/timeseries, {name} by {bucket}",
-                lambda: get_timeseries(start, end, bucket),
-            )
-    _print("/timeline, today", lambda: get_timeline(today.date()))
-    _print("/apps", get_apps)
+    if args.json:
+        print(json.dumps(_run()))
+        return
+    print(database_path())
+    if args.compare is None:
+        for label, value in _run().items():
+            print(f"{label:38} {_format(value)}")
+        return
+    ref_results, here_results = _compare(args.compare, args.data_dir)
+    print(f"{'':38} {args.compare:>23}    this checkout")
+    for label, here in here_results.items():
+        print(f"{label:38} {_format(ref_results[label])} -> {_format(here)}")
 
 
 if __name__ == "__main__":
