@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { Doughnut } from 'vue-chartjs'
 import type { ChartData, ChartOptions, TooltipItem } from 'chart.js'
-import { withAlpha } from '@/charts/color'
+import { FADED_ALPHA, withAlpha } from '@/charts/color'
 import { chartTheme, tooltipTheme } from '@/charts/theme'
 import { OTHER_LABEL, toSlices, type Entry } from '@/charts/slices'
 import { registerChartJs } from '@/charts/register'
@@ -19,7 +19,6 @@ const total = computed(() => slices.value.reduce((sum, slice) => sum + slice.sec
 
 /* The slice whose legend row is under the mouse: the others fade. */
 const hoveredSlice = ref<number>()
-const FADED_ALPHA = 0.22
 
 const chartData = computed<ChartData<'doughnut'>>(() => ({
   labels: slices.value.map((slice) => slice.name),
@@ -46,9 +45,6 @@ const chartOptions = computed<ChartOptions<'doughnut'>>(() => {
   return {
     responsive: true,
     maintainAspectRatio: false,
-    // Colours change in a tenth of a second, so a hovered legend row's slice stands
-    // out at once (1 s by default).
-    animations: { colors: { duration: 100 } },
     cutout: '62%',
     plugins: {
       // Own legend below - it shows durations and shares, which the built-in

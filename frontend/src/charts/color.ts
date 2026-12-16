@@ -1,3 +1,6 @@
+/* The alpha of the series behind a hovered legend entry. */
+export const FADED_ALPHA = 0.22
+
 /*
 A "#rrggbb" colour made see-through: alpha 0 (invisible) to 1 (opaque), added as
 two more hex digits. Every colour of the palettes and of tokens.css is "#rrggbb".

@@ -32,6 +32,9 @@ export function registerChartJs(): void {
     Legend,
     Tooltip,
   )
+  // Colours change in a tenth of a second (1 s by default), so the series of a
+  // hovered legend entry stands out at once. Sizes keep their default animation.
+  Chart.defaults.set('animations.colors', { duration: 100 })
 
   registered = true
 }

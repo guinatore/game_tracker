@@ -6,7 +6,7 @@ import BucketSelector from '@/components/dashboard/BucketSelector.vue'
 import PanelState from '@/components/ui/PanelState.vue'
 import type { BucketKey, TimeBucket } from '@/api/types'
 import { fetchTimeseries } from '@/api/client'
-import { withAlpha } from '@/charts/color'
+import { FADED_ALPHA, withAlpha } from '@/charts/color'
 import { chartTheme, tooltipTheme } from '@/charts/theme'
 import { OTHER_LABEL, rankEntries } from '@/charts/slices'
 import { registerChartJs } from '@/charts/register'
@@ -89,7 +89,6 @@ const hasData = computed(() => series.value.length > 0)
 
 /* The series whose legend entry is under the mouse: the others fade. */
 const hoveredSeries = ref<number>()
-const FADED_ALPHA = 0.22
 
 /* Labels follow the bucket the data was fetched with, not the selector. */
 function axisLabel(span: TimeBucket, key: BucketKey): string {
@@ -149,9 +148,6 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
 
   return {
     responsive: true,
-    // Colours change in a tenth of a second, so a hovered legend entry stands out
-    // at once (1 s by default). Heights keep their default animation.
-    animations: { colors: { duration: 100 } },
     maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false },
     scales: {
