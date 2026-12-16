@@ -261,7 +261,9 @@ cd frontend; npm run inspect
 .venv\Scripts\python.exe -m scripts.simulate_year
 
 # Each endpoint's time and response size on the simulated year: before and after a
-# change (--compare), or for a new endpoint. How to read them: the script's docstring.
+# change (--compare), or for a new endpoint. How to read them and how long a run takes:
+# the script's docstring. Estimate it first; a change that may be slow starts with
+# --runs 1 --rounds 1.
 .venv\Scripts\python.exe -m scripts.time_endpoints --compare origin/main
 
 # Import cost of a module
@@ -276,11 +278,6 @@ frontend change "looks the same", and open the saved PNGs yourself (in
 `%TEMP%\game-tracker-screenshots`; leave `--out` to its default). Live
 data moves between the two screenshots (timers, today's totals, the cat): differences
 there are expected.
-
-Estimate a benchmark's duration before running it: `time_endpoints.py`'s docstring
-gives its cost model. For a change that may be slow (an index, a query's shape), start
-with `--runs 1 --rounds 1`: a slow endpoint multiplies the full run (one call at 32 s
-made the defaults take 26 minutes).
 
 After a deploy with a migration, check `<data folder>\logs\poller.log` and the
 `schema_migration` table of the prod DB.
