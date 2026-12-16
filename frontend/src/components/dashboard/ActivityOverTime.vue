@@ -173,6 +173,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
       tooltip: {
         ...tooltipTheme(theme),
         displayColors: true,
+        position: 'barMiddle',
         // Apps with nothing in this bucket would only add zero lines.
         filter: (item: TooltipItem<'bar'>) => (item.parsed.y ?? 0) > 0,
         // Read the exact seconds back rather than converting the plotted hours.

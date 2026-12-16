@@ -14,12 +14,30 @@ import {
   LinearScale,
   Tooltip,
   type InteractionModeFunction,
+  type TooltipPositionerFunction,
 } from 'chart.js'
 
 declare module 'chart.js' {
   interface InteractionModeMap {
     segmentOrBar: InteractionModeFunction
   }
+  interface TooltipPositionerMap {
+    barMiddle: TooltipPositionerFunction<'bar'>
+  }
+}
+
+/*
+The middle of the hovered bars, top to base: a segment's own middle, or the whole
+bar's. Chart.js's own positioners use a bar's top (its `y`).
+*/
+const barMiddle: TooltipPositionerFunction<'bar'> = (items) => {
+  const bars = items.map(({ element }) => (element as BarElement).getProps(['x', 'y', 'base']))
+  // Canvas pixels grow downwards: the top is the smallest y, the base the largest.
+  // A bar without a value (null y) has no height: its top is its base.
+  const top = Math.min(...bars.map((bar) => bar.y ?? bar.base))
+  const base = Math.max(...bars.map((bar) => bar.base))
+  const x = bars[0]?.x
+  return x == null ? false : { x, y: (top + base) / 2 }
 }
 
 /* The hovered segment of a stacked bar; elsewhere in its column, the whole bar. */
@@ -49,6 +67,7 @@ export function registerChartJs(): void {
     Tooltip,
   )
   Interaction.modes.segmentOrBar = segmentOrBar
+  Tooltip.positioners.barMiddle = barMiddle
 
   registered = true
 }
