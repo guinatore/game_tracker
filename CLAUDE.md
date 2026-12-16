@@ -261,7 +261,9 @@ cd frontend; npm run inspect
 .venv\Scripts\python.exe -m scripts.simulate_year
 
 # Each endpoint's median time and response size, per Dashboard period, on the simulated
-# year (or --data-dir): the before and after of a query change.
+# year (or --data-dir): the before and after of a query change. The times vary up to
+# 2x between sittings (10 to 19 ms for 12 months by day, 2026-12-16): an order of
+# magnitude on their own, a comparison only within one sitting.
 .venv\Scripts\python.exe -m scripts.time_endpoints
 
 # Import cost of a module
