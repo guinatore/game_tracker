@@ -76,9 +76,8 @@ previous run.
 
 ### C. API snapshots on a generated DB
 
-A committed script generates a DB from a seed: the simulated year used for the
-measurements, whose generator only exists in a scratchpad today. Each endpoint's JSON
-is compared with a committed snapshot.
+`scripts/simulate_year.py` generates a DB from a seed: the simulated year used for
+the measurements. Each endpoint's JSON is compared with a committed snapshot.
 
 - Works without prod data, on any machine.
 - The snapshots have to be regenerated with every intended change to an endpoint.

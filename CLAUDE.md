@@ -256,6 +256,10 @@ cd frontend; npm run inspect
 # DB is only read). Default: the dev DB. Pass prod's path to check before the deploy.
 .venv\Scripts\python.exe -m scripts.migration_diff %LOCALAPPDATA%\GameTracker\database\game_tracker.db
 
+# A year of made-up sessions at prod's rate, the "simulated year" to measure on.
+# Its data folder is %TEMP%\game-tracker-simulated-year: serve it with --data-dir.
+.venv\Scripts\python.exe -m scripts.simulate_year
+
 # Import cost of a module
 .venv\Scripts\python.exe -X importtime -m poller --help
 
