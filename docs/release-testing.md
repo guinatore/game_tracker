@@ -32,6 +32,9 @@ origin/main out in two temporary worktrees, and prints one line per check.
 
 - Catches: a migration that changes more than it says, an endpoint that changes on
   real data, a poller that fails to start or migrate, a JS error on a page.
+- Step 4 is a pass or fail: while main's poller runs on the copy, main's server on the
+  same copy answers `GET /api/poller` with `tracking`. `not_running` means the poller
+  didn't start or didn't migrate, and its log says why (`docs/tracking.md`).
 - Misses: how the poller behaves in a situation the 20 s don't contain. It only sees
   the windows open on the machine at that moment.
 - Cost: about 150 to 200 lines and 1 to 2 min per run. No new dependency: websockets,
