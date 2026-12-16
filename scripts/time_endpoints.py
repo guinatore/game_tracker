@@ -14,12 +14,12 @@ Run from the project root:
 
 import argparse
 import datetime as dt
-import json
 import os
 import statistics
 import time
 
 from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 
 from backend.api.apps import get_apps
 from backend.api.timeline import get_timeline
@@ -41,14 +41,17 @@ PERIODS = [
 
 
 def _time(call) -> tuple[float, int]:
-    """Median milliseconds of RUNS calls after a first one, and the JSON's size in bytes."""
-    body = json.dumps(jsonable_encoder(call()))
+    """
+    Median milliseconds of RUNS calls after a first one, and the response's size in
+    bytes, encoded as FastAPI does for a route without a response model.
+    """
+    body = JSONResponse(jsonable_encoder(call())).body
     times = []
     for _ in range(RUNS):
         started = time.perf_counter()
-        json.dumps(jsonable_encoder(call()))
+        JSONResponse(jsonable_encoder(call()))
         times.append((time.perf_counter() - started) * 1000)
-    return statistics.median(times), len(body.encode())
+    return statistics.median(times), len(body)
 
 
 def _print(label: str, call) -> None:
