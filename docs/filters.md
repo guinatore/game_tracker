@@ -66,8 +66,8 @@ Decided:
   gives it the tags its rules suggest. After that the tags are the user's: a removed tag
   stays removed.
 - **A fixed set of tags for now**, no tag created by the user, but the door stays open.
-- **Two tables**: `tag (id, name)` and `app_tag (app_id, tag_id)`, the pair as primary
-  key, both ids declared as references. Not a JSON array on `app`: renaming a tag is
+- **Two tables**: `tag (id, name, default_key)` and `app_tag (app_id, tag_id)`, the
+  pair as primary key, both ids declared as references. Not a JSON array on `app`: renaming a tag is
   one row, and `scripts/migration_diff.py` counts the `app_tag` rows pointing to no app
   or tag (SQLite doesn't enforce references here: `foreign_keys` is off). An id inside
   JSON can't be checked that way.
@@ -78,7 +78,7 @@ The first set, from prod's 55 apps (2026-12-16):
 
 | Tag | Prod apps | Suggested by |
 |---|---|---|
-| game | Geometry Dash, Dark Souls, Rain World, Hollow Knight, Celeste, League of Legends, Fortnite, osu! | a store, or an exe under `steamapps\common` |
+| game | Geometry Dash, Dark Souls, Rain World, Hollow Knight, Celeste, League of Legends, Fortnite, osu! | an exe under `steamapps\common` |
 | launcher | Steam, Riot Client, League's client, Epic, Minecraft Launcher | the user |
 | browser | Chrome, Firefox | the user |
 | social | Discord | the user |
@@ -91,9 +91,25 @@ The first set, from prod's 55 apps (2026-12-16):
 - The rules are general criteria, not a list of exe names (the hand-written name mapping
   was removed in #52). Store apps can't be told apart yet (they are all
   ApplicationFrameHost, `todo.md`).
-- Rain World, Celeste and TheGame have no store in prod: an app's store is read when it
-  runs, and they haven't run since the Steam lookup shipped. The path rule catches them.
+- The poller sets `app.store` to 'steam' only for an exe under `steamapps\common`
+  (`poller/store/steam.py`), so the path is enough, and it is known when the app is
+  added. Rain World, Celeste and TheGame have no store in prod yet: an app's store is
+  read when it runs, and they haven't run since the Steam lookup shipped.
 - An app with no exe path in the DB (`javaw`, `mmc` in prod) gets no suggestion from
   the path rules.
 
-Open: how the tags get into the table, and how the rules name them.
+### How the default tags reach the table and the apps
+
+- **A migration inserts them.** Every DB gets the same set at its next start, and a new
+  default tag later is a new migration.
+- **Code names a default tag by `default_key`** ('game'), never by its name or its id. A
+  person may rename a tag, and the ids differ between machines once people create tags:
+  a default tag added later gets whatever id is free. A tag a person creates has no key.
+- **The rules are SQL**, joining `tag` on `default_key`, so no id is written in the
+  code nor read into it. The existing apps got theirs from a migration (#140, 14 apps
+  in prod: 7 games, 7 system tools). For a new app, the poller runs the same rules once,
+  when it adds the app's row: `INSERT ... ON CONFLICT DO NOTHING RETURNING id` returns a
+  row only for an app it didn't know. After that the poller never touches the app's
+  tags, so no flag is needed.
+- Open: a person's tag and a later default tag with the same name. `name` is unique, so
+  that migration has to either give the key to the person's tag or rename one of them.
