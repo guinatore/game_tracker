@@ -198,9 +198,10 @@ One word per concept, in code, comments, docs and commit messages.
 ## Working together
 - **One concern per MR**, stacked when they depend on each other. Never backend and
   frontend in the same MR. Cleanups, renames and refactors get their own MR.
-- **No MR descriptions**: open PRs with an empty body. Commit subjects follow
-  `type(scope) : subject` (`feat`, `fix`, `refactor`, `docs`; scopes `poller`,
-  `backend`, `frontend`, `db`, `scripts`), with at most a few lines of why.
+- **No MR descriptions, no commit bodies**: open PRs with an empty body. A commit
+  message is its subject line only, `type(scope) : subject` (`feat`, `fix`,
+  `refactor`, `docs`; scopes `poller`, `backend`, `frontend`, `db`, `scripts`). The why
+  goes in the review, not the commit.
 - Don't commit, push or merge unless asked; the maintainer reviews and squash-merges.
   "Don't touch anything" means answer only.
 - After a squash merge GitHub rebases the next stacked branches itself: fetch before a
