@@ -105,11 +105,12 @@ The first set, from prod's 55 apps (2026-12-16):
 - **Code names a default tag by `default_key`** ('game'), never by its name or its id. A
   person may rename a tag, and the ids differ between machines once people create tags:
   a default tag added later gets whatever id is free. A tag a person creates has no key.
-- **The rules are SQL**, joining `tag` on `default_key`, so no id is written in the
-  code nor read into it. The existing apps got theirs from a migration (#140, 14 apps
-  in prod: 7 games, 7 system tools). For a new app, the poller runs the same rules once,
-  when it adds the app's row: `INSERT ... ON CONFLICT DO NOTHING RETURNING id` returns a
-  row only for an app it didn't know. After that the poller never touches the app's
-  tags, so no flag is needed.
+- **No id in the code.** The existing apps got their tags from a migration (#140, 14
+  apps in prod: 7 games, 7 system tools), joining `tag` on `default_key`. A new app's
+  keys come from its exe path (`AppResolver.default_tag_keys`: Steam's `GAME_PATH`,
+  Windows' `SystemRoot`), and SQL finds each key's tag when the poller adds the app
+  (#141). `INSERT ... ON CONFLICT DO NOTHING RETURNING id` returns a row only for an
+  app the DB didn't have, so the poller never touches a known app's tags: no flag is
+  needed.
 - Open: a person's tag and a later default tag with the same name. `name` is unique, so
   that migration has to either give the key to the person's tag or rename one of them.
