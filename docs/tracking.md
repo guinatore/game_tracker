@@ -1,6 +1,6 @@
 # Tracking status: how the dashboard knows whether the poller tracks
 
-Written on 2026-12-16, with the poller status stack (#123 to #126). Measured on the dev
+Written on 2026-12-16, with the poller status (#123, #124). Measured on the dev
 machine (Windows 11, Python 3.13), with a poller and a server on a throwaway data folder.
 
 ## The three statuses
@@ -11,8 +11,7 @@ machine (Windows 11, Python 3.13), with a poller and a server on a throwaway dat
 | `paused` | The poller runs but records nothing: its sessions are closed | The tray's Pause |
 | `not_running` | No poller writes to this data folder | Crash, kill, shutdown, a failed migration, not started yet |
 
-The sidebar shows the status under the title ("Paused since 14:32"), the tab's title
-starts with it ("Paused · Game Tracker"), and the tab's icon is the tray's disc: green,
+The sidebar shows the status under the title ("Paused"), the tab's title starts with it ("Paused · Game Tracker"), and the tab's icon is the tray's disc: green,
 grey when paused, red when no poller runs. Nobody can stop the poller from the dashboard,
 on purpose. Pausing from the dashboard is planned (`todo.md`).
 
@@ -23,19 +22,16 @@ flowchart LR
     tray["Tray: Pause / Resume"] -- "set / reset" --> event
     event["Named Windows event, one per data folder<br/>e.g. Local\game_tracker_poller_2a9a75d43c3381ba_tracking<br/>owned by the poller's process"]
     loop["Poll loop"] -- "waits on it while paused" --> event
-    loop -- "pause(): close the sessions,<br/>insert a tracking_pause row<br/>resume(): set its ended_at" --> db[("SQLite<br/>tracking_pause")]
     loop -- "POST /api/events" --> server
     server["Server: GET /api/poller"] -- "OpenEvent, then<br/>is it set?" --> event
-    server -- "while paused:<br/>the open pause's started_at" --> db
     server -- "sessions-changed (SSE),<br/>and polling every 30 s" --> front["Sidebar, title, favicon"]
 ```
 
 1. **The poller owns the event.** It creates it at start (`TrackingEvent`,
    `poller/tracking.py`), after its backup and migrations, and sets it. The tray's Pause
    resets it, Resume sets it again: the same calls as the `threading.Event` it replaced.
-2. **The poll loop reacts at its next poll.** Paused, it closes the open sessions, writes a
-   `tracking_pause` row and notifies the server, then blocks on the event until Resume.
-   On Resume, or at the next start if the poller died while paused, it ends the open row.
+2. **The poll loop reacts at its next poll.** Paused, it closes the open sessions and
+   notifies the server, then blocks on the event until Resume.
 3. **The server reads the event, it doesn't keep a copy.** `read_tracking_status()` opens
    the event by name and checks whether it is set: set = `tracking`, reset = `paused`.
    If the event doesn't exist, no process holds it, so no poller runs: `not_running`.
@@ -54,14 +50,10 @@ later (up to 30 s). The poller imports 1.6 ms more (`win32con`, `poller.tracking
 
 - The event: running or not, tracking or paused. Nothing else: it holds one bit, and its
   state disappears with the poller.
-- `tracking_pause` (migration 21): one row per pause, `ended_at` NULL while it lasts.
-  It gives "paused since", and later the Timeline can draw the pauses.
 - More poller metadata goes in the DB or is read from `poller.log`, never in the event:
-  "not running since" (`max(game_session.last_updated_at)`), the poller's code version,
-  its last error (`todo.md`).
-
-If the two disagree (a poller killed while paused leaves an open row), the event wins: the
-dashboard only reads the row while the event says paused.
+  "paused since" (a row per pause), "not running since"
+  (`max(game_session.last_updated_at)`), the poller's code version, its last error
+  (`todo.md`). If such a row and the event disagree, the event wins.
 
 ## Why an event, and not the other choices
 
