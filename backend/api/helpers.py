@@ -1,6 +1,7 @@
 """SQL fragments and request parsing shared by several endpoints."""
 
 import datetime as dt
+import json
 
 from fastapi.exceptions import RequestValidationError
 
@@ -20,6 +21,19 @@ def get_open_session_clause():
 
     return "game_session.last_updated_at > :open_cutoff", {
         "open_cutoff": datetime_to_naive_sqlite_ms(cutoff)
+    }
+
+
+def get_app_filter_clause(app_id_column: str, app_ids: list[int] | None):
+    """
+    The rows of the chosen apps, `app_id_column` holding a row's app: e.g.
+    "game_session.app_id". Every row when no app is chosen. The ids go to SQLite as
+    one JSON array, read by json_each(), so the SQL is the same for any number of apps.
+    """
+    if not app_ids:
+        return "true", {}
+    return f"{app_id_column} in (select value from json_each(:app_ids))", {
+        "app_ids": json.dumps(app_ids)
     }
 
 

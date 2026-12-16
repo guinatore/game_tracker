@@ -7,11 +7,12 @@ from fastapi import APIRouter, Query
 from fastapi.exceptions import RequestValidationError
 
 from backend.api.helpers import (
+    get_app_filter_clause,
     get_app_name_column,
     get_foreground_seconds_per_bucket_statement,
     normalize_range,
 )
-from backend.db_helper import get_database_connection
+from backend.db_helper import get_database_connection, merge_params
 from poller.session_handler import datetime_to_naive_sqlite
 
 router = APIRouter()
@@ -40,9 +41,12 @@ BUCKET_STEP = {
 }
 
 
-def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
+def get_app_timeseries(
+    start: dt.datetime, end: dt.datetime, bucket: Bucket, app_ids: list[int] | None
+):
     """
-    Foreground seconds per app and per bucket over [start, end).
+    Foreground seconds per app and per bucket over [start, end), of the apps in
+    app_ids, or of every app when it is None.
 
     - day, week, month: over the sessions started in the range. Same attribution
       as get_app_totals: a session counts entirely in the bucket containing its
@@ -57,7 +61,10 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
     week starting on that Wednesday, not on the Monday before).
     """
     floor, step = BUCKET_FLOOR[bucket], BUCKET_STEP[bucket]
+    # The filter is in the left join, not a where: a bucket where only other apps
+    # were in the foreground keeps its row with no app, so it stays on the x-axis.
     if bucket == "hour":
+        app_clause, app_params = get_app_filter_clause("foreground.app_id", app_ids)
         totals = f"""
             foreground as ({get_foreground_seconds_per_bucket_statement("bounds")}),
             totals as (
@@ -67,11 +74,14 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
                     foreground.app_id,
                     foreground.activity_duration_seconds as duration
                 from bounds
-                left join foreground on foreground.bucket_start = bounds.bucket_start
+                left join foreground
+                    on foreground.bucket_start = bounds.bucket_start
+                    and {app_clause}
             )
         """
     else:
-        totals = """
+        app_clause, app_params = get_app_filter_clause("game_session.app_id", app_ids)
+        totals = f"""
             totals as (
                 select
                     bounds.bucket_start,
@@ -82,6 +92,7 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
                 left join game_session
                     on game_session.started_at >= bounds.bucket_start
                     and game_session.started_at < bounds.bucket_end
+                    and {app_clause}
                 group by bounds.bucket_start, game_session.app_id
             )
         """
@@ -113,11 +124,14 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
             order by totals.bucket_start
             ;
         """,
-            {
-                "range_start": datetime_to_naive_sqlite(start),
-                "range_end": datetime_to_naive_sqlite(end),
-                "bucket_limit": MAX_BUCKETS + 1,
-            },
+            merge_params(
+                {
+                    "range_start": datetime_to_naive_sqlite(start),
+                    "range_end": datetime_to_naive_sqlite(end),
+                    "bucket_limit": MAX_BUCKETS + 1,
+                },
+                app_params,
+            ),
         ).fetchall()
 
     # One row per bucket and app, plus a row with no app for an empty bucket.
@@ -161,7 +175,10 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
 
 @router.get("/timeseries")
 def get_timeseries(
-    from_: Annotated[dt.datetime, Query(alias="from")], to: dt.datetime, bucket: Bucket
+    from_: Annotated[dt.datetime, Query(alias="from")],
+    to: dt.datetime,
+    bucket: Bucket,
+    app_ids: Annotated[list[int] | None, Query(alias="app_id")] = None,
 ):
     """
     Foreground seconds per app, split into hour, day, week or month buckets over
@@ -170,7 +187,7 @@ def get_timeseries(
 
     Every bucket of the range is listed, empty ones included, and each
     series has one value per bucket in the same order: the response is the
-    chart's x-axis as is.
+    chart's x-axis as is. `app_id` keeps only these apps, as on /summary.
     """
     start, end = normalize_range(from_, to)
-    return get_app_timeseries(start, end, bucket)
+    return get_app_timeseries(start, end, bucket, app_ids)
