@@ -149,10 +149,10 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
 
   return {
     responsive: true,
-    maintainAspectRatio: false,
     // Colours change in a tenth of a second, so a hovered legend entry stands out
     // at once (1 s by default). Heights keep their default animation.
     animations: { colors: { duration: 100 } },
+    maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false },
     scales: {
       x: {
