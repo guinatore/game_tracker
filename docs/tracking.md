@@ -125,8 +125,10 @@ The likely way to lose the poller is a release whose poller fails to start or mi
 
 ## Testing it
 
-- Toggle the status of a poller without its tray: open the event with
-  `EVENT_MODIFY_STATE` and call `ResetEvent` or `SetEvent` (`tracking_event_name(data_dir)`).
+- Toggle the status of a poller without its tray: open the event by its name
+  (`_tracking_event_name(data_dir)`) with `EVENT_MODIFY_STATE`, call `ResetEvent` or
+  `SetEvent`, then close the handle. Not with `TrackingEvent(data_dir)`: the test would
+  hold the event too, and a killed poller would still show as paused.
 - To kill a poller in a test, kill its whole process tree (`taskkill /F /T`): the venv's
   `python.exe` is a launcher that starts the real interpreter as a child. Killing the
   launcher alone leaves the interpreter running, and the event with it.
