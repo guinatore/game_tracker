@@ -5,6 +5,7 @@ reads to show the poller's status on the dashboard.
 The poller creates the event, set while tracking and reset while paused. The kernel
 deletes a named event when the last process holding it ends, so the server reads
 three statuses from it: tracking, paused, or no poller running on this data folder.
+Why an event, and what goes elsewhere: docs/tracking.md.
 """
 
 from typing import Literal
