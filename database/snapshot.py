@@ -10,8 +10,9 @@ Two kinds of backups, in <data folder>\\database\\backups:
 - game_tracker_<date>_<time>.db: one per run of this module. install_startup.ps1 runs it
   at each deploy, before the new code migrates the DB: the deploys are what can break it.
   The newest KEEP_BACKUPS are kept.
-- last_start.db: one slot, replaced at each poller start (back_up_at_start), for a DB
-  that gets corrupted between deploys. The poller starts about once a day of use.
+- last_start.db and previous_start.db: the DB as the last two poller starts found it
+  (back_up_at_start), for a DB that gets corrupted or wrongly edited between deploys.
+  The poller starts about once a day of use.
 
 A copy that fails SQLite's quick_check is deleted: a corrupted DB never replaces or
 pushes out a healthy backup. The source is only read.
@@ -40,6 +41,7 @@ logger = logging.getLogger(__name__)
 # Backups kept from the runs of this module, mostly deploys. About 0.6 MB each in prod.
 KEEP_BACKUPS = 10
 START_BACKUP_NAME = "last_start.db"
+PREVIOUS_START_BACKUP_NAME = "previous_start.db"
 
 
 def database_file(data_dir: str) -> str:
@@ -76,11 +78,14 @@ def _snapshot(source_path: str, target_path: str) -> None:
         raise RuntimeError(f"The copy at {target_path} failed its quick_check: {check}")
 
 
-def _replace_with_verified_snapshot(source_path: str, target_path: str) -> None:
+def _replace_with_verified_snapshot(
+    source_path: str, target_path: str, previous_path: str | None = None
+) -> None:
     """
     _snapshot() into a temporary file, renamed to target_path once it passes the
     check. If an error occurs when snapshotting, the file at target_path remains
-    unchanged: only the .partial next to it is written.
+    unchanged: only the .partial next to it is written. With previous_path, the file
+    that was at target_path moves there, once the new copy has passed.
 
     The destination must be a backup, not a live DB. Live DB can't be renamed without
     handling their wal.
@@ -96,6 +101,8 @@ def _replace_with_verified_snapshot(source_path: str, target_path: str) -> None:
         if os.path.exists(partial):
             os.remove(partial)
         raise
+    if previous_path is not None and os.path.exists(target_path):
+        os.replace(target_path, previous_path)
     os.replace(partial, target_path)
 
 
@@ -123,20 +130,22 @@ def back_up(data_dir: str) -> str | None:
 
 def back_up_at_start(data_dir: str) -> None:
     """
-    Replace the data folder's start backup. The poller calls it first thing at each
-    start, before the migrations: the copy is the DB as this code found it.
+    Replace the data folder's start backup, the one it replaces kept as the previous
+    start backup. The poller calls it first thing at each start, before the
+    migrations: the copy is the DB as this code found it.
 
-    Never raises: a failed backup is logged, the previous one is kept, and the
+    Never raises: a failed backup is logged, both start backups are kept, and the
     poller starts anyway. Without a DB (a first start), does nothing.
     """
     source = database_file(data_dir)
     if not os.path.exists(source):
         return
     target = os.path.join(backups_dir(data_dir), START_BACKUP_NAME)
+    previous = os.path.join(backups_dir(data_dir), PREVIOUS_START_BACKUP_NAME)
     try:
         os.makedirs(backups_dir(data_dir), exist_ok=True)
         started = time.perf_counter()
-        _replace_with_verified_snapshot(source, target)
+        _replace_with_verified_snapshot(source, target, previous)
         elapsed_ms = (time.perf_counter() - started) * 1000
         logger.info(f"Backed up the DB to {target} ({elapsed_ms:.0f} ms)")
     except Exception:
