@@ -23,9 +23,8 @@ from poller.session_handler import datetime_to_naive_sqlite_ms
 
 DEFAULT_DATA_DIR = os.path.join(tempfile.gettempdir(), "game-tracker-simulated-year")
 DAYS = 365
-# Prod's rates, measured on 2026-12-16: 55 apps, 3 from Steam, 1,733 sessions in 89 days.
+# Prod's rates, measured on 2026-12-16: 55 apps, 1,733 sessions in 89 days.
 APP_COUNT = 55
-STEAM_APP_COUNT = 3
 SESSIONS_PER_DAY = 20
 MEAN_SESSION_SECONDS = 15 * 60
 # docs/hourly-activity.md: 208,050 intervals for 6,935 sessions.
@@ -36,22 +35,17 @@ MEAN_GAP_SECONDS = 10 * 60
 
 
 def _insert_apps(con: sqlite3.Connection) -> list[int]:
-    """APP_COUNT apps, the first STEAM_APP_COUNT from Steam. Returns their ids."""
-    for number in range(1, APP_COUNT + 1):
-        is_steam = number <= STEAM_APP_COUNT
-        con.execute(
-            """
-            insert into app (exe_name, exe_stem, store, store_app_id, store_name)
-            values (:exe_name, :exe_stem, :store, :store_app_id, :store_name)
-            """,
-            {
-                "exe_name": f"app{number:02}.exe",
-                "exe_stem": f"App{number:02}",
-                "store": "steam" if is_steam else None,
-                "store_app_id": str(number) if is_steam else None,
-                "store_name": f"Game {number:02}" if is_steam else None,
-            },
-        )
+    """
+    APP_COUNT apps, with only the columns the schema requires: the others stay NULL,
+    as for an app the poller hasn't read yet. Returns their ids.
+    """
+    con.executemany(
+        "insert into app (exe_name, exe_stem) values (?, ?)",
+        [
+            (f"app{number:02}.exe", f"App{number:02}")
+            for number in range(1, APP_COUNT + 1)
+        ],
+    )
     return [app_id for (app_id,) in con.execute("select id from app order by id")]
 
 
