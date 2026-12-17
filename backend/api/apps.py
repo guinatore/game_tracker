@@ -1,6 +1,7 @@
-"""/apps: the Apps page's list, the names a person chose, and the icons."""
+"""/apps: the Apps page's list, the tags, the names a person chose, and the icons."""
 
 import datetime as dt
+import json
 import sqlite3
 
 from fastapi import APIRouter, HTTPException, Response
@@ -135,15 +136,35 @@ def get_all_apps(connection: sqlite3.Connection) -> list[dict]:
     return dictify_rows(rows, bool_columns=("is_open",))
 
 
+def get_tags_with_app_ids(connection: sqlite3.Connection) -> list[dict]:
+    """Every tag, by name, with the ids of its apps (docs/tags.md)."""
+    rows = connection.execute("""
+        select
+            tag.id AS tag_id,
+            tag.name,
+            json_group_array(app_tag.app_id) filter (where app_tag.app_id is not null)
+                AS app_ids
+        from tag
+        left join app_tag on app_tag.tag_id = tag.id
+        group by tag.id
+        order by tag.name collate nocase
+        """).fetchall()
+    return [
+        {**row, "app_ids": json.loads(row["app_ids"])} for row in dictify_rows(rows)
+    ]
+
+
 @router.get("/apps")
 def get_apps():
     """
     The Apps page: the recently opened apps, then every app, the recent ones included.
+    And every tag with its apps, for the Dashboard's app filter.
     """
     with get_database_connection() as connection:
         return {
             "recently_opened": get_recently_opened_apps(connection),
             "all": get_all_apps(connection),
+            "tags": get_tags_with_app_ids(connection),
         }
 
 
