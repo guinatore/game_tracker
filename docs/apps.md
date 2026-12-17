@@ -273,7 +273,7 @@ ids of its tags, whose names `GET /api/tags` gives.
 `PUT /api/apps/{app_id}/display-name` with `{"display_name": "..."}` sets the name,
 trimmed, and returns the app as the list has it. `null`, a blank name or the default name
 removes it. `PUT /api/apps/{app_id}/tags` with `{"tag_ids": [...]}` sets the app's tags
-to exactly these, and returns the app the same way: 404 for an unknown app, 422 for an
+to exactly these, and returns no content (204): 404 for an unknown app, 422 for an
 unknown tag. They are the server's only writes: SQLite lets one connection write at a
 time, so they wait for the poller's transaction to end, up to the 5 s busy timeout of
 `sqlite3.connect()`.

@@ -24,9 +24,6 @@ ICON_CACHE_SECONDS = 24 * 60 * 60
 # The Apps page's recently opened apps: those in the foreground in the last 30 days.
 RECENT_APPS_DAYS = 30
 
-# The JSON columns of get_app_list_columns(), for dictify_rows().
-APP_JSON_COLUMNS = ("tag_ids",)
-
 
 @router.get("/apps/{app_id}/icon")
 def get_app_icon(app_id: int):
@@ -53,8 +50,8 @@ def get_app_icon(app_id: int):
 def get_app_list_columns() -> str:
     """
     An app's own columns, for a query joining `app`: `name` as every endpoint has
-    it, the two names it comes from, where the default one comes from, the exe it
-    was read from, and the ids of its tags, a JSON column (`APP_JSON_COLUMNS`).
+    it, the two names it comes from, where the default one comes from, and the exe it
+    was read from.
     """
     return f"""
         app.id AS app_id,
@@ -62,12 +59,7 @@ def get_app_list_columns() -> str:
         {get_app_default_name_column()} AS default_name,
         {get_app_default_name_source_column()} AS default_name_source,
         app.display_name,
-        app.exe_path,
-        (
-            select json_group_array(app_tag.tag_id)
-            from app_tag
-            where app_tag.app_id = app.id
-        ) AS tag_ids
+        app.exe_path
     """
 
 
@@ -92,6 +84,25 @@ def get_last_seen_join():
     return join, params
 
 
+def get_tag_ids_join() -> str:
+    """
+    Joins `app` to tag_ids_per_app: tag_ids, the ids of the app's tags as a JSON
+    array. NULL for an app with no tag: read it with get_tag_ids_column().
+    """
+    return """
+        left join (
+            select app_id, json_group_array(tag_id) AS tag_ids
+            from app_tag
+            group by app_id
+        ) AS tag_ids_per_app on tag_ids_per_app.app_id = app.id
+    """
+
+
+def get_tag_ids_column() -> str:
+    """An app's tag ids from get_tag_ids_join(), [] when it has none."""
+    return "coalesce(tag_ids_per_app.tag_ids, '[]') AS tag_ids"
+
+
 def get_recently_opened_apps(connection: sqlite3.Connection) -> list[dict]:
     """
     The apps in the foreground in the last RECENT_APPS_DAYS days, the most
@@ -114,16 +125,18 @@ def get_recently_opened_apps(connection: sqlite3.Connection) -> list[dict]:
         select
             {get_app_list_columns()},
             last_seen_per_app.last_seen_at,
-            last_seen_per_app.is_open
+            last_seen_per_app.is_open,
+            {get_tag_ids_column()}
         from recent_foreground_per_app
         join app on app.id = recent_foreground_per_app.app_id
         {last_seen_join}
+        {get_tag_ids_join()}
         order by recent_foreground_per_app.duration desc
         ;
         """,
         merge_params({"since": datetime_to_naive_sqlite(since)}, last_seen_params),
     ).fetchall()
-    return dictify_rows(rows, bool_columns=("is_open",), json_columns=APP_JSON_COLUMNS)
+    return dictify_rows(rows, bool_columns=("is_open",), json_columns=("tag_ids",))
 
 
 def get_all_apps(connection: sqlite3.Connection) -> list[dict]:
@@ -134,14 +147,16 @@ def get_all_apps(connection: sqlite3.Connection) -> list[dict]:
         select
             {get_app_list_columns()},
             last_seen_per_app.last_seen_at,
-            last_seen_per_app.is_open
+            last_seen_per_app.is_open,
+            {get_tag_ids_column()}
         from app
         {last_seen_join}
+        {get_tag_ids_join()}
         order by name collate nocase
         """,
         last_seen_params,
     ).fetchall()
-    return dictify_rows(rows, bool_columns=("is_open",), json_columns=APP_JSON_COLUMNS)
+    return dictify_rows(rows, bool_columns=("is_open",), json_columns=("tag_ids",))
 
 
 @router.get("/apps")
@@ -182,19 +197,19 @@ def set_app_display_name(app_id: int, update: DisplayNameUpdate):
         connection.commit()
     if row is None:
         raise HTTPException(status_code=404, detail="No such app")
-    return dictify_rows([row], json_columns=APP_JSON_COLUMNS)[0]
+    return dict(row)
 
 
 class TagsUpdate(BaseModel):
     tag_ids: list[int]
 
 
-@router.put("/apps/{app_id}/tags")
+@router.put("/apps/{app_id}/tags", status_code=204)
 def set_app_tags(app_id: int, update: TagsUpdate):
     """
-    Set an app's tags to exactly these, in one transaction. Returns the app's own
-    columns, 404 when the app doesn't exist, 422 when a tag doesn't: SQLite doesn't
-    check app_tag's references here (docs/tags.md). Waits for the poller's writes
+    Set an app's tags to exactly these, in one transaction. Returns no content, 404
+    when the app doesn't exist, 422 when a tag doesn't: SQLite doesn't check
+    app_tag's references here (docs/tags.md). Waits for the poller's writes
     (docs/apps.md).
     """
     params = {"app_id": app_id, "tag_ids": json.dumps(update.tag_ids)}
@@ -231,7 +246,3 @@ def set_app_tags(app_id: int, update: TagsUpdate):
             params,
         )
         connection.commit()
-        row = connection.execute(
-            f"select {get_app_list_columns()} from app where id = :app_id", params
-        ).fetchone()
-    return dictify_rows([row], json_columns=APP_JSON_COLUMNS)[0]
