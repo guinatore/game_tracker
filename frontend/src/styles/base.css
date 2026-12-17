@@ -123,3 +123,24 @@ grouping selectors, the colour mode, the Timeline's day picker (box only).
 .muted {
   color: var(--text-muted);
 }
+
+/* A tag. */
+.chip {
+  /* Trimmed to the capitals' top and the baseline, so the padding centres the text. */
+  text-box: trim-both cap alphabetic;
+  padding: 5px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+/* A popover under its button (useDropdown). */
+.dropdown {
+  inset: auto;
+  margin: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: var(--space-2);
+  color: var(--text-primary);
+}

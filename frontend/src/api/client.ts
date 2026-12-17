@@ -79,6 +79,18 @@ export function setAppDisplayName(
   })
 }
 
+/* Set an app's tags to exactly these. */
+export function setAppTags(
+  appId: number,
+  tagIds: number[],
+): Promise<Omit<AppListItem, 'last_seen_at' | 'is_open'>> {
+  return requestJson(`/apps/${appId}/tags`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tag_ids: tagIds }),
+  })
+}
+
 /*
 An app's icon, for an <img>. A 404 when the app has none.
 */
