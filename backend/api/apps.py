@@ -234,15 +234,11 @@ def set_app_tags(app_id: int, update: TagsUpdate):
             """,
             params,
         )
-        connection.execute(
+        connection.executemany(
             """
-            insert into app_tag (app_id, tag_id)
-            select :app_id, value from json_each(:tag_ids)
-            -- An INSERT ... SELECT needs a WHERE before ON CONFLICT: SQLite's parser
-            -- would read ON as a join's.
-            where true
+            insert into app_tag (app_id, tag_id) values (:app_id, :tag_id)
             on conflict do nothing
             """,
-            params,
+            [{"app_id": app_id, "tag_id": tag_id} for tag_id in update.tag_ids],
         )
         connection.commit()
