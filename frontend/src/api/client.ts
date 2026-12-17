@@ -1,6 +1,5 @@
 import type {
   AppList,
-  AppListItem,
   AppTotal,
   BucketKey,
   DateRange,
@@ -34,6 +33,8 @@ async function requestJson<T>(path: string, init: RequestInit = {}, query = ''):
     throw new ApiError(`${response.status} ${response.statusText} on ${path}`, response.status)
   }
 
+  // 204 No Content: nothing to read.
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
 
@@ -71,12 +72,20 @@ export function fetchTags(): Promise<Tag[]> {
 export function setAppDisplayName(
   appId: number,
   displayName: string | null,
-): Promise<Omit<AppListItem, 'last_seen_at' | 'is_open'>> {
+): Promise<void> {
   return requestJson(`/apps/${appId}/display-name`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ display_name: displayName }),
   })
+}
+
+export function addAppTag(appId: number, tagId: number): Promise<void> {
+  return requestJson(`/apps/${appId}/tags/${tagId}`, { method: 'PUT' })
+}
+
+export function removeAppTag(appId: number, tagId: number): Promise<void> {
+  return requestJson(`/apps/${appId}/tags/${tagId}`, { method: 'DELETE' })
 }
 
 /*

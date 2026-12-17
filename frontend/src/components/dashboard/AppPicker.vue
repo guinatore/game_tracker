@@ -10,6 +10,7 @@ import PanelState from '@/components/ui/PanelState.vue'
 import { fetchApps, fetchTags } from '@/api/client'
 import type { AppListItem, AppTotal, Tag } from '@/api/types'
 import type { Entry } from '@/charts/slices'
+import { useDropdown } from '@/composables/useDropdown'
 import { useFilters } from '@/composables/useFilters'
 import { formatShort } from '@/utils/format'
 
@@ -61,14 +62,11 @@ const label = computed(() => {
   return count === 1 ? '1 app' : `${count} apps`
 })
 
-const button = ref<HTMLButtonElement>()
-/* The popover opens in the browser's top layer, not under the button: placed there. */
-const position = ref({ top: '0px', left: '0px' })
+const { button, position, place } = useDropdown()
 
 async function onToggle(event: ToggleEvent): Promise<void> {
-  if (event.newState !== 'open' || !button.value) return
-  const rect = button.value.getBoundingClientRect()
-  position.value = { top: `${rect.bottom + 4}px`, left: `${rect.left}px` }
+  if (event.newState !== 'open') return
+  place()
   try {
     const [appList, tagList] = await Promise.all([fetchApps(), fetchTags()])
     apps.value = appList.all
@@ -92,7 +90,7 @@ async function onToggle(event: ToggleEvent): Promise<void> {
       {{ label }}
     </button>
   </div>
-  <div id="app-picker" popover class="app-picker panel" :style="position" @toggle="onToggle">
+  <div id="app-picker" popover class="app-picker dropdown panel" :style="position" @toggle="onToggle">
     <PanelState
       v-if="error"
       class="app-picker__wide"
@@ -152,12 +150,6 @@ async function onToggle(event: ToggleEvent): Promise<void> {
 checkbox, an app's checkbox, the icon, the name, the time. An app is indented under its
 tag: its checkbox starts where the tag's name does. */
 .app-picker {
-  inset: auto;
-  margin: 0;
-  max-height: 60vh;
-  overflow-y: auto;
-  padding: var(--space-2);
-  color: var(--text-primary);
   grid-template-columns: auto auto auto 1fr auto;
   column-gap: var(--space-2);
 }

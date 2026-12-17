@@ -1,24 +1,25 @@
 <script setup lang="ts">
 /*
 An app's name, as text to edit. Saved when the field changes: Enter, or leaving it.
-A renamed app shows its default name beside, and × to go back to it. With the
-sources shown, where the default name comes from, and the exe path. A row of
+A renamed app shows its default name beside, and × to go back to it. Then its tags.
+With the sources shown, where the default name comes from, and the exe path. A row of
 AppsView's grid: one cell per column.
 */
 import { computed, ref } from 'vue'
 import { setAppDisplayName } from '@/api/client'
-import type { AppListItem } from '@/api/types'
+import type { AppListItem, Tag } from '@/api/types'
+import AppTags from '@/components/apps/AppTags.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { DAY_FORMAT, TIME_FORMAT, fromBackendTimestamp } from '@/utils/datetime'
 
-const props = defineProps<{ app: AppListItem; showSources: boolean }>()
+const props = defineProps<{ app: AppListItem; tags: Tag[]; showSources: boolean }>()
 
 const NAME_SOURCES: Record<AppListItem['default_name_source'], string> = {
   steam: 'Steam',
   version_info: 'Exe details',
   stem: 'File name',
 }
-const emit = defineEmits<{ renamed: [] }>()
+const emit = defineEmits<{ changed: [] }>()
 
 const error = ref<string>()
 
@@ -32,7 +33,7 @@ async function save(displayName: string | null): Promise<void> {
   try {
     await setAppDisplayName(props.app.app_id, displayName)
     error.value = undefined
-    emit('renamed')
+    emit('changed')
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : String(cause)
   }
@@ -57,6 +58,7 @@ async function save(displayName: string | null): Promise<void> {
       </template>
       <span v-if="error" class="app-row__error">{{ error }}</span>
     </div>
+    <AppTags :app="app" :tags="tags" @changed="emit('changed')" />
     <template v-if="showSources">
       <span class="muted app-row__source">{{ NAME_SOURCES[app.default_name_source] }}</span>
       <span class="muted app-row__path" :title="app.exe_path ?? undefined">{{ app.exe_path }}</span>
