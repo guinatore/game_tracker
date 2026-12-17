@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /*
- The Dashboard's app filter: a dropdown listing every app, ticked ones shown, none
- ticked shows all (docs/filters.md, "The picker"). The browser's popover closes it on
- a click outside or Esc.
+ The Dashboard's app filter: a dropdown listing every app under each of its tags, ticked
+ ones shown, none ticked shows all (docs/filters.md, "The picker"). The browser's popover
+ closes it on a click outside or Esc.
 */
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -18,7 +18,8 @@ const props = defineProps<{
   totals: AppTotal[]
 }>()
 
-const { chosenAppIds, toggleApp, clearApps } = useFilters()
+const { tags, chosenTagIds, shownAppIds, isFiltered, toggleTag, toggleApp, clearApps } =
+  useFilters()
 
 /* Every app, the ones with no time in the period too: read at each opening. */
 const apps = ref<AppListItem[]>([])
@@ -32,9 +33,27 @@ const listed = computed<Entry[]>(() => {
     .sort((a, b) => b.seconds - a.seconds)
 })
 
+/* A tag's apps, then the apps with no tag (tagId null), which is not a tag. */
+const groups = computed(() => {
+  const tagged = new Set(tags.value.flatMap((tag) => tag.app_ids))
+  return [
+    ...tags.value.map((tag) => ({
+      tagId: tag.tag_id,
+      name: tag.name,
+      apps: listed.value.filter((app) => tag.app_ids.includes(app.appId)),
+    })),
+    { tagId: null, name: 'No tag', apps: listed.value.filter((app) => !tagged.has(app.appId)) },
+  ]
+    .filter((group) => group.apps.length > 0)
+    .map((group) => ({
+      ...group,
+      seconds: group.apps.reduce((sum, app) => sum + app.seconds, 0),
+    }))
+})
+
 const label = computed(() => {
-  const count = chosenAppIds.value.length
-  if (count === 0) return 'All apps'
+  if (!isFiltered.value) return 'All apps'
+  const count = shownAppIds.value.size
   return count === 1 ? '1 app' : `${count} apps`
 })
 
@@ -47,7 +66,9 @@ async function onToggle(event: ToggleEvent): Promise<void> {
   const rect = button.value.getBoundingClientRect()
   position.value = { top: `${rect.bottom + 4}px`, left: `${rect.left}px` }
   try {
-    apps.value = (await fetchApps()).all
+    const list = await fetchApps()
+    apps.value = list.all
+    tags.value = list.tags
     error.value = undefined
   } catch (caught) {
     error.value = caught as Error
@@ -61,7 +82,7 @@ async function onToggle(event: ToggleEvent): Promise<void> {
       ref="button"
       type="button"
       class="segmented__option"
-      :class="{ 'is-selected': chosenAppIds.length > 0 }"
+      :class="{ 'is-selected': isFiltered }"
       popovertarget="app-picker"
     >
       {{ label }}
@@ -70,6 +91,7 @@ async function onToggle(event: ToggleEvent): Promise<void> {
   <div id="app-picker" popover class="app-picker panel" :style="position" @toggle="onToggle">
     <PanelState
       v-if="error"
+      class="app-picker__wide"
       kind="error"
       message="Could not load the apps."
       :hint="error.message"
@@ -77,31 +99,49 @@ async function onToggle(event: ToggleEvent): Promise<void> {
     <!-- Always there, so ticking the first app doesn't move the rows under the mouse. -->
     <button
       type="button"
-      class="app-picker__clear"
-      :disabled="chosenAppIds.length === 0"
+      class="app-picker__clear app-picker__wide"
+      :disabled="!isFiltered"
       @click="clearApps"
     >
       All apps
     </button>
-    <label
-      v-for="app in listed"
-      :key="app.appId"
-      class="app-picker__app"
-      :class="{ 'app-picker__app--no-time': app.seconds === 0 }"
-    >
-      <input
-        type="checkbox"
-        :checked="chosenAppIds.includes(app.appId)"
-        @change="toggleApp(app.appId)"
-      />
-      <AppIcon :app-id="app.appId" />
-      <span class="app-picker__name">{{ app.name }}</span>
-      <span v-if="app.seconds > 0" class="muted">{{ formatShort(app.seconds) }}</span>
-    </label>
+    <template v-for="group in groups" :key="group.tagId ?? 'none'">
+      <label class="app-picker__row app-picker__tag">
+        <input
+          v-if="group.tagId !== null"
+          type="checkbox"
+          :checked="chosenTagIds.includes(group.tagId)"
+          @change="toggleTag(group.tagId)"
+        />
+        <span class="app-picker__name">{{ group.name }}</span>
+        <span v-if="group.seconds > 0" class="app-picker__time muted">
+          {{ formatShort(group.seconds) }}
+        </span>
+      </label>
+      <label
+        v-for="app in group.apps"
+        :key="app.appId"
+        class="app-picker__row"
+        :class="{ 'app-picker__row--no-time': app.seconds === 0 }"
+      >
+        <input
+          type="checkbox"
+          :checked="shownAppIds.has(app.appId)"
+          @change="toggleApp(app.appId)"
+        />
+        <AppIcon :app-id="app.appId" />
+        <span class="app-picker__name">{{ app.name }}</span>
+        <span v-if="app.seconds > 0" class="app-picker__time muted">
+          {{ formatShort(app.seconds) }}
+        </span>
+      </label>
+    </template>
   </div>
 </template>
 
 <style scoped>
+/* One grid, so the rows' columns line up: each row is a subgrid of it. Columns: the
+checkbox, the icon, the name, the time. A tag's name starts at the icon's column. */
 .app-picker {
   inset: auto;
   margin: 0;
@@ -109,33 +149,59 @@ async function onToggle(event: ToggleEvent): Promise<void> {
   overflow-y: auto;
   padding: var(--space-2);
   color: var(--text-primary);
+  grid-template-columns: auto auto 1fr auto;
+  column-gap: var(--space-2);
 }
 
-.app-picker__app {
-  display: flex;
+.app-picker:popover-open {
+  display: grid;
+}
+
+.app-picker__wide {
+  grid-column: 1 / -1;
+}
+
+.app-picker__row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   font-size: 13px;
+}
+
+/* "No tag" has no checkbox: nothing to click. */
+.app-picker__row:has(input) {
   cursor: pointer;
 }
 
-.app-picker__app:hover {
+.app-picker__row:has(input):hover {
   background: var(--surface-hover);
 }
 
-.app-picker__app--no-time {
+.app-picker__row--no-time {
   opacity: 0.5;
 }
 
 .app-picker__name {
-  flex: 1;
   white-space: nowrap;
 }
 
+.app-picker__time {
+  justify-self: end;
+}
+
+.app-picker__tag {
+  margin-top: var(--space-2);
+  font-weight: 600;
+}
+
+.app-picker__tag .app-picker__name {
+  grid-column: 2 / 4;
+}
+
 .app-picker__clear {
-  width: 100%;
   text-align: left;
   border: 0;
   background: transparent;

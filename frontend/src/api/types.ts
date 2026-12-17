@@ -65,6 +65,15 @@ export interface AppList {
   recently_opened: AppListItem[]
   /** Every app by name, the recent ones included. */
   all: AppListItem[]
+  /** Every tag by name, those with no app too. */
+  tags: AppTag[]
+}
+
+/* A tag and the ids of its apps (docs/tags.md). */
+export interface AppTag {
+  tag_id: number
+  name: string
+  app_ids: number[]
 }
 
 /* hour counts when the activity happened; the others count sessions by start day. */

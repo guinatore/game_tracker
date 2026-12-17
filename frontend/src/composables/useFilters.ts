@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import type { BucketKey, DateRange, PeriodKey } from '@/api/types'
+import type { AppTag, BucketKey, DateRange, PeriodKey } from '@/api/types'
 import { addDays, startOfDay } from '@/utils/datetime'
 
 export interface PeriodOption {
@@ -49,8 +49,14 @@ export function resolveRange(period: PeriodKey, now: Date = new Date()): DateRan
 
 /* Module-scoped state: one filter object shared by every widget. */
 const period = ref<PeriodKey>('today')
-/* The apps the Dashboard shows, by app_id. Empty: every app. Not saved, like the period. */
+/*
+The apps the Dashboard shows: those chosen by id and those of the chosen tags. Both
+empty: every app. Not saved, like the period.
+*/
 const chosenAppIds = ref<number[]>([])
+const chosenTagIds = ref<number[]>([])
+/* Every tag with its apps, as the app picker last read them from /api/apps. */
+const tags = ref<AppTag[]>([])
 
 /*
 Ticks over when the local calendar day changes, so `range` recomputes and
@@ -78,26 +84,52 @@ export function useFilters() {
     period.value = next
   }
 
+  /* The ids of the apps shown, when isFiltered. */
+  const shownAppIds = computed(() => {
+    const ofTags = tags.value.filter((tag) => chosenTagIds.value.includes(tag.tag_id))
+    return new Set([...chosenAppIds.value, ...ofTags.flatMap((tag) => tag.app_ids)])
+  })
+
+  const isFiltered = computed(() => chosenAppIds.value.length + chosenTagIds.value.length > 0)
+
+  function toggleTag(tagId: number): void {
+    const ids = chosenTagIds.value
+    chosenTagIds.value = ids.includes(tagId) ? ids.filter((id) => id !== tagId) : [...ids, tagId]
+  }
+
   function toggleApp(appId: number): void {
-    const ids = chosenAppIds.value
-    chosenAppIds.value = ids.includes(appId) ? ids.filter((id) => id !== appId) : [...ids, appId]
+    if (!shownAppIds.value.has(appId)) {
+      chosenAppIds.value = [...chosenAppIds.value, appId]
+      return
+    }
+    // Unticking an app of a chosen tag replaces the tag by its other apps.
+    const replaced = tags.value.filter(
+      (tag) => chosenTagIds.value.includes(tag.tag_id) && tag.app_ids.includes(appId),
+    )
+    chosenTagIds.value = chosenTagIds.value.filter(
+      (id) => !replaced.some((tag) => tag.tag_id === id),
+    )
+    const kept = new Set([...chosenAppIds.value, ...replaced.flatMap((tag) => tag.app_ids)])
+    kept.delete(appId)
+    chosenAppIds.value = [...kept]
   }
 
   function clearApps(): void {
     chosenAppIds.value = []
+    chosenTagIds.value = []
   }
 
   /* What a chart with no row says. */
   const emptyMessage = computed(() =>
-    chosenAppIds.value.length > 0
+    isFiltered.value
       ? 'Nothing for these apps in this period.'
       : 'Nothing tracked for this period yet.',
   )
 
   /* The rows of the chosen apps, before any ranking (docs/filters.md). */
   function keepChosenApps<T extends { app_id: number }>(rows: T[]): T[] {
-    const ids = chosenAppIds.value
-    return ids.length === 0 ? rows : rows.filter((row) => ids.includes(row.app_id))
+    const ids = shownAppIds.value
+    return isFiltered.value ? rows.filter((row) => ids.has(row.app_id)) : rows
   }
 
   return {
@@ -105,7 +137,11 @@ export function useFilters() {
     range,
     activeOption,
     setPeriod,
-    chosenAppIds,
+    tags,
+    chosenTagIds,
+    shownAppIds,
+    isFiltered,
+    toggleTag,
     toggleApp,
     clearApps,
     keepChosenApps,
