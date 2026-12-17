@@ -49,7 +49,6 @@ export function resolveRange(period: PeriodKey, now: Date = new Date()): DateRan
 
 /* Module-scoped state: one filter object shared by every widget. */
 const period = ref<PeriodKey>('today')
-const selectedTags = ref<string[]>([])
 
 /*
 Ticks over when the local calendar day changes, so `range` recomputes and
@@ -77,11 +76,5 @@ export function useFilters() {
     period.value = next
   }
 
-  function toggleTag(tag: string): void {
-    const index = selectedTags.value.indexOf(tag)
-    if (index === -1) selectedTags.value.push(tag)
-    else selectedTags.value.splice(index, 1)
-  }
-
-  return { period, selectedTags, range, activeOption, setPeriod, toggleTag }
+  return { period, range, activeOption, setPeriod }
 }
