@@ -7,8 +7,8 @@
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import PanelState from '@/components/ui/PanelState.vue'
-import { fetchApps } from '@/api/client'
-import type { AppListItem, AppTag, AppTotal } from '@/api/types'
+import { fetchApps, fetchTags } from '@/api/client'
+import type { AppListItem, AppTotal, Tag } from '@/api/types'
 import type { Entry } from '@/charts/slices'
 import { useFilters } from '@/composables/useFilters'
 import { formatShort } from '@/utils/format'
@@ -22,7 +22,7 @@ const { chosenAppIds, toggleApps, clearApps } = useFilters()
 
 /* Every app, the ones with no time in the period too, and every tag: read at each opening. */
 const apps = ref<AppListItem[]>([])
-const tags = ref<AppTag[]>([])
+const tags = ref<Tag[]>([])
 const error = ref<Error>()
 
 /* The most time first. Equal times keep /api/apps' order, by name: sort() is stable. */
@@ -70,9 +70,9 @@ async function onToggle(event: ToggleEvent): Promise<void> {
   const rect = button.value.getBoundingClientRect()
   position.value = { top: `${rect.bottom + 4}px`, left: `${rect.left}px` }
   try {
-    const list = await fetchApps()
-    apps.value = list.all
-    tags.value = list.tags
+    const [appList, tagList] = await Promise.all([fetchApps(), fetchTags()])
+    apps.value = appList.all
+    tags.value = tagList
     error.value = undefined
   } catch (caught) {
     error.value = caught as Error

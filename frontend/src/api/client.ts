@@ -6,6 +6,7 @@ import type {
   DateRange,
   OngoingSession,
   PollerStatus,
+  Tag,
   TimelineDay,
   Timeseries,
 } from './types'
@@ -59,6 +60,11 @@ export function fetchPollerStatus(): Promise<PollerStatus> {
 /* The Apps page: the recently opened apps, then every app. */
 export function fetchApps(): Promise<AppList> {
   return getJson<AppList>('/apps')
+}
+
+/* Every tag with the ids of its apps. */
+export function fetchTags(): Promise<Tag[]> {
+  return getJson<Tag[]>('/tags')
 }
 
 /* The name a person chose for an app. null, a blank name or the default one removes it. */
