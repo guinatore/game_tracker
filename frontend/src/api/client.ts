@@ -34,6 +34,8 @@ async function requestJson<T>(path: string, init: RequestInit = {}, query = ''):
     throw new ApiError(`${response.status} ${response.statusText} on ${path}`, response.status)
   }
 
+  // 204 No Content: nothing to read.
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
 
@@ -71,7 +73,7 @@ export function fetchTags(): Promise<Tag[]> {
 export function setAppDisplayName(
   appId: number,
   displayName: string | null,
-): Promise<Omit<AppListItem, 'last_seen_at' | 'is_open'>> {
+): Promise<Omit<AppListItem, 'last_seen_at' | 'is_open' | 'tag_ids'>> {
   return requestJson(`/apps/${appId}/display-name`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
@@ -80,10 +82,7 @@ export function setAppDisplayName(
 }
 
 /* Set an app's tags to exactly these. */
-export function setAppTags(
-  appId: number,
-  tagIds: number[],
-): Promise<Omit<AppListItem, 'last_seen_at' | 'is_open'>> {
+export function setAppTags(appId: number, tagIds: number[]): Promise<void> {
   return requestJson(`/apps/${appId}/tags`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
