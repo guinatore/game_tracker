@@ -1,0 +1,62 @@
+# Tags
+
+Written on 2026-12-16, with the Dashboard filters (`docs/filters.md`), before the code.
+
+Decided:
+
+- **An app can have several tags.**
+- **The poller suggests, then never touches.** When it first resolves an app, the poller
+  gives it the tags its rules suggest. After that the tags are the user's: a removed tag
+  stays removed.
+- **A fixed set of tags for now**, no tag created by the user, but the door stays open.
+- **Two tables**: `tag (id, name, default_key)` and `app_tag (app_id, tag_id)`, the
+  pair as primary key, both ids declared as references. Not a JSON array on `app`: renaming a tag is
+  one row, and `scripts/migration_diff.py` counts the `app_tag` rows pointing to no app
+  or tag (SQLite doesn't enforce references here: `foreign_keys` is off). An id inside
+  JSON can't be checked that way.
+- **Backups**: the previous start backup is kept too (its own MR): tag edits are the
+  server's first write that deletes rows.
+
+The first set, from prod's 55 apps (2026-12-16):
+
+| Tag | Prod apps | Suggested by |
+|---|---|---|
+| game | Geometry Dash, Dark Souls, Rain World, Hollow Knight, Celeste, League of Legends, Fortnite, osu! | an exe under `steamapps\common` |
+| launcher | Steam, Riot Client, League's client, Epic, Minecraft Launcher | the user |
+| browser | Chrome, Firefox | the user |
+| social | Discord | the user |
+| media | Windows Media Player, Films & TV; streaming services elsewhere | the user |
+| dev | VS Code, Windows Terminal, WinDbg | the user |
+| office | LibreOffice, Notepad, Photos, Snipping Tool | the user |
+| system | Explorer, Task Manager, the volume mixer, Settings, installers | an exe under `<drive>:\Windows` |
+
+- **launcher** keeps "game" to the time spent playing: League's client alone is 6.7 h.
+- The rules are general criteria, not a list of exe names (the hand-written name mapping
+  was removed in #52). Store apps can't be told apart yet (they are all
+  ApplicationFrameHost, `todo.md`).
+- The poller sets `app.store` to 'steam' only for an exe under `steamapps\common`
+  (`poller/store/steam.py`), so the path is enough, and it is known when the app is
+  added. Rain World, Celeste and TheGame have no store in prod yet: an app's store is
+  read when it runs, and they haven't run since the Steam lookup shipped.
+- 20 prod apps have no exe path (2026-12-17): #45 created them from old session names,
+  and none has run since 22 Nov. The path rules can't suggest their tags until the
+  poller sees their path, which it then does once: a temporary exception to "no code
+  for legacy rows", removed by its `todo.md` item.
+
+## How the default tags reach the table and the apps
+
+- **A migration inserts them.** Every DB gets the same set at its next start, and a new
+  default tag later is a new migration.
+- **Code names a default tag by `default_key`** ('game'), never by its name or its id. A
+  person may rename a tag, and the ids differ between machines once people create tags:
+  a default tag added later gets whatever id is free. A tag a person creates has no key.
+- **No id in the code.** The existing apps get their tags from a migration that joins
+  `tag` on `default_key` (14 apps in prod: 7 games, 7 system tools). A new app's keys
+  come from its exe path (`AppResolver.default_tag_keys`: Steam's `GAME_PATH`, Windows'
+  `SystemRoot`), and SQL finds each key's tag when the poller adds the app. Both are in
+  #141, so no app added between two deploys misses both. `INSERT ... ON CONFLICT DO
+  NOTHING RETURNING id` returns a row only for an app the DB didn't have, so the poller
+  never touches a known app's tags, but for the apps without a path (above): no flag is
+  needed.
+- Open: a person's tag and a later default tag with the same name. `name` is unique, so
+  that migration has to either give the key to the person's tag or rename one of them.
