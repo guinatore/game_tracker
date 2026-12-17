@@ -95,8 +95,10 @@ The first set, from prod's 55 apps (2026-12-16):
   (`poller/store/steam.py`), so the path is enough, and it is known when the app is
   added. Rain World, Celeste and TheGame have no store in prod yet: an app's store is
   read when it runs, and they haven't run since the Steam lookup shipped.
-- An app with no exe path in the DB (`javaw`, `mmc` in prod) gets no suggestion from
-  the path rules.
+- 20 prod apps have no exe path (2026-12-17): #45 created them from old session names,
+  and none has run since 22 Nov. The path rules can't suggest their tags until the
+  poller sees their path, which it then does once: a temporary exception to "no code
+  for legacy rows", removed by its `todo.md` item.
 
 ### How the default tags reach the table and the apps
 
@@ -105,12 +107,13 @@ The first set, from prod's 55 apps (2026-12-16):
 - **Code names a default tag by `default_key`** ('game'), never by its name or its id. A
   person may rename a tag, and the ids differ between machines once people create tags:
   a default tag added later gets whatever id is free. A tag a person creates has no key.
-- **No id in the code.** The existing apps got their tags from a migration (#140, 14
-  apps in prod: 7 games, 7 system tools), joining `tag` on `default_key`. A new app's
-  keys come from its exe path (`AppResolver.default_tag_keys`: Steam's `GAME_PATH`,
-  Windows' `SystemRoot`), and SQL finds each key's tag when the poller adds the app
-  (#141). `INSERT ... ON CONFLICT DO NOTHING RETURNING id` returns a row only for an
-  app the DB didn't have, so the poller never touches a known app's tags: no flag is
+- **No id in the code.** The existing apps get their tags from a migration that joins
+  `tag` on `default_key` (14 apps in prod: 7 games, 7 system tools). A new app's keys
+  come from its exe path (`AppResolver.default_tag_keys`: Steam's `GAME_PATH`, Windows'
+  `SystemRoot`), and SQL finds each key's tag when the poller adds the app. Both are in
+  #141, so no app added between two deploys misses both. `INSERT ... ON CONFLICT DO
+  NOTHING RETURNING id` returns a row only for an app the DB didn't have, so the poller
+  never touches a known app's tags, but for the apps without a path (above): no flag is
   needed.
 - Open: a person's tag and a later default tag with the same name. `name` is unique, so
   that migration has to either give the key to the person's tag or rename one of them.
