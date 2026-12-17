@@ -152,7 +152,8 @@ One word per concept, in code, comments, docs and commit messages.
 - **Function names say the transformation**: `get_timeline_grouped_foreground_intervals`,
   not `get_timeline_foreground_intervals`. A long endpoint is split into one function
   per query; they take the request's single connection as an argument.
-- Rows go out through `dictify_rows(rows, bool_columns=...)`: booleans as true/false.
+- Rows go out through `dictify_rows(rows, bool_columns=..., json_columns=...)`: booleans
+  as true/false, a `json_group_array()` column as the array it holds.
 - **The response has the shape the view needs**: e.g. `/timeseries` lists every bucket,
   empty ones too, so it is the chart's x-axis as is. Reuse field names across endpoints
   (`activity_duration_seconds`, `idle_duration_seconds`, `duration`, `app_id`, `name`).

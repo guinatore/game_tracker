@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter
 
-from backend.api import apps, ongoing, poller, timeline, timeseries, totals
+from backend.api import apps, ongoing, poller, tags, timeline, timeseries, totals
 
 api_router = APIRouter(prefix="/api")
-for module in (ongoing, poller, apps, totals, timeseries, timeline):
+for module in (ongoing, poller, apps, tags, totals, timeseries, timeline):
     api_router.include_router(module.router)
