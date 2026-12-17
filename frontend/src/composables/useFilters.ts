@@ -78,9 +78,12 @@ export function useFilters() {
     period.value = next
   }
 
-  function toggleApp(appId: number): void {
+  /* Unticks the apps when all of them are ticked, else ticks them all: one app, or a tag's. */
+  function toggleApps(appIds: number[]): void {
     const ids = chosenAppIds.value
-    chosenAppIds.value = ids.includes(appId) ? ids.filter((id) => id !== appId) : [...ids, appId]
+    chosenAppIds.value = appIds.every((id) => ids.includes(id))
+      ? ids.filter((id) => !appIds.includes(id))
+      : [...new Set([...ids, ...appIds])]
   }
 
   function clearApps(): void {
@@ -106,7 +109,7 @@ export function useFilters() {
     activeOption,
     setPeriod,
     chosenAppIds,
-    toggleApp,
+    toggleApps,
     clearApps,
     keepChosenApps,
     emptyMessage,

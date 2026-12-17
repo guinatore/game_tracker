@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /*
- The Dashboard's app filter: a dropdown listing every app, ticked ones shown, none
- ticked shows all (docs/filters.md, "The picker"). The browser's popover closes it on
- a click outside or Esc.
+ The Dashboard's app filter: a dropdown listing every app under each of its tags, ticked
+ ones shown, none ticked shows all (docs/filters.md, "The picker"). The browser's popover
+ closes it on a click outside or Esc.
 */
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import PanelState from '@/components/ui/PanelState.vue'
-import { fetchApps } from '@/api/client'
-import type { AppListItem, AppTotal } from '@/api/types'
+import { fetchApps, fetchTags } from '@/api/client'
+import type { AppListItem, AppTotal, Tag } from '@/api/types'
 import type { Entry } from '@/charts/slices'
 import { useFilters } from '@/composables/useFilters'
 import { formatShort } from '@/utils/format'
@@ -18,10 +18,11 @@ const props = defineProps<{
   totals: AppTotal[]
 }>()
 
-const { chosenAppIds, toggleApp, clearApps } = useFilters()
+const { chosenAppIds, toggleApps, clearApps } = useFilters()
 
-/* Every app, the ones with no time in the period too: read at each opening. */
+/* Every app, the ones with no time in the period too, and every tag: read at each opening. */
 const apps = ref<AppListItem[]>([])
+const tags = ref<Tag[]>([])
 const error = ref<Error>()
 
 /* The most time first. Equal times keep /api/apps' order, by name: sort() is stable. */
@@ -30,6 +31,28 @@ const listed = computed<Entry[]>(() => {
   return apps.value
     .map((app) => ({ appId: app.app_id, name: app.name, seconds: seconds.get(app.app_id) ?? 0 }))
     .sort((a, b) => b.seconds - a.seconds)
+})
+
+/*
+A tag's apps, then the apps with no tag (tagId null), which is not a tag. chosen: how
+many of the group's apps are ticked.
+*/
+const groups = computed(() => {
+  const tagged = new Set(tags.value.flatMap((tag) => tag.app_ids))
+  return [
+    ...tags.value.map((tag) => ({
+      tagId: tag.tag_id,
+      name: tag.name,
+      apps: listed.value.filter((app) => tag.app_ids.includes(app.appId)),
+    })),
+    { tagId: null, name: 'No tag', apps: listed.value.filter((app) => !tagged.has(app.appId)) },
+  ]
+    .filter((group) => group.apps.length > 0)
+    .map((group) => ({
+      ...group,
+      seconds: group.apps.reduce((sum, app) => sum + app.seconds, 0),
+      chosen: group.apps.filter((app) => chosenAppIds.value.includes(app.appId)).length,
+    }))
 })
 
 const label = computed(() => {
@@ -47,7 +70,9 @@ async function onToggle(event: ToggleEvent): Promise<void> {
   const rect = button.value.getBoundingClientRect()
   position.value = { top: `${rect.bottom + 4}px`, left: `${rect.left}px` }
   try {
-    apps.value = (await fetchApps()).all
+    const [appList, tagList] = await Promise.all([fetchApps(), fetchTags()])
+    apps.value = appList.all
+    tags.value = tagList
     error.value = undefined
   } catch (caught) {
     error.value = caught as Error
@@ -70,38 +95,62 @@ async function onToggle(event: ToggleEvent): Promise<void> {
   <div id="app-picker" popover class="app-picker panel" :style="position" @toggle="onToggle">
     <PanelState
       v-if="error"
+      class="app-picker__wide"
       kind="error"
       message="Could not load the apps."
       :hint="error.message"
     />
-    <!-- Always there, so ticking the first app doesn't move the rows under the mouse. -->
+    <!-- Hidden but keeping its place, so ticking the first app doesn't move the rows under
+    the mouse. -->
     <button
       type="button"
-      class="app-picker__clear"
-      :disabled="chosenAppIds.length === 0"
+      class="app-picker__clear app-picker__wide"
+      :class="{ 'app-picker__clear--hidden': chosenAppIds.length === 0 }"
       @click="clearApps"
     >
-      All apps
+      × Reset filters
     </button>
-    <label
-      v-for="app in listed"
-      :key="app.appId"
-      class="app-picker__app"
-      :class="{ 'app-picker__app--no-time': app.seconds === 0 }"
-    >
-      <input
-        type="checkbox"
-        :checked="chosenAppIds.includes(app.appId)"
-        @change="toggleApp(app.appId)"
-      />
-      <AppIcon :app-id="app.appId" />
-      <span class="app-picker__name">{{ app.name }}</span>
-      <span v-if="app.seconds > 0" class="muted">{{ formatShort(app.seconds) }}</span>
-    </label>
+    <template v-for="group in groups" :key="group.tagId ?? 'none'">
+      <label class="app-picker__row app-picker__tag">
+        <input
+          type="checkbox"
+          :checked="group.chosen === group.apps.length"
+          :indeterminate="group.chosen > 0 && group.chosen < group.apps.length"
+          @change="toggleApps(group.apps.map((app) => app.appId))"
+        />
+        <span class="app-picker__name">
+          <span class="app-picker__chip">
+            {{ group.name }} <span class="muted">{{ group.apps.length }}</span>
+          </span>
+        </span>
+        <span v-if="group.seconds > 0" class="app-picker__time muted">
+          {{ formatShort(group.seconds) }}
+        </span>
+      </label>
+      <label
+        v-for="app in group.apps"
+        :key="app.appId"
+        class="app-picker__row"
+        :class="{ 'app-picker__row--no-time': app.seconds === 0 }"
+      >
+        <input
+          type="checkbox"
+          :checked="chosenAppIds.includes(app.appId)"
+          @change="toggleApps([app.appId])"
+        />
+        <AppIcon :app-id="app.appId" />
+        <span class="app-picker__name">{{ app.name }}</span>
+        <span v-if="app.seconds > 0" class="app-picker__time muted">
+          {{ formatShort(app.seconds) }}
+        </span>
+      </label>
+    </template>
   </div>
 </template>
 
 <style scoped>
+/* One grid, so the rows' columns line up: each row is a subgrid of it. Columns: the
+checkbox, the icon, the name, the time. A tag's name starts at the icon's column. */
 .app-picker {
   inset: auto;
   margin: 0;
@@ -109,33 +158,62 @@ async function onToggle(event: ToggleEvent): Promise<void> {
   overflow-y: auto;
   padding: var(--space-2);
   color: var(--text-primary);
+  grid-template-columns: auto auto 1fr auto;
+  column-gap: var(--space-2);
 }
 
-.app-picker__app {
-  display: flex;
+.app-picker:popover-open {
+  display: grid;
+}
+
+.app-picker__wide {
+  grid-column: 1 / -1;
+}
+
+.app-picker__row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   font-size: 13px;
   cursor: pointer;
 }
 
-.app-picker__app:hover {
+.app-picker__row:hover {
   background: var(--surface-hover);
 }
 
-.app-picker__app--no-time {
+.app-picker__row--no-time {
   opacity: 0.5;
 }
 
 .app-picker__name {
-  flex: 1;
   white-space: nowrap;
 }
 
+.app-picker__time {
+  justify-self: end;
+}
+
+.app-picker__tag {
+  margin-top: var(--space-2);
+}
+
+.app-picker__chip {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.app-picker__tag .app-picker__name {
+  grid-column: 2 / 4;
+}
+
 .app-picker__clear {
-  width: 100%;
   text-align: left;
   border: 0;
   background: transparent;
@@ -144,7 +222,7 @@ async function onToggle(event: ToggleEvent): Promise<void> {
   padding: var(--space-1) var(--space-2);
 }
 
-.app-picker__clear:disabled {
-  color: var(--text-muted);
+.app-picker__clear--hidden {
+  visibility: hidden;
 }
 </style>

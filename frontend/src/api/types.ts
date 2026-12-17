@@ -67,6 +67,13 @@ export interface AppList {
   all: AppListItem[]
 }
 
+/* GET /api/tags - every tag by name, those with no app too (docs/tags.md). */
+export interface Tag {
+  tag_id: number
+  name: string
+  app_ids: number[]
+}
+
 /* hour counts when the activity happened; the others count sessions by start day. */
 export type BucketKey = 'hour' | 'day' | 'week' | 'month'
 
