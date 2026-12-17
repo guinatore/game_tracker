@@ -272,11 +272,12 @@ ids of its tags, whose names `GET /api/tags` gives.
 
 `PUT /api/apps/{app_id}/display-name` with `{"display_name": "..."}` sets the name,
 trimmed, and returns the app as the list has it. `null`, a blank name or the default name
-removes it. `PUT /api/apps/{app_id}/tags` with `{"tag_ids": [...]}` sets the app's tags
-to exactly these, and returns no content (204): 404 for an unknown app, 422 for an
-unknown tag. They are the server's only writes: SQLite lets one connection write at a
-time, so they wait for the poller's transaction to end, up to the 5 s busy timeout of
-`sqlite3.connect()`.
+removes it. `PUT /api/apps/{app_id}/tags/{tag_id}` gives the app a tag, `DELETE` on the
+same path takes it off: each tick in the Apps page is one call, so two quick ticks can't
+undo each other. Both return no content (204), and 404 for an unknown app or tag; adding
+a tag the app has, or removing one it hasn't, changes nothing. They are the server's only
+writes: SQLite lets one connection write at a time, so they wait for the poller's
+transaction to end, up to the 5 s busy timeout of `sqlite3.connect()`.
 
 `GET /api/apps/{app_id}/icon` returns the PNG, or 404. Browsers cache it for a day, so
 dashboard refreshes don't fetch it again. A 404 isn't cached, so an app without an icon

@@ -1,7 +1,6 @@
 """/apps: the Apps page's list, the names and tags a person chose, and the icons."""
 
 import datetime as dt
-import json
 import sqlite3
 
 from fastapi import APIRouter, HTTPException, Response
@@ -200,45 +199,51 @@ def set_app_display_name(app_id: int, update: DisplayNameUpdate):
     return dict(row)
 
 
-class TagsUpdate(BaseModel):
-    tag_ids: list[int]
+def _raise_unless_app_and_tag_exist(connection, app_id, tag_id):
+    """404 when the app or the tag doesn't exist: SQLite doesn't check app_tag's
+    references here (docs/tags.md)."""
+    app_count, tag_count = connection.execute(
+        """
+        select
+            (select count(*) from app where id = :app_id),
+            (select count(*) from tag where id = :tag_id)
+        """,
+        {"app_id": app_id, "tag_id": tag_id},
+    ).fetchone()
+    if app_count == 0:
+        raise HTTPException(status_code=404, detail="No such app")
+    if tag_count == 0:
+        raise HTTPException(status_code=404, detail="No such tag")
 
 
-@router.put("/apps/{app_id}/tags", status_code=204)
-def set_app_tags(app_id: int, update: TagsUpdate):
+@router.put("/apps/{app_id}/tags/{tag_id}", status_code=204)
+def add_app_tag(app_id: int, tag_id: int):
     """
-    Set an app's tags to exactly these, in one transaction. Returns no content, 404
-    when the app doesn't exist, 422 when a tag doesn't: SQLite doesn't check
-    app_tag's references here (docs/tags.md). Waits for the poller's writes
-    (docs/apps.md).
+    Give an app a tag. Returns no content, 404 when the app or the tag doesn't
+    exist. Waits for the poller's writes (docs/apps.md).
     """
-    params = {"app_id": app_id, "tag_ids": json.dumps(update.tag_ids)}
     with get_database_connection() as connection:
-        app_count, tag_count = connection.execute(
-            """
-            select
-                (select count(*) from app where id = :app_id),
-                (select count(*) from tag where id in (select value from json_each(:tag_ids)))
-            """,
-            params,
-        ).fetchone()
-        if app_count == 0:
-            raise HTTPException(status_code=404, detail="No such app")
-        if tag_count != len(set(update.tag_ids)):
-            raise HTTPException(status_code=422, detail="No such tag")
+        _raise_unless_app_and_tag_exist(connection, app_id, tag_id)
         connection.execute(
-            """
-            delete from app_tag
-            where app_id = :app_id
-            and tag_id not in (select value from json_each(:tag_ids))
-            """,
-            params,
-        )
-        connection.executemany(
             """
             insert into app_tag (app_id, tag_id) values (:app_id, :tag_id)
             on conflict do nothing
             """,
-            [{"app_id": app_id, "tag_id": tag_id} for tag_id in update.tag_ids],
+            {"app_id": app_id, "tag_id": tag_id},
+        )
+        connection.commit()
+
+
+@router.delete("/apps/{app_id}/tags/{tag_id}", status_code=204)
+def remove_app_tag(app_id: int, tag_id: int):
+    """
+    Take a tag off an app. Returns no content, 404 when the app or the tag doesn't
+    exist. Waits for the poller's writes (docs/apps.md).
+    """
+    with get_database_connection() as connection:
+        _raise_unless_app_and_tag_exist(connection, app_id, tag_id)
+        connection.execute(
+            "delete from app_tag where app_id = :app_id and tag_id = :tag_id",
+            {"app_id": app_id, "tag_id": tag_id},
         )
         connection.commit()
