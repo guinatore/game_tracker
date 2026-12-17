@@ -16,9 +16,9 @@ can't be seen today. Later, the same for a group of apps: the games, the browser
 - **In the frontend.** The endpoints keep sending every app. The Dashboard drops the
   rows of the apps not chosen, before ranking the rest into 7 apps and "Other". A tag
   becomes its apps through `/api/apps`, which will list each app's tags.
-- **A union.** The filter keeps the chosen apps, and the apps of the chosen tags.
-  No exclusion: "every game but this one" becomes the list of the other games (see the
-  picker).
+- **A list of apps.** The filter keeps the chosen apps. A tag only ticks or unticks its
+  apps: an app that gets the tag later isn't chosen. "Every game but this one" is the
+  tag ticked, then that game unticked.
 - **Not saved**, like the period: a reload shows every app. Saving the filters in the
   URL is in `todo.md`.
 
@@ -42,12 +42,11 @@ or when a response gets too large to send whole.
 ## The picker
 
 One dropdown, the apps grouped by tag, an app listed under each of its tags. Ticking a
-tag chooses its apps, and the apps that get the tag later. Ticking an app chooses that
-app. The user sees what is included.
+tag ticks all its apps, unticking it unticks them all. A tag is ticked when all its apps
+are. The user sees what is included.
 
-- **Unticking an app inside a ticked tag** replaces the tag by the ids of its other apps.
-  The choice then no longer includes the apps that get the tag later.
-- **Apps with no tag** have a group of their own, made by the frontend: it is not a tag.
+- **Apps with no tag** have a group of their own, made by the frontend: it is not a tag,
+  but its checkbox works the same.
 - **One series per app**, also when a tag is chosen: to compare the games with each
   other. A series per tag ("games vs work") is a grouping, another feature. The
   endpoints' rows per app allow it: a tag's series is the sum of its apps'.

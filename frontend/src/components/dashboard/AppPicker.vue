@@ -8,7 +8,7 @@ import { computed, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import PanelState from '@/components/ui/PanelState.vue'
 import { fetchApps } from '@/api/client'
-import type { AppListItem, AppTotal } from '@/api/types'
+import type { AppListItem, AppTag, AppTotal } from '@/api/types'
 import type { Entry } from '@/charts/slices'
 import { useFilters } from '@/composables/useFilters'
 import { formatShort } from '@/utils/format'
@@ -18,11 +18,11 @@ const props = defineProps<{
   totals: AppTotal[]
 }>()
 
-const { tags, chosenTagIds, shownAppIds, isFiltered, toggleTag, toggleApp, clearApps } =
-  useFilters()
+const { chosenAppIds, toggleApps, clearApps } = useFilters()
 
-/* Every app, the ones with no time in the period too: read at each opening. */
+/* Every app, the ones with no time in the period too, and every tag: read at each opening. */
 const apps = ref<AppListItem[]>([])
+const tags = ref<AppTag[]>([])
 const error = ref<Error>()
 
 /* The most time first. Equal times keep /api/apps' order, by name: sort() is stable. */
@@ -33,7 +33,10 @@ const listed = computed<Entry[]>(() => {
     .sort((a, b) => b.seconds - a.seconds)
 })
 
-/* A tag's apps, then the apps with no tag (tagId null), which is not a tag. */
+/*
+A tag's apps, then the apps with no tag (tagId null), which is not a tag. chosen: how
+many of the group's apps are ticked.
+*/
 const groups = computed(() => {
   const tagged = new Set(tags.value.flatMap((tag) => tag.app_ids))
   return [
@@ -48,12 +51,13 @@ const groups = computed(() => {
     .map((group) => ({
       ...group,
       seconds: group.apps.reduce((sum, app) => sum + app.seconds, 0),
+      chosen: group.apps.filter((app) => chosenAppIds.value.includes(app.appId)).length,
     }))
 })
 
 const label = computed(() => {
-  if (!isFiltered.value) return 'All apps'
-  const count = shownAppIds.value.size
+  const count = chosenAppIds.value.length
+  if (count === 0) return 'All apps'
   return count === 1 ? '1 app' : `${count} apps`
 })
 
@@ -82,7 +86,7 @@ async function onToggle(event: ToggleEvent): Promise<void> {
       ref="button"
       type="button"
       class="segmented__option"
-      :class="{ 'is-selected': isFiltered }"
+      :class="{ 'is-selected': chosenAppIds.length > 0 }"
       popovertarget="app-picker"
     >
       {{ label }}
@@ -100,7 +104,7 @@ async function onToggle(event: ToggleEvent): Promise<void> {
     <button
       type="button"
       class="app-picker__clear app-picker__wide"
-      :disabled="!isFiltered"
+      :disabled="chosenAppIds.length === 0"
       @click="clearApps"
     >
       All apps
@@ -108,10 +112,10 @@ async function onToggle(event: ToggleEvent): Promise<void> {
     <template v-for="group in groups" :key="group.tagId ?? 'none'">
       <label class="app-picker__row app-picker__tag">
         <input
-          v-if="group.tagId !== null"
           type="checkbox"
-          :checked="chosenTagIds.includes(group.tagId)"
-          @change="toggleTag(group.tagId)"
+          :checked="group.chosen === group.apps.length"
+          :indeterminate="group.chosen > 0 && group.chosen < group.apps.length"
+          @change="toggleApps(group.apps.map((app) => app.appId))"
         />
         <span class="app-picker__name">{{ group.name }}</span>
         <span v-if="group.seconds > 0" class="app-picker__time muted">
@@ -126,8 +130,8 @@ async function onToggle(event: ToggleEvent): Promise<void> {
       >
         <input
           type="checkbox"
-          :checked="shownAppIds.has(app.appId)"
-          @change="toggleApp(app.appId)"
+          :checked="chosenAppIds.includes(app.appId)"
+          @change="toggleApps([app.appId])"
         />
         <AppIcon :app-id="app.appId" />
         <span class="app-picker__name">{{ app.name }}</span>
@@ -169,14 +173,10 @@ checkbox, the icon, the name, the time. A tag's name starts at the icon's column
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   font-size: 13px;
-}
-
-/* "No tag" has no checkbox: nothing to click. */
-.app-picker__row:has(input) {
   cursor: pointer;
 }
 
-.app-picker__row:has(input):hover {
+.app-picker__row:hover {
   background: var(--surface-hover);
 }
 
