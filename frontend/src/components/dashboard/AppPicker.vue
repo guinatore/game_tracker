@@ -212,6 +212,9 @@ checkbox, the icon, the name, the time. A tag's name starts at the icon's column
 
 .app-picker__tag .app-picker__name {
   grid-column: 2 / 4;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .app-picker__clear {
