@@ -1,9 +1,9 @@
 # Hourly activity
 
 Status: decided and built on 2026-12-12, after an experiment on 2026-12-11. The poller
-records foreground intervals (`game_session_foreground_interval`): when each app was in the foreground. Activity
-over time reads them for its Hour grouping, the Timeline page for its lanes. Everything else
-still counts sessions on their start day.
+records foreground intervals (`game_session_foreground_interval`): when each app was in the foreground. Since
+2026-12-17, every range of the dashboard counts them, by when the time was spent; the
+Timeline page draws its lanes from them.
 
 ## Problem
 
@@ -99,25 +99,53 @@ together added 0.02 ms per poll.
 
 ### Start day or when it happened
 
-A session counts on the day it started, and that's wanted: the time played after
-midnight, before bed, belongs to "yesterday". Counted by when it happened instead, the
-numbers move: on a copy of the prod DB, 46 of 70 days by more than a minute, up to 2.7 h.
+Decided on 2026-12-17: every range counts the intervals, by when the time was spent.
+That covers `/summary` (the top tiles and the doughnut) and every grouping of Activity over
+time. An interval crossing a bound is split between the two sides.
 
-So each view keeps the attribution it's for:
+Until then, the tiles, the doughnut and the day, week and month bars counted each session
+whole, on its start day, so that time played after midnight, before bed, counted for
+"yesterday". Only the hour bars counted intervals. So on Today, a session started the
+evening before showed in the hour bars but not in the tiles above them. Counting by when
+moves the past days: on a copy of the prod DB (2026-12-12), 46 of 70 days by more than a
+minute, up to 2.7 h.
 
-- **Day, week, month** (Activity over time, and `/summary` behind the top tiles): the
-  sessions, by start day. Their numbers don't move, and the bars sum to the tiles.
-- **Hour, and the timeline**: the intervals, by when. They exist to show when.
+The cost is in the long ranges. Simulated year (55 apps, 7,292 sessions, 218,760
+intervals), `scripts/time_endpoints.py --compare`, 2026-12-17:
 
-It's also the faster split. A simulated year (6,935 sessions at prod's rate, 208,050
-intervals at the measured rate):
-
-| Query | Sessions | Intervals |
+| Endpoint | Sessions by start | Intervals by when |
 |---|---|---|
-| Summary, 1 day | 0.2 ms | 0.6 ms |
-| Summary, 12 months | 1 ms | 85 ms |
-| Timeseries, 12 months by month | 17 ms | 221 ms |
-| Timeseries, 12 months by day | 419 ms | 217 ms (5.6 s with an unbounded join) |
+| `/summary`, today | 0.4 ms | 1.8 ms |
+| `/summary`, 7 days | 0.5 ms | 4.7 ms |
+| `/summary`, 30 days | 0.8 ms | 17.5 ms |
+| `/timeseries`, 30 days by day | 2.0 ms | 17.5 ms |
+| `/summary`, 12 months | 2.6 ms | 239 ms |
+| `/timeseries`, 12 months by month | 4.9 ms | 222 ms |
+| `/timeseries`, 12 months by day | 19.2 ms | 226 ms |
+
+So 12 months is over the tenth of a second. Most of it is reading the rows: on a year of
+208,050 intervals (a scratch run, 2026-12-17), only summing a stored length per app over 12
+months took 45 to 60 ms, and storing each interval's length instead of parsing its
+timestamps saved 165 → 152 ms. Sessions are fast because there are 30 times fewer.
+
+Considered for the long ranges:
+
+- **Sessions above a threshold** (say ranges over 30 days): as fast as before, but a day
+  gets two totals, by start in the 12-month chart and by when in the 30-day one. The
+  difference is hard to notice: it takes remembering a day's or a month's total from one
+  chart and finding it in another. Not built, as it brings back two ways to count; the
+  simplest fallback if 12 months must be fast without a new table.
+- **Merging short intervals**: time grows with the rows. Under 10 s halves them (about
+  120 ms for 12 months) and moves 3% of the time to another app; under 100 ms needs 60 s
+  and 15.6% (table below). The merged time is lost for good, and an app's intervals no
+  longer sum to its sessions. It stays a remedy for the size, not for speed.
+- **A daily table**, the intervals summed per day and app for finished days: about 365 ×
+  the apps of a day in rows for 12 months, so close to the sessions' speed (not measured),
+  with the same numbers, as days are whole. It needs a job that fills it each
+  day, which is too early for the project: in `todo.md`, for when 12-month views lag.
+
+What counting by start gave, time after midnight belonging to the day before, a "day
+starts at" hour would give to every view (`todo.md`).
 
 ## The table
 
@@ -194,9 +222,6 @@ Mitigations, cheapest first:
 - Not chosen: ignoring short switches when writing. It saves the same rows, but the time
   is lost for good, recent days included.
 
-If 12-month views lag, add a daily summary computed from the intervals for finished
-days, rather than a second table the poller writes.
-
 ## Removing a table after a deploy
 
 `migrate()` refuses a DB that ran a migration the code doesn't have
@@ -210,5 +235,5 @@ and its migration stays in `MIGRATIONS`.
 | Open right now, and since when (`/api/ongoing`) | yes | no |
 | How long an app stayed open in one sitting | yes | no |
 | Number of launches, longest sitting | yes | no |
-| Activity on a day, as I count it (by start) | yes | yes, through the link |
+| Time per app in a range (`/summary`, `/timeseries`) | no | yes |
 | When during the day, alt-tabs | no | yes |

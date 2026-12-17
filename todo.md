@@ -14,7 +14,10 @@
 - charts: make the number of apps shown before "Other" configurable (maxNamed = 7 in rankEntries, shared by the doughnut and the bars)
 - palettes in light mode: they were made for the dark background, the top app gets a gradient's light end. On the light chart background (#fcfcfb), measured 2026-12-11 (WCAG contrast, 3:1 is the usual minimum for chart marks): only Default holds (lowest 3.0, 1/7 colours under 3:1). Pastel 7/7 under 3:1 (lowest 1.2); Viridis, Plasma, Teal, Blue, Rose 3-4/7 (lowest 1.0-1.2); Rainbow 5/7; Cool, Spring, Sunset, Ocean 3-5/7 (Spring's #ffff00: 1.0, invisible). Lead: in light mode a gradient runs from its dark end and drops its palest stretch; Pastel has no usable version on white (hide it in light mode). The light block of tokens.css had light variants of Default's colours (#2a78d6, #eb6834, #1baf7a, #eda100, #e87ba4, #008300, #4a3aa7, #e34948), removed with the palettes (#60).
 - filter on which apps to retrieve: an apps parameter on /api/summary and /api/timeseries, and a picker in the dashboard. With it, maybe an index on game_session (app_id), to measure then.
-- custom filtering for time period: a from/to date picker next to the period presets. Also, the "today" view gets wiped when going from 11:59pm to midnight.
+- time periods: a rolling "24 h" preset, so a session running past midnight keeps its time ("Today" starts again at midnight). Counts the intervals by when (docs/hourly-activity.md).
+- time periods: a from/to picker with times next to the presets (`<input type="datetime-local">`, no dependency); later, select a range by dragging on the Timeline's axis.
+- time periods: a "day starts at" hour (say 05:00) for every view, so time played after midnight counts for the day before.
+- 12-month views take ~230 ms on a simulated year (2026-12-17): a daily table, the intervals summed per day and app for finished days (docs/hourly-activity.md, "Start day or when it happened").
 - Apps page, tags: set an app's tags (game, web, productivity...), which TagFilter is waiting for (APPS_ENDPOINT_AVAILABLE in api/client.ts). Maybe also its exe and total time.
 - linux compatibility?
 - dev tools in the venv: a requirements-dev.txt with black (26.5.1 here, installed by hand) and isort (VS Code's isort.path points to .venv, not installed). Then one formatting commit: at 88, black reformats 5 committed files.
