@@ -1,7 +1,5 @@
 """/tags: every tag with its apps (docs/tags.md)."""
 
-import json
-
 from fastapi import APIRouter
 
 from backend.db_helper import dictify_rows, get_database_connection
@@ -24,6 +22,4 @@ def get_tags():
             group by tag.id
             order by tag.name collate nocase
             """).fetchall()
-    return [
-        {**row, "app_ids": json.loads(row["app_ids"])} for row in dictify_rows(rows)
-    ]
+    return dictify_rows(rows, json_columns=("app_ids",))

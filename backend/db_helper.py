@@ -1,5 +1,6 @@
 from database.config import database_path
 
+import json
 import sqlite3
 from contextlib import contextmanager
 import sqlite3
@@ -15,17 +16,25 @@ def get_database_connection():
         db.close()
 
 
-def dictify_rows(rows: list[sqlite3.Row], bool_columns: tuple[str, ...] = ()):
+def dictify_rows(
+    rows: list[sqlite3.Row],
+    bool_columns: tuple[str, ...] = (),
+    json_columns: tuple[str, ...] = (),
+):
     """
     Rows as dicts, ready to be sent as JSON.
 
     SQLite has no boolean type: it stores 0 and 1, and a row doesn't say which
     columns are booleans. bool_columns lists them, sent as true and false.
+    Nor an array type: json_group_array() returns text. json_columns lists those
+    columns, sent as the JSON they hold.
     """
     dicts = [dict(r) for r in rows]
     for row in dicts:
         for column in bool_columns:
             row[column] = bool(row[column])
+        for column in json_columns:
+            row[column] = json.loads(row[column])
     return dicts
 
 
