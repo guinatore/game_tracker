@@ -122,7 +122,7 @@ class AppResolver:
         """
         The default tags (tag.default_key) a new app gets, from its path alone. The
         poller suggests them once: after that the app's tags are the user's
-        (docs/filters.md).
+        (docs/tags.md).
         """
         keys = []
         # C:\...\steamapps\common\Celeste\Celeste.exe: Steam installed it.
