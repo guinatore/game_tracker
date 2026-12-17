@@ -263,8 +263,8 @@ cd frontend; npm run inspect
 # DB is only read). Default: the dev DB. Pass prod's path to check before the deploy.
 .venv\Scripts\python.exe -m scripts.migration_diff %LOCALAPPDATA%\GameTracker\database\game_tracker.db
 
-# What an action (a click in the dev dashboard, a poller run) adds or deletes: row counts
-# and rows pointing to no row, before and after. Default: the dev DB, only read.
+# What an action (a click in the dev dashboard, a poller run) changes: the rows it adds,
+# removes and changes, and the rows pointing to no row. Default: the dev DB, only read.
 .venv\Scripts\python.exe -m scripts.action_diff
 
 # A year of made-up sessions at prod's rate, the "simulated year" to measure on.

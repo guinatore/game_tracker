@@ -49,18 +49,25 @@ def get_schema_lines(con: sqlite3.Connection) -> list[str]:
     return lines
 
 
-def get_row_counts(con: sqlite3.Connection) -> dict[str, int]:
-    """Rows per table, but schema_migration's, which every migration adds one to."""
-    tables = [
+def get_tables(con: sqlite3.Connection) -> list[str]:
+    """
+    The tables, but SQLite's own and schema_migration, which every migration adds a
+    row to.
+    """
+    return [
         name
         for (name,) in con.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table'"
             " AND name NOT LIKE 'sqlite_%' AND name <> 'schema_migration'"
         )
     ]
+
+
+def get_row_counts(con: sqlite3.Connection) -> dict[str, int]:
+    """Rows per table of get_tables()."""
     return {
         table: con.execute(f'SELECT count(*) FROM "{table}"').fetchone()[0]
-        for table in tables
+        for table in get_tables(con)
     }
 
 
