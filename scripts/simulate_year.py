@@ -3,7 +3,8 @@ Generate a year of made-up sessions at prod's rate, to measure queries on realis
 volumes. Same seed, same DB.
 
 The DB goes in a data folder, by default %TEMP%\\game-tracker-simulated-year, replaced
-at each run. Point a server at it with --data-dir to see the dashboard on it.
+at each run. Another folder must have no DB. Point a server at it with --data-dir to
+see the dashboard on it.
 
 Run from the project root:
     python -m scripts.simulate_year
@@ -131,11 +132,14 @@ def simulate(con: sqlite3.Connection, seed: int) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--data-dir", default=DEFAULT_DATA_DIR)
+    parser.add_argument("--data-dir", type=os.path.abspath, default=DEFAULT_DATA_DIR)
     parser.add_argument("--seed", type=int, default=1)
     args = parser.parse_args()
 
     path = os.path.join(args.data_dir, "database", DATABASE_NAME)
+    # Another folder's DB may hold real sessions.
+    if os.path.exists(path) and args.data_dir != DEFAULT_DATA_DIR:
+        parser.error(f"{path} exists: only the default folder's DB is replaced")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     for suffix in ("", "-wal", "-shm"):
         if os.path.exists(path + suffix):

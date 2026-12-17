@@ -53,6 +53,11 @@ committing and documenting it (see there).
   with fixed file names (each run replaces the last) or deleted at exit
   (`tempfile.TemporaryDirectory`, `mkdtemp` + `rmSync`), never to the repo or the
   maintainer's folders unless asked.
+- **A script never destroys data it didn't make.** It opens a DB it reads read-only
+  (`mode=ro`) and works on a copy. It writes a DB only in an empty folder or its own
+  default one; replacing a real DB backs it up first (`snapshot --to-dev`). It deletes
+  files by name, never a folder, except a temporary one it made: a data folder holds
+  its backups.
 - **Fail loudly** rather than fall back silently, unless the fallback is the intended
   behaviour and documented.
 - **Temporary code says so**: its docstring says it is temporary and names the
