@@ -59,8 +59,7 @@ async function toggle(tagId: number, checked: boolean): Promise<void> {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  min-height: 28px;
-  padding: var(--space-1);
+  padding: 0;
   border: none;
   background: transparent;
 }
