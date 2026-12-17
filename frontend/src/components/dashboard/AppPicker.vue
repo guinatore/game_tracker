@@ -119,9 +119,8 @@ async function onToggle(event: ToggleEvent): Promise<void> {
           @change="toggleApps(group.apps.map((app) => app.appId))"
         />
         <span class="app-picker__name">
-          <span class="app-picker__chip">
-            {{ group.name }} <span class="muted">{{ group.apps.length }}</span>
-          </span>
+          <span class="app-picker__group">{{ group.name }}</span>
+          <span class="muted">({{ group.apps.length }})</span>
         </span>
         <span v-if="group.seconds > 0" class="app-picker__time muted">
           {{ formatShort(group.seconds) }}
@@ -149,8 +148,9 @@ async function onToggle(event: ToggleEvent): Promise<void> {
 </template>
 
 <style scoped>
-/* One grid, so the rows' columns line up: each row is a subgrid of it. Columns: the
-checkbox, the icon, the name, the time. A tag's name starts at the icon's column. */
+/* One grid, so the rows' columns line up: each row is a subgrid of it. Columns: a tag's
+checkbox, an app's checkbox, the icon, the name, the time. An app is indented under its
+tag: its checkbox starts where the tag's name does. */
 .app-picker {
   inset: auto;
   margin: 0;
@@ -158,7 +158,7 @@ checkbox, the icon, the name, the time. A tag's name starts at the icon's column
   overflow-y: auto;
   padding: var(--space-2);
   color: var(--text-primary);
-  grid-template-columns: auto auto 1fr auto;
+  grid-template-columns: auto auto auto 1fr auto;
   column-gap: var(--space-2);
 }
 
@@ -185,6 +185,16 @@ checkbox, the icon, the name, the time. A tag's name starts at the icon's column
   background: var(--surface-hover);
 }
 
+/* No browser margin: the grid's gap is the only space between columns. */
+.app-picker__row > input {
+  margin: 0;
+}
+
+/* An app's checkbox: the indent. */
+.app-picker__row:not(.app-picker__tag) > input {
+  grid-column: 2;
+}
+
 .app-picker__row--no-time {
   opacity: 0.5;
 }
@@ -201,16 +211,15 @@ checkbox, the icon, the name, the time. A tag's name starts at the icon's column
   margin-top: var(--space-2);
 }
 
-.app-picker__chip {
-  padding: 2px var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-2);
+.app-picker__group {
   font-weight: 600;
 }
 
 .app-picker__tag .app-picker__name {
-  grid-column: 2 / 4;
+  grid-column: 2 / 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .app-picker__clear {
