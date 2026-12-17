@@ -378,7 +378,7 @@ MIGRATIONS = [
         """,
     ),
     Migration(
-        # Tags group apps in the Dashboard's filter (docs/filters.md), any number per
+        # Tags group apps in the Dashboard's filter (docs/tags.md), any number per
         # app. default_key names a tag this code ships, the same on every machine and
         # through a rename: code finds a tag by it, never by its name or id. NULL for
         # a tag a person creates.
