@@ -2,7 +2,7 @@
 /*
  The Dashboard's app filter: a dropdown listing every app under each of its tags, ticked
  ones shown, none ticked shows all (docs/filters.md, "The picker"). The browser's popover
- closes it on a click outside or Esc.
+ closes it on a click outside or Esc, useDropdown on a scroll outside.
 */
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -62,11 +62,11 @@ const label = computed(() => {
   return count === 1 ? '1 app' : `${count} apps`
 })
 
-const { button, position, place } = useDropdown()
+const dropdown = useDropdown()
 
 async function onToggle(event: ToggleEvent): Promise<void> {
+  dropdown.onToggle(event)
   if (event.newState !== 'open') return
-  place()
   try {
     const [appList, tagList] = await Promise.all([fetchApps(), fetchTags()])
     apps.value = appList.all
@@ -81,7 +81,6 @@ async function onToggle(event: ToggleEvent): Promise<void> {
 <template>
   <div class="segmented">
     <button
-      ref="button"
       type="button"
       class="segmented__option"
       :class="{ 'is-selected': chosenAppIds.length > 0 }"
@@ -90,7 +89,7 @@ async function onToggle(event: ToggleEvent): Promise<void> {
       {{ label }}
     </button>
   </div>
-  <div id="app-picker" popover class="app-picker dropdown panel" :style="position" @toggle="onToggle">
+  <div id="app-picker" popover class="app-picker dropdown panel" @toggle="onToggle">
     <PanelState
       v-if="error"
       class="app-picker__wide"

@@ -13,7 +13,7 @@ const emit = defineEmits<{ changed: [] }>()
 
 /* The same app is in both sections of the Apps page: each row needs its own popover id. */
 const popoverId = useId()
-const { button, position, place } = useDropdown()
+const { onToggle } = useDropdown()
 const error = ref<string>()
 
 const appTags = computed(() => props.tags.filter((tag) => props.app.tag_ids.includes(tag.tag_id)))
@@ -31,7 +31,6 @@ async function toggle(tagId: number, checked: boolean): Promise<void> {
 
 <template>
   <button
-    ref="button"
     type="button"
     class="app-tags"
     :popovertarget="popoverId"
@@ -40,7 +39,7 @@ async function toggle(tagId: number, checked: boolean): Promise<void> {
     <span v-for="tag in appTags" :key="tag.tag_id" class="chip">{{ tag.name }}</span>
     <span v-if="appTags.length === 0" class="app-tags__add chip muted"></span>
   </button>
-  <div :id="popoverId" popover class="app-tags__list dropdown panel" :style="position" @toggle="place">
+  <div :id="popoverId" popover class="app-tags__list dropdown panel" @toggle="onToggle">
     <label v-for="tag in tags" :key="tag.tag_id" class="app-tags__option">
       <input
         type="checkbox"

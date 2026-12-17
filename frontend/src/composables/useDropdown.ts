@@ -1,19 +1,31 @@
-import { ref } from 'vue'
+import { onScopeDispose } from 'vue'
 
 /*
-A popover under its button. The popover opens in the browser's top layer, not under the
-button: place() puts it there, at each opening. The popover takes the .dropdown class
-(base.css), its button `ref="button"`, and :style="position".
+A popover that closes when anything outside it scrolls. The .dropdown class (base.css)
+places it at its button. Call onToggle from the popover's @toggle.
 */
 export function useDropdown() {
-  const button = ref<HTMLElement>()
-  const position = ref({ top: '0px', left: '0px' })
+  let popover: HTMLElement | undefined
 
-  function place(): void {
-    if (!button.value) return
-    const rect = button.value.getBoundingClientRect()
-    position.value = { top: `${rect.bottom + 4}px`, left: `${rect.left}px` }
+  function closeOnScroll(event: Event): void {
+    // A scroll inside the list keeps it open.
+    if (!popover?.contains(event.target as Node)) popover?.hidePopover()
   }
 
-  return { button, position, place }
+  function onToggle(event: ToggleEvent): void {
+    // Scroll events don't bubble: listening in the capture phase sees every one, the
+    // page's and each element's. Only while open: the Apps page has a dropdown per row.
+    if (event.newState === 'open') {
+      popover = event.target as HTMLElement
+      document.addEventListener('scroll', closeOnScroll, { capture: true, passive: true })
+    } else {
+      popover = undefined
+      document.removeEventListener('scroll', closeOnScroll, { capture: true })
+    }
+  }
+
+  // A row removed while its list is open: the popover closes without a toggle event.
+  onScopeDispose(() => document.removeEventListener('scroll', closeOnScroll, { capture: true }))
+
+  return { onToggle }
 }
