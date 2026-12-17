@@ -1,6 +1,5 @@
 import type {
   AppList,
-  AppListItem,
   AppTotal,
   BucketKey,
   DateRange,
@@ -73,7 +72,7 @@ export function fetchTags(): Promise<Tag[]> {
 export function setAppDisplayName(
   appId: number,
   displayName: string | null,
-): Promise<Omit<AppListItem, 'last_seen_at' | 'is_open' | 'tag_ids'>> {
+): Promise<void> {
   return requestJson(`/apps/${appId}/display-name`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
