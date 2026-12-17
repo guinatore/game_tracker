@@ -20,8 +20,6 @@ from contextlib import closing
 from database.config import database_path
 from scripts.migration_diff import get_broken_foreign_keys, get_tables, print_changes
 
-# Rows printed per table and per kind (added, removed, changed), then a count.
-MAX_ROWS_SHOWN = 5
 # Per table: its column names, and its rows by rowid.
 Tables = dict[str, tuple[list[str], dict[int, tuple]]]
 
@@ -44,9 +42,13 @@ def _show(value) -> str:
 
 
 def _print_table_changes(
-    table: str, columns: list[str], before: dict[int, tuple], after: dict[int, tuple]
+    table: str,
+    columns: list[str],
+    before: dict[int, tuple],
+    after: dict[int, tuple],
+    max_rows: int,
 ) -> None:
-    """The table's added, removed and changed rows, MAX_ROWS_SHOWN of each kind."""
+    """The table's added, removed and changed rows, max_rows of each kind."""
     added = sorted(after.keys() - before.keys())
     removed = sorted(before.keys() - after.keys())
     changed = sorted(r for r in before.keys() & after.keys() if before[r] != after[r])
@@ -56,19 +58,17 @@ def _print_table_changes(
         f"{table}: {len(added)} added, {len(removed)} removed, {len(changed)} changed"
     )
     for sign, rowids, rows in (("+", added, after), ("-", removed, before)):
-        for rowid in rowids[:MAX_ROWS_SHOWN]:
+        for rowid in rowids[:max_rows]:
             values = ", ".join(f"{c}={_show(v)}" for c, v in zip(columns, rows[rowid]))
             print(f"  {sign} {values}")
-    for rowid in changed[:MAX_ROWS_SHOWN]:
+    for rowid in changed[:max_rows]:
         differences = ", ".join(
             f"{column} {_show(old)} -> {_show(new)}"
             for column, old, new in zip(columns, before[rowid], after[rowid])
             if old != new
         )
         print(f"  ~ rowid {rowid}: {differences}")
-    hidden = sum(
-        max(len(rowids) - MAX_ROWS_SHOWN, 0) for rowids in (added, removed, changed)
-    )
+    hidden = sum(max(len(rowids) - max_rows, 0) for rowids in (added, removed, changed))
     if hidden:
         print(f"  ... and {hidden} more")
 
@@ -76,6 +76,9 @@ def _print_table_changes(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     parser.add_argument("db", nargs="?", default=database_path())
+    parser.add_argument(
+        "--max-rows", type=int, default=5, help="rows shown per table and kind"
+    )
     args = parser.parse_args()
 
     before, broken = _read(args.db)
@@ -84,7 +87,7 @@ def main() -> None:
     if (before, broken) == (after, new_broken):
         print("No row changed")
     for table, (columns, rows) in before.items():
-        _print_table_changes(table, columns, rows, after[table][1])
+        _print_table_changes(table, columns, rows, after[table][1], args.max_rows)
     print_changes(broken, new_broken, missing=0)
 
 
