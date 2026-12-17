@@ -171,7 +171,6 @@ function share(seconds: number): string {
   font-size: 13px;
 }
 
-.distribution__item:hover,
 .distribution__item--hovered {
   background: var(--surface-hover);
 }
