@@ -23,8 +23,8 @@ committing and documenting it (see there).
 - `poller/`: reads Windows every second (pywin32, psutil), keeps the open sessions in
   memory, upserts them to SQLite. Optional tray icon (`--tray`).
 - `database/`: the DB location, migrations, snapshots and backups. SQLite in WAL mode.
-- `backend/`: FastAPI, SQL over the same DB (its only write: an app's name), server-sent
-  events. Serves the built frontend.
+- `backend/`: FastAPI, SQL over the same DB (its only writes: an app's name and tags),
+  server-sent events. Serves the built frontend.
 - `frontend/`: Vue 3.5 + Vite + TypeScript + Chart.js (vue-chartjs).
 - No ORM, on purpose: hand-written SQL and migrations.
 - Architecture diagram and data folders: `README.md`. Decisions and measurements:
@@ -154,6 +154,9 @@ One word per concept, in code, comments, docs and commit messages.
   per query; they take the request's single connection as an argument.
 - Rows go out through `dictify_rows(rows, bool_columns=..., json_columns=...)`: booleans
   as true/false, a `json_group_array()` column as the array it holds.
+- A list parameter: `executemany()` to insert one row per item. To filter on it, one JSON
+  array read with `in (select value from json_each(:ids))`: `sqlite3` can't bind a list,
+  and the SQL stays the same whatever its length.
 - **The response has the shape the view needs**: e.g. `/timeseries` lists every bucket,
   empty ones too, so it is the chart's x-axis as is. Reuse field names across endpoints
   (`activity_duration_seconds`, `idle_duration_seconds`, `duration`, `app_id`, `name`).
