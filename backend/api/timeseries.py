@@ -42,14 +42,9 @@ BUCKET_STEP = {
 
 def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
     """
-    Foreground seconds per app and per bucket over [start, end).
-
-    - day, week, month: over the sessions started in the range. Same attribution
-      as get_app_totals: a session counts entirely in the bucket containing its
-      started_at, so the series sum to /summary.
-    - hour: from game_session_foreground_interval, when the activity happened. An
-      hour shows what was in the foreground during it, so a session running past
-      the range's end counts only up to it, unlike /summary.
+    Active foreground seconds per app and per bucket over [start, end): the part
+    of each foreground interval inside the bucket, as /summary counts the range,
+    so the series sum to it (docs/hourly-activity.md).
 
     The buckets come from a recursive CTE, so empty ones are listed too. The
     first and last are clipped to the range, so their bounds are what was
@@ -57,34 +52,6 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
     week starting on that Wednesday, not on the Monday before).
     """
     floor, step = BUCKET_FLOOR[bucket], BUCKET_STEP[bucket]
-    if bucket == "hour":
-        totals = f"""
-            foreground as ({get_foreground_seconds_per_bucket_statement("bounds")}),
-            totals as (
-                select
-                    bounds.bucket_start,
-                    bounds.bucket_end,
-                    foreground.app_id,
-                    foreground.activity_duration_seconds as duration
-                from bounds
-                left join foreground on foreground.bucket_start = bounds.bucket_start
-            )
-        """
-    else:
-        totals = """
-            totals as (
-                select
-                    bounds.bucket_start,
-                    bounds.bucket_end,
-                    game_session.app_id,
-                    sum(game_session.activity_duration_seconds) as duration
-                from bounds
-                left join game_session
-                    on game_session.started_at >= bounds.bucket_start
-                    and game_session.started_at < bounds.bucket_end
-                group by bounds.bucket_start, game_session.app_id
-            )
-        """
     with get_database_connection() as connection:
         rows = connection.execute(
             f"""
@@ -101,7 +68,19 @@ def get_app_timeseries(start: dt.datetime, end: dt.datetime, bucket: Bucket):
                     lead(lower, 1, :range_end) over (order by lower) as bucket_end
                 from bucket
             ),
-            {totals}
+            -- Active and idle seconds of each app in each bucket.
+            foreground as ({get_foreground_seconds_per_bucket_statement("bounds")}),
+            -- Every bucket, with a row per app in the foreground during it, or a
+            -- single row with no app.
+            totals as (
+                select
+                    bounds.bucket_start,
+                    bounds.bucket_end,
+                    foreground.app_id,
+                    foreground.activity_duration_seconds as duration
+                from bounds
+                left join foreground on foreground.bucket_start = bounds.bucket_start
+            )
             select
                 totals.bucket_start,
                 totals.bucket_end,
@@ -165,8 +144,7 @@ def get_timeseries(
 ):
     """
     Foreground seconds per app, split into hour, day, week or month buckets over
-    [from, to), same timestamps and validation as /summary. Hours count when the
-    activity happened, the others count sessions by start (get_app_timeseries).
+    [from, to), same timestamps and validation as /summary.
 
     Every bucket of the range is listed, empty ones included, and each
     series has one value per bucket in the same order: the response is the
