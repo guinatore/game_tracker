@@ -49,6 +49,8 @@ export function resolveRange(period: PeriodKey, now: Date = new Date()): DateRan
 
 /* Module-scoped state: one filter object shared by every widget. */
 const period = ref<PeriodKey>('today')
+/* The apps the Dashboard shows, by app_id. Empty: every app. Not saved, like the period. */
+const chosenAppIds = ref<number[]>([])
 
 /*
 Ticks over when the local calendar day changes, so `range` recomputes and
@@ -76,5 +78,37 @@ export function useFilters() {
     period.value = next
   }
 
-  return { period, range, activeOption, setPeriod }
+  function toggleApp(appId: number): void {
+    const ids = chosenAppIds.value
+    chosenAppIds.value = ids.includes(appId) ? ids.filter((id) => id !== appId) : [...ids, appId]
+  }
+
+  function clearApps(): void {
+    chosenAppIds.value = []
+  }
+
+  /* What a chart with no row says. */
+  const emptyMessage = computed(() =>
+    chosenAppIds.value.length > 0
+      ? 'Nothing for these apps in this period.'
+      : 'Nothing tracked for this period yet.',
+  )
+
+  /* The rows of the chosen apps, before any ranking (docs/filters.md). */
+  function keepChosenApps<T extends { app_id: number }>(rows: T[]): T[] {
+    const ids = chosenAppIds.value
+    return ids.length === 0 ? rows : rows.filter((row) => ids.includes(row.app_id))
+  }
+
+  return {
+    period,
+    range,
+    activeOption,
+    setPeriod,
+    chosenAppIds,
+    toggleApp,
+    clearApps,
+    keepChosenApps,
+    emptyMessage,
+  }
 }

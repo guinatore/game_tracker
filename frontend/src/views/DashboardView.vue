@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import ActivityOverTime from '@/components/dashboard/ActivityOverTime.vue'
+import AppPicker from '@/components/dashboard/AppPicker.vue'
 import DistributionPie from '@/components/dashboard/DistributionPie.vue'
 import PeriodSelector from '@/components/dashboard/PeriodSelector.vue'
 import PanelState from '@/components/ui/PanelState.vue'
@@ -10,7 +11,7 @@ import type { Entry } from '@/charts/slices'
 import { useFilters } from '@/composables/useFilters'
 import { usePolling } from '@/composables/usePolling'
 
-const { range } = useFilters()
+const { range, keepChosenApps, emptyMessage } = useFilters()
 
 /* Refetch on the interval AND whenever the range changes. */
 const { data, error, initialLoading, reconciledAt } = usePolling(
@@ -19,10 +20,11 @@ const { data, error, initialLoading, reconciledAt } = usePolling(
 )
 
 const totals = computed(() => data.value ?? [])
-const hasData = computed(() => totals.value.length > 0)
+const shownTotals = computed(() => keepChosenApps(totals.value))
+const hasData = computed(() => shownTotals.value.length > 0)
 
 const entries = computed<Entry[]>(() =>
-  totals.value.map((total) => ({
+  shownTotals.value.map((total) => ({
     appId: total.app_id,
     name: total.name,
     seconds: total.duration,
@@ -35,6 +37,7 @@ const entries = computed<Entry[]>(() =>
     <!-- Filters sit in one row above every chart they drive. -->
     <div class="filters">
       <PeriodSelector />
+      <AppPicker :totals="totals" />
       <span class="filters__range muted">{{ range.label }}</span>
     </div>
 
@@ -48,11 +51,11 @@ const entries = computed<Entry[]>(() =>
     <PanelState
       v-else-if="!hasData"
       kind="empty"
-      message="Nothing tracked for this period yet."
+      :message="emptyMessage"
     />
 
     <template v-else>
-      <TopApps :totals="totals" :reconciled-at="reconciledAt" />
+      <TopApps :totals="shownTotals" :reconciled-at="reconciledAt" />
 
       <section class="panel">
         <div class="section-title">
