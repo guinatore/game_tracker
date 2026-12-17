@@ -38,7 +38,7 @@ async function toggle(tagId: number, checked: boolean): Promise<void> {
     :aria-label="`Tags of ${app.name}`"
   >
     <span v-for="tag in appTags" :key="tag.tag_id" class="chip">{{ tag.name }}</span>
-    <span v-if="appTags.length === 0" class="muted">+</span>
+    <span v-if="appTags.length === 0" class="app-tags__add chip muted">+</span>
   </button>
   <div :id="popoverId" popover class="app-tags__list dropdown panel" :style="position" @toggle="place">
     <label v-for="tag in tags" :key="tag.tag_id" class="app-tags__option">
@@ -68,8 +68,20 @@ async function toggle(tagId: number, checked: boolean): Promise<void> {
   font-size: 13px;
 }
 
-.app-tags:hover {
+.app-tags:not(:has(.app-tags__add)):hover {
   border-color: var(--border);
+}
+
+/* A round chip: as wide as the chip's text, trimmed to the capitals, is high. */
+.app-tags__add {
+  box-sizing: content-box;
+  width: 1cap;
+  padding: 5px;
+  text-align: center;
+}
+
+.app-tags:hover .app-tags__add {
+  border-color: var(--text-muted);
 }
 
 .app-tags__option {
