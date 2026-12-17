@@ -377,6 +377,34 @@ MIGRATIONS = [
         ALTER TABLE app ADD COLUMN store_name TEXT;
         """,
     ),
+    Migration(
+        # Tags group apps in the Dashboard's filter (docs/tags.md), any number per
+        # app. default_key names a tag this code ships, the same on every machine and
+        # through a rename: code finds a tag by it, never by its name or id. NULL for
+        # a tag a person creates.
+        "tag and app_tag tables, and the default tags",
+        """
+        CREATE TABLE tag (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL UNIQUE CHECK (name = trim(name) AND name <> ''),
+            default_key TEXT UNIQUE
+        );
+        CREATE TABLE app_tag (
+            app_id INTEGER NOT NULL REFERENCES app (id),
+            tag_id INTEGER NOT NULL REFERENCES tag (id),
+            PRIMARY KEY (app_id, tag_id)
+        );
+        INSERT INTO tag (name, default_key) VALUES
+            ('game', 'game'),
+            ('launcher', 'launcher'),
+            ('browser', 'browser'),
+            ('social', 'social'),
+            ('media', 'media'),
+            ('dev', 'dev'),
+            ('office', 'office'),
+            ('system', 'system');
+        """,
+    ),
 ]
 
 
