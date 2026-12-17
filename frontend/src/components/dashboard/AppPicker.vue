@@ -119,9 +119,8 @@ async function onToggle(event: ToggleEvent): Promise<void> {
           @change="toggleApps(group.apps.map((app) => app.appId))"
         />
         <span class="app-picker__name">
-          <span class="app-picker__chip">
-            {{ group.name }} <span class="muted">{{ group.apps.length }}</span>
-          </span>
+          <span class="app-picker__chip">{{ group.name }}</span>
+          <span class="muted">{{ group.apps.length }}</span>
         </span>
         <span v-if="group.seconds > 0" class="app-picker__time muted">
           {{ formatShort(group.seconds) }}
@@ -202,7 +201,9 @@ checkbox, the icon, the name, the time. A tag's name starts at the icon's column
 }
 
 .app-picker__chip {
-  padding: 2px var(--space-2);
+  /* Trimmed to the capitals' top and the baseline, so the padding centres the text. */
+  text-box: trim-both cap alphabetic;
+  padding: 5px var(--space-2);
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-2);
