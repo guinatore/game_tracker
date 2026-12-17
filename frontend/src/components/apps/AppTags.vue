@@ -61,15 +61,8 @@ async function toggle(tagId: number, checked: boolean): Promise<void> {
   gap: var(--space-1);
   min-height: 28px;
   padding: var(--space-1);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border: none;
   background: transparent;
-  color: var(--text-primary);
-  font-size: 13px;
-}
-
-.app-tags:not(:has(.app-tags__add)):hover {
-  border-color: var(--border);
 }
 
 /*
@@ -87,7 +80,7 @@ off the middle of the lowercase letters the chips centre.
     var(--surface-2);
 }
 
-.app-tags:hover .app-tags__add {
+.app-tags:hover .chip {
   border-color: var(--text-muted);
 }
 
@@ -97,7 +90,6 @@ off the middle of the lowercase letters the chips centre.
   gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
-  font-size: 13px;
   cursor: pointer;
 }
 

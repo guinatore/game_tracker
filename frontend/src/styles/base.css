@@ -132,7 +132,8 @@ grouping selectors, the colour mode, the Timeline's day picker (box only).
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-2);
-  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
 /* A popover under its button (useDropdown). */
