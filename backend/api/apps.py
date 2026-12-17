@@ -174,13 +174,13 @@ class DisplayNameUpdate(BaseModel):
     display_name: str | None
 
 
-@router.put("/apps/{app_id}/display-name")
+@router.put("/apps/{app_id}/display-name", status_code=204)
 def set_app_display_name(app_id: int, update: DisplayNameUpdate):
     """
     Set the name a person chose for an app, or remove it with null. Trimmed, as the
     column's CHECK wants it. A blank name, or the default one, removes it too.
-    Returns the app's own columns, 404 when it doesn't exist. Waits for
-    the poller's writes (docs/apps.md).
+    Returns no content, 404 when the app doesn't exist. Waits for the poller's
+    writes (docs/apps.md).
     """
     with get_database_connection() as connection:
         row = connection.execute(
@@ -189,14 +189,13 @@ def set_app_display_name(app_id: int, update: DisplayNameUpdate):
                 nullif(trim(:display_name), ''), {get_app_default_name_column()}
             )
             where id = :app_id
-            returning {get_app_list_columns()}
+            returning id
             """,
             {"app_id": app_id, "display_name": update.display_name},
         ).fetchone()
         connection.commit()
     if row is None:
         raise HTTPException(status_code=404, detail="No such app")
-    return dict(row)
 
 
 def _raise_unless_app_and_tag_exist(connection, app_id, tag_id):
