@@ -42,9 +42,9 @@ committing and documenting it (see there).
 - **Less code wins.** A change that adds much more code than it removes for the same
   behaviour gets reverted, even if it is "cleaner".
 - **No code for one special case or for legacy rows.** Code is for the everyday rows.
-  Old data that doesn't fit is fixed once, by hand (a one-off SQL run, not committed),
-  and new rows never carry compatibility properties. A 5-line fix for one case is a
-  smell: look for the general cause.
+  Old data that doesn't fit is fixed once, by hand (a one-off SQL run, not committed,
+  after `python -m database.snapshot`), and new rows never carry compatibility
+  properties. A 5-line fix for one case is a smell: look for the general cause.
 - **No patches over a wrong model.** Don't cap, clamp or special-case a value to hide a
   bug; find the definition that has no inconsistency.
 - **Use the tool the standard way.** If a solution bends a framework (signal wrappers,

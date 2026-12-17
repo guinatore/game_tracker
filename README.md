@@ -59,9 +59,9 @@ by `--data-dir` or the `GAME_TRACKER_DATA_DIR` env variable (poller and server).
   `<data folder>\database\backups` (the 10 newest are kept; `--data-dir .` for the dev
   DB), and `--to-dev` replaces the dev DB with a copy of it. Run it from the project root.
 - Backups: `<data folder>\database\backups`. One per deploy, the 10 newest kept, and
-  `last_start.db`, replaced at each poller start, before its migrations. A copy that
-  fails SQLite's `quick_check` is deleted, so a corrupted DB never replaces a healthy
-  backup (`database/snapshot.py`).
+  `last_start.db` and `previous_start.db`, the DB at the last two poller starts, before
+  their migrations. A copy that fails SQLite's `quick_check` is deleted, so a corrupted
+  DB never replaces a healthy backup (`database/snapshot.py`).
 - Logs: `<data folder>\logs\poller.log` and `server.log` (prod server only, the dev server
   logs to its terminal), info level and above. The per-poll debug output only shows
   in a terminal.
