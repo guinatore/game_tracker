@@ -6,6 +6,7 @@ import BucketSelector from '@/components/dashboard/BucketSelector.vue'
 import PanelState from '@/components/ui/PanelState.vue'
 import type { BucketKey, TimeBucket } from '@/api/types'
 import { fetchTimeseries } from '@/api/client'
+import { FADED_ALPHA, withAlpha } from '@/charts/color'
 import { chartTheme, tooltipTheme } from '@/charts/theme'
 import { OTHER_LABEL, rankEntries } from '@/charts/slices'
 import { registerChartJs } from '@/charts/register'
@@ -86,6 +87,9 @@ const series = computed<Series[]>(() => {
 
 const hasData = computed(() => series.value.length > 0)
 
+/* The series whose legend entry is under the mouse: the others fade. */
+const hoveredSeries = ref<number>()
+
 /* Labels follow the bucket the data was fetched with, not the selector. */
 function axisLabel(span: TimeBucket, key: BucketKey): string {
   const start = fromBackendTimestamp(span.start)
@@ -123,10 +127,13 @@ const chartData = computed<ChartData<'bar'>>(() => {
 
   return {
     labels: timeseries ? timeseries.buckets.map((b) => axisLabel(b, timeseries.bucket)) : [],
-    datasets: series.value.map((s) => ({
+    datasets: series.value.map((s, index) => ({
       label: s.name,
       data: s.durations.map((seconds) => seconds / unit),
-      backgroundColor: s.color,
+      backgroundColor:
+        hoveredSeries.value === undefined || hoveredSeries.value === index
+          ? s.color
+          : withAlpha(s.color, FADED_ALPHA),
       // A 2px surface-coloured top edge separates stacked segments, like the
       // ring between doughnut slices.
       borderColor: surface,
@@ -169,6 +176,13 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
       legend: {
         position: 'bottom',
         labels: { color: theme.textSecondary, boxWidth: 10, boxHeight: 10, padding: 12 },
+        // A hidden series has nothing to stand out: the others stay as they are.
+        onHover: (_, item) => {
+          hoveredSeries.value = item.hidden ? undefined : item.datasetIndex
+        },
+        onLeave: () => {
+          hoveredSeries.value = undefined
+        },
       },
       tooltip: {
         ...tooltipTheme(theme),
