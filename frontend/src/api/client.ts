@@ -80,13 +80,12 @@ export function setAppDisplayName(
   })
 }
 
-/* Set an app's tags to exactly these. */
-export function setAppTags(appId: number, tagIds: number[]): Promise<void> {
-  return requestJson(`/apps/${appId}/tags`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tag_ids: tagIds }),
-  })
+export function addAppTag(appId: number, tagId: number): Promise<void> {
+  return requestJson(`/apps/${appId}/tags/${tagId}`, { method: 'PUT' })
+}
+
+export function removeAppTag(appId: number, tagId: number): Promise<void> {
+  return requestJson(`/apps/${appId}/tags/${tagId}`, { method: 'DELETE' })
 }
 
 /*

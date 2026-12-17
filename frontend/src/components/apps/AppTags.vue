@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /*
 An app's tags, as chips, or + when it has none. A click opens every tag to tick; each
-tick saves the app's tags. A cell of AppRow.
+tick adds or removes that one tag. A cell of AppRow.
 */
 import { computed, ref, useId } from 'vue'
-import { setAppTags } from '@/api/client'
+import { addAppTag, removeAppTag } from '@/api/client'
 import type { AppListItem, Tag } from '@/api/types'
 import { useDropdown } from '@/composables/useDropdown'
 
@@ -18,13 +18,9 @@ const error = ref<string>()
 
 const appTags = computed(() => props.tags.filter((tag) => props.app.tag_ids.includes(tag.tag_id)))
 
-async function toggle(tagId: number): Promise<void> {
-  const ids = props.app.tag_ids
+async function toggle(tagId: number, checked: boolean): Promise<void> {
   try {
-    await setAppTags(
-      props.app.app_id,
-      ids.includes(tagId) ? ids.filter((id) => id !== tagId) : [...ids, tagId],
-    )
+    await (checked ? addAppTag : removeAppTag)(props.app.app_id, tagId)
     error.value = undefined
     emit('changed')
   } catch (cause) {
@@ -49,7 +45,7 @@ async function toggle(tagId: number): Promise<void> {
       <input
         type="checkbox"
         :checked="app.tag_ids.includes(tag.tag_id)"
-        @change="toggle(tag.tag_id)"
+        @change="toggle(tag.tag_id, ($event.target as HTMLInputElement).checked)"
       />
       <span class="chip">{{ tag.name }}</span>
     </label>
