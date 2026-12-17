@@ -47,7 +47,7 @@ async function toggle(tagId: number, checked: boolean): Promise<void> {
         :checked="app.tag_ids.includes(tag.tag_id)"
         @change="toggle(tag.tag_id, ($event.target as HTMLInputElement).checked)"
       />
-      <span class="chip">{{ tag.name }}</span>
+      <span class="app-tags__name">{{ tag.name }}</span>
     </label>
     <span v-if="error" class="app-tags__error">{{ error }}</span>
   </div>
@@ -89,7 +89,13 @@ off the middle of the lowercase letters the chips centre.
   gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
+  font-size: 13px;
   cursor: pointer;
+}
+
+/* As the filter's tag names (AppPicker). */
+.app-tags__name {
+  font-weight: 600;
 }
 
 .app-tags__option:hover {
