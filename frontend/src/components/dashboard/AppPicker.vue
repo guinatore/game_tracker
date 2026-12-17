@@ -185,6 +185,11 @@ tag: its checkbox starts where the tag's name does. */
   background: var(--surface-hover);
 }
 
+/* No browser margin: the grid's gap is the only space between columns. */
+.app-picker__row > input {
+  margin: 0;
+}
+
 /* An app's checkbox: the indent. */
 .app-picker__row:not(.app-picker__tag) > input {
   grid-column: 2;
