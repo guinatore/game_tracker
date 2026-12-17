@@ -126,9 +126,9 @@ grouping selectors, the colour mode, the Timeline's day picker (box only).
 
 /* A tag. */
 .chip {
-  /* Trimmed to the capitals' top and the baseline, so the padding centres the text. */
-  text-box: trim-both cap alphabetic;
-  padding: 5px var(--space-2);
+  /* Trimmed to the lowercase letters' top and the baseline, so the padding centres them. */
+  text-box: trim-both ex alphabetic;
+  padding: 6px var(--space-2);
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-2);
