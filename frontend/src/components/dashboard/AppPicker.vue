@@ -100,14 +100,15 @@ async function onToggle(event: ToggleEvent): Promise<void> {
       message="Could not load the apps."
       :hint="error.message"
     />
-    <!-- Always there, so ticking the first app doesn't move the rows under the mouse. -->
+    <!-- Hidden but keeping its place, so ticking the first app doesn't move the rows under
+    the mouse. -->
     <button
       type="button"
       class="app-picker__clear app-picker__wide"
-      :disabled="chosenAppIds.length === 0"
+      :class="{ 'app-picker__clear--hidden': chosenAppIds.length === 0 }"
       @click="clearApps"
     >
-      All apps
+      × Reset filters
     </button>
     <template v-for="group in groups" :key="group.tagId ?? 'none'">
       <label class="app-picker__row app-picker__tag">
@@ -117,7 +118,11 @@ async function onToggle(event: ToggleEvent): Promise<void> {
           :indeterminate="group.chosen > 0 && group.chosen < group.apps.length"
           @change="toggleApps(group.apps.map((app) => app.appId))"
         />
-        <span class="app-picker__name">{{ group.name }}</span>
+        <span class="app-picker__name">
+          <span class="app-picker__chip">
+            {{ group.name }} <span class="muted">{{ group.apps.length }}</span>
+          </span>
+        </span>
         <span v-if="group.seconds > 0" class="app-picker__time muted">
           {{ formatShort(group.seconds) }}
         </span>
@@ -194,6 +199,13 @@ checkbox, the icon, the name, the time. A tag's name starts at the icon's column
 
 .app-picker__tag {
   margin-top: var(--space-2);
+}
+
+.app-picker__chip {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
   font-weight: 600;
 }
 
@@ -210,7 +222,7 @@ checkbox, the icon, the name, the time. A tag's name starts at the icon's column
   padding: var(--space-1) var(--space-2);
 }
 
-.app-picker__clear:disabled {
-  color: var(--text-muted);
+.app-picker__clear--hidden {
+  visibility: hidden;
 }
 </style>
