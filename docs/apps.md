@@ -267,13 +267,16 @@ again, like an uninstalled game, keeps its session's name and no path.
 foreground in the last 30 days, the most foreground time first, then `all`, by name. Each
 has `app_id`, `name`, and the two names it comes from: `default_name`, the name without
 `display_name`, and `display_name`. `default_name_source` says which column gave the
-default name: the store (`'steam'`), `'version_info'` or `'stem'`.
+default name: the store (`'steam'`), `'version_info'` or `'stem'`. `tag_ids` lists the
+ids of its tags, whose names `GET /api/tags` gives.
 
 `PUT /api/apps/{app_id}/display-name` with `{"display_name": "..."}` sets the name,
 trimmed, and returns the app as the list has it. `null`, a blank name or the default name
-removes it. It
-is the server's only write: SQLite lets one connection write at a time, so it waits for
-the poller's transaction to end, up to the 5 s busy timeout of `sqlite3.connect()`.
+removes it. `PUT /api/apps/{app_id}/tags` with `{"tag_ids": [...]}` sets the app's tags
+to exactly these, and returns the app the same way: 404 for an unknown app, 422 for an
+unknown tag. They are the server's only writes: SQLite lets one connection write at a
+time, so they wait for the poller's transaction to end, up to the 5 s busy timeout of
+`sqlite3.connect()`.
 
 `GET /api/apps/{app_id}/icon` returns the PNG, or 404. Browsers cache it for a day, so
 dashboard refreshes don't fetch it again. A 404 isn't cached, so an app without an icon

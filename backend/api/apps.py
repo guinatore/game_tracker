@@ -1,6 +1,7 @@
-"""/apps: the Apps page's list, the names a person chose, and the icons."""
+"""/apps: the Apps page's list, the names and tags a person chose, and the icons."""
 
 import datetime as dt
+import json
 import sqlite3
 
 from fastapi import APIRouter, HTTPException, Response
@@ -22,6 +23,9 @@ ICON_CACHE_SECONDS = 24 * 60 * 60
 
 # The Apps page's recently opened apps: those in the foreground in the last 30 days.
 RECENT_APPS_DAYS = 30
+
+# The JSON columns of get_app_list_columns(), for dictify_rows().
+APP_JSON_COLUMNS = ("tag_ids",)
 
 
 @router.get("/apps/{app_id}/icon")
@@ -49,8 +53,8 @@ def get_app_icon(app_id: int):
 def get_app_list_columns() -> str:
     """
     An app's own columns, for a query joining `app`: `name` as every endpoint has
-    it, the two names it comes from, where the default one comes from, and the exe it
-    was read from.
+    it, the two names it comes from, where the default one comes from, the exe it
+    was read from, and the ids of its tags, a JSON column (`APP_JSON_COLUMNS`).
     """
     return f"""
         app.id AS app_id,
@@ -58,7 +62,12 @@ def get_app_list_columns() -> str:
         {get_app_default_name_column()} AS default_name,
         {get_app_default_name_source_column()} AS default_name_source,
         app.display_name,
-        app.exe_path
+        app.exe_path,
+        (
+            select json_group_array(app_tag.tag_id)
+            from app_tag
+            where app_tag.app_id = app.id
+        ) AS tag_ids
     """
 
 
@@ -114,7 +123,7 @@ def get_recently_opened_apps(connection: sqlite3.Connection) -> list[dict]:
         """,
         merge_params({"since": datetime_to_naive_sqlite(since)}, last_seen_params),
     ).fetchall()
-    return dictify_rows(rows, bool_columns=("is_open",))
+    return dictify_rows(rows, bool_columns=("is_open",), json_columns=APP_JSON_COLUMNS)
 
 
 def get_all_apps(connection: sqlite3.Connection) -> list[dict]:
@@ -132,7 +141,7 @@ def get_all_apps(connection: sqlite3.Connection) -> list[dict]:
         """,
         last_seen_params,
     ).fetchall()
-    return dictify_rows(rows, bool_columns=("is_open",))
+    return dictify_rows(rows, bool_columns=("is_open",), json_columns=APP_JSON_COLUMNS)
 
 
 @router.get("/apps")
@@ -173,4 +182,56 @@ def set_app_display_name(app_id: int, update: DisplayNameUpdate):
         connection.commit()
     if row is None:
         raise HTTPException(status_code=404, detail="No such app")
-    return dict(row)
+    return dictify_rows([row], json_columns=APP_JSON_COLUMNS)[0]
+
+
+class TagsUpdate(BaseModel):
+    tag_ids: list[int]
+
+
+@router.put("/apps/{app_id}/tags")
+def set_app_tags(app_id: int, update: TagsUpdate):
+    """
+    Set an app's tags to exactly these, in one transaction. Returns the app's own
+    columns, 404 when the app doesn't exist, 422 when a tag doesn't: SQLite doesn't
+    check app_tag's references here (docs/tags.md). Waits for the poller's writes
+    (docs/apps.md).
+    """
+    params = {"app_id": app_id, "tag_ids": json.dumps(update.tag_ids)}
+    with get_database_connection() as connection:
+        app_count, tag_count = connection.execute(
+            """
+            select
+                (select count(*) from app where id = :app_id),
+                (select count(*) from tag where id in (select value from json_each(:tag_ids)))
+            """,
+            params,
+        ).fetchone()
+        if app_count == 0:
+            raise HTTPException(status_code=404, detail="No such app")
+        if tag_count != len(set(update.tag_ids)):
+            raise HTTPException(status_code=422, detail="No such tag")
+        connection.execute(
+            """
+            delete from app_tag
+            where app_id = :app_id
+            and tag_id not in (select value from json_each(:tag_ids))
+            """,
+            params,
+        )
+        connection.execute(
+            """
+            insert into app_tag (app_id, tag_id)
+            select :app_id, value from json_each(:tag_ids)
+            -- An INSERT ... SELECT needs a WHERE before ON CONFLICT: SQLite's parser
+            -- would read ON as a join's.
+            where true
+            on conflict do nothing
+            """,
+            params,
+        )
+        connection.commit()
+        row = connection.execute(
+            f"select {get_app_list_columns()} from app where id = :app_id", params
+        ).fetchone()
+    return dictify_rows([row], json_columns=APP_JSON_COLUMNS)[0]
