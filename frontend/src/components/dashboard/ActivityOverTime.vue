@@ -17,7 +17,7 @@ import { formatShort } from '@/utils/format'
 
 registerChartJs()
 
-const { period, range, activeOption } = useFilters()
+const { period, range, activeOption, keepChosenApps, emptyMessage } = useFilters()
 
 /*
 The grouping is the period's default until the user picks another one, and
@@ -58,8 +58,9 @@ keep their own series, the rest is summed bucket by bucket into "Other".
 const series = computed<Series[]>(() => {
   if (!data.value) return []
 
-  const durationsByApp = new Map(data.value.series.map((s) => [s.app_id, s.durations]))
-  const totals = data.value.series.map((s) => ({
+  const shown = keepChosenApps(data.value.series)
+  const durationsByApp = new Map(shown.map((s) => [s.app_id, s.durations]))
+  const totals = shown.map((s) => ({
     appId: s.app_id,
     name: s.name,
     seconds: s.durations.reduce((sum, value) => sum + value, 0),
@@ -230,7 +231,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
       :hint="error?.message"
     />
     <PanelState v-else-if="initialLoading" kind="loading" message="Loading activity…" />
-    <PanelState v-else-if="!hasData" kind="empty" message="Nothing tracked for this period yet." />
+    <PanelState v-else-if="!hasData" kind="empty" :message="emptyMessage" />
 
     <div v-else class="activity__chart">
       <Bar :data="chartData" :options="chartOptions" />
