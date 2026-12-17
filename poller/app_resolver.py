@@ -117,6 +117,22 @@ class AppResolver:
         """
         return os.path.basename(self.exe_path).removesuffix(".exe")
 
+    @property
+    def default_tag_keys(self) -> list[str]:
+        """
+        The default tags (tag.default_key) a new app gets, from its path alone. The
+        poller suggests them once: after that the app's tags are the user's
+        (docs/tags.md).
+        """
+        keys = []
+        # C:\...\steamapps\common\Celeste\Celeste.exe: Steam installed it.
+        if steam.GAME_PATH.match(self.exe_path):
+            keys.append("game")
+        # C:\WINDOWS\explorer.exe: SystemRoot is Windows' folder, in any case.
+        if self.exe_path.lower().startswith(os.environ["SystemRoot"].lower() + "\\"):
+            keys.append("system")
+        return keys
+
     def exe_version_info_name(self) -> str | None:
         """
         The App name, as shown by Explorer in the exe's Properties > Details: FileDescription,

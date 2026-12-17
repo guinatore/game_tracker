@@ -405,6 +405,22 @@ MIGRATIONS = [
             ('system', 'system');
         """,
     ),
+    Migration(
+        # Two rules give the existing apps a default tag: an exe Steam installed is a
+        # game, an exe in Windows' folder is a system tool, on any drive ('_' is one
+        # character). LIKE ignores case, and \ is no escape character in it. The apps
+        # without a path get theirs from the poller, when it first sees their path
+        # (__add_default_tags_to_app_without_path).
+        "app_tag: the existing apps' games and system tools",
+        """
+        INSERT INTO app_tag (app_id, tag_id)
+        SELECT app.id, tag.id
+        FROM app
+        JOIN tag
+            ON (tag.default_key = 'game' AND app.exe_path LIKE '%\\steamapps\\common\\%')
+            OR (tag.default_key = 'system' AND app.exe_path LIKE '_:\\Windows\\%');
+        """,
+    ),
 ]
 
 

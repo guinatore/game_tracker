@@ -81,9 +81,9 @@ One word per concept, in code, comments, docs and commit messages.
 
 ## Poller
 - **Isolation of concepts.** One module per concern: `win_api.py` reads Windows,
-  `app_resolver.py` turns windows into apps and an exe into a name and icon,
-  `session_handler.py` holds the sessions, `notify.py` talks to the server, `tray.py`
-  draws the icon, `tracking.py` says whether it tracks. A class doesn't reach into
+  `app_resolver.py` turns windows into apps and an exe into a name, an icon and
+  default tags, `session_handler.py` holds the sessions, `notify.py` talks to the
+  server, `tray.py` draws the icon, `tracking.py` says whether it tracks. A class doesn't reach into
   another's concern: the registry doesn't call the notifier, it keeps its last state
   and returns whether it changed. The poller and the server share only the DB, the
   notify POST and the tracking event (`tracking.py`). The event says what is true now
