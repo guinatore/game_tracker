@@ -379,12 +379,9 @@ class GameSessionRegistry:
             """,
             [(app_id, key) for key in keys],
         )
-        # A key no tag has: the code and migration 21 disagree. Logged, not raised: a
-        # missing tag isn't worth stopping the tracking.
+        # A key no tag has: the user deleted that tag (docs/tags.md).
         if cur.rowcount != len(keys):
-            logger.error(
-                f"Some of the default tags {keys} don't exist in the tag table"
-            )
+            logger.info(f"Some of the default tags {keys} were deleted: not suggested")
 
     def resolve_new_apps(self):
         """
