@@ -124,6 +124,37 @@ grouping selectors, the colour mode, the Timeline's day picker (box only).
   color: var(--text-muted);
 }
 
+/* A failed request's message, next to what failed. */
+.error {
+  color: var(--critical);
+  font-size: 13px;
+}
+
+/* A button that is only a character, such as ×. */
+.icon-button {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  padding: 0 var(--space-1);
+}
+
+.icon-button:hover {
+  color: var(--text-primary);
+}
+
+/* A name to edit. */
+.field {
+  min-width: 0;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+}
+
 /* A tag. */
 .chip {
   /* Trimmed to the lowercase letters' top and the baseline, so the padding centres them. */
@@ -134,6 +165,21 @@ grouping selectors, the colour mode, the Timeline's day picker (box only).
   background: var(--surface-2);
   color: var(--text-muted);
   font-size: 12px;
+}
+
+/*
+A round chip, as high as a tag's, to add one. The + is drawn: a font puts its + at a height
+of its own, off the middle of the lowercase letters the chips centre.
+*/
+.chip--add {
+  box-sizing: content-box;
+  width: 1ex;
+  height: 1ex;
+  padding: 6px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 7px 1px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1px 7px no-repeat,
+    var(--surface-2);
 }
 
 /*
@@ -151,4 +197,19 @@ room there. It follows the button when the page scrolls (useDropdown closes it t
   overflow-y: auto;
   padding: var(--space-2);
   color: var(--text-primary);
+}
+
+/* A choice in a .dropdown: a checkbox and its label. */
+.dropdown__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.dropdown__option:hover {
+  background: var(--surface-hover);
 }
