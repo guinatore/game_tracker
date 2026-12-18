@@ -189,6 +189,9 @@ One word per concept, in code, comments, docs and commit messages.
   colour, not a grey.
 - **Styles**: shared rules in `base.css`, a component's own rules scoped in it. No
   inline styles for static values, no `:deep` without a reason.
+- **Breakpoint**: narrow is `@media (width <= 720px)`, its complement `(width > 720px)`.
+  Range syntax only; the literal is repeated, as CSS can't name it yet (no
+  `@custom-media` in Chromium).
 - **A highlight that several things can trigger** (a chart and its legend) is one
   state class (`distribution__item--hovered`), not `:hover` plus a class.
 - **Columns that line up** (the Apps page): one grid on the list, each row and header a
