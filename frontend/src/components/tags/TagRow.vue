@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /*
 A tag's name, as text to edit, saved when the field changes: Enter, or leaving it. Then
-its apps, and × to delete it. A row of TagsView's grid: one cell per column.
+its apps, and × to delete it, for a tag a person created. A row of TagsView's grid: one
+cell per column.
 */
 import { ref } from 'vue'
 import { deleteTag, renameTag } from '@/api/client'
@@ -49,7 +50,13 @@ function remove(): void {
       <TagApps :tag="tag" :apps="apps" @changed="emit('changed')" />
       <span v-if="error" class="error">{{ error }}</span>
     </div>
-    <button type="button" class="icon-button" :aria-label="`Delete the tag ${tag.name}`" @click="remove">
+    <button
+      v-if="!tag.is_default"
+      type="button"
+      class="icon-button"
+      :aria-label="`Delete the tag ${tag.name}`"
+      @click="remove"
+    >
       ×
     </button>
   </div>
