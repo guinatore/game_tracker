@@ -112,7 +112,7 @@ function share(seconds: number): string {
   align-items: center;
 }
 
-@media (max-width: 720px) {
+@media (width <= 720px) {
   .distribution {
     grid-template-columns: 1fr;
   }
