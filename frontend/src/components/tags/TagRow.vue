@@ -3,7 +3,6 @@
 A tag's colour, then its name, as text to edit, saved when the field changes: Enter, or
 leaving it. Then its app count, its apps, and × to delete it, for a tag a person created.
 A row of TagsView's grid: one cell per column.
-TagsView's grid: one cell per column.
 */
 import { ref } from 'vue'
 import { deleteTag, renameTag } from '@/api/client'
