@@ -29,6 +29,19 @@
   /* Not taken from the palette: white text sits on it (the selected period). */
   --accent: #3987e5;
 
+  /* Tag colours, not taken from the palette (docs/tags.md, "Colours"). One hue each; every
+     one shares the mode's lightness and chroma, so none stands out more than another. */
+  --tag-lightness: 78%;
+  --tag-chroma: 0.1;
+  --tag-red: oklch(var(--tag-lightness) var(--tag-chroma) 25);
+  --tag-orange: oklch(var(--tag-lightness) var(--tag-chroma) 60);
+  --tag-yellow: oklch(var(--tag-lightness) var(--tag-chroma) 95);
+  --tag-green: oklch(var(--tag-lightness) var(--tag-chroma) 145);
+  --tag-teal: oklch(var(--tag-lightness) var(--tag-chroma) 185);
+  --tag-blue: oklch(var(--tag-lightness) var(--tag-chroma) 250);
+  --tag-violet: oklch(var(--tag-lightness) var(--tag-chroma) 295);
+  --tag-pink: oklch(var(--tag-lightness) var(--tag-chroma) 345);
+
   /* Geometry */
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -63,6 +76,10 @@
 
   --series-other: #a8a69f;
   --accent: #2a78d6;
+
+  /* Darker on white: the tag colours' text keeps its contrast. */
+  --tag-lightness: 52%;
+  --tag-chroma: 0.09;
 
   --good: #006300;
   /* The dark mode's yellow is too pale for text on white (idle labels). */

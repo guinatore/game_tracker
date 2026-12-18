@@ -182,7 +182,7 @@ One word per concept, in code, comments, docs and commit messages.
   axis ranges, labels. Heavy reshaping in a component means the endpoint should change.
 - Read props through getters (`() => props.day`), as elsewhere, not `toRef`.
 - **Colours**: every UI colour is a token in `styles/tokens.css`; app colours come from
-  the selected palette. A legend or accent tied to the apps uses the palette's first
+  the selected palette, tag colours from their own tokens, never from the palette. A legend or accent tied to the apps uses the palette's first
   colour, not a grey.
 - **Styles**: shared rules in `base.css`, a component's own rules scoped in it. No
   inline styles for static values, no `:deep` without a reason.
