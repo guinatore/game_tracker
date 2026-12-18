@@ -4,27 +4,16 @@ A tag's colour, then its name, as text to edit, saved when the field changes: En
 leaving it. Then its app count, its apps, and × to delete it, for a tag a person created.
 A row of TagsView's grid: one cell per column.
 */
-import { ref } from 'vue'
 import { deleteTag, renameTag } from '@/api/client'
 import type { AppListItem, Tag } from '@/api/types'
 import TagApps from '@/components/tags/TagApps.vue'
 import TagColorPicker from '@/components/tags/TagColorPicker.vue'
-import { toError } from '@/utils/error'
+import { useWrite } from '@/composables/useWrite'
 
 const props = defineProps<{ tag: Tag; apps: AppListItem[] }>()
 const emit = defineEmits<{ changed: [] }>()
 
-const error = ref<string>()
-
-async function send(request: Promise<void>): Promise<void> {
-  try {
-    await request
-    error.value = undefined
-    emit('changed')
-  } catch (cause) {
-    error.value = toError(cause).message
-  }
-}
+const { error, send } = useWrite(() => emit('changed'))
 
 function rename(input: HTMLInputElement): void {
   // A tag can't be nameless: the field shows its name again.

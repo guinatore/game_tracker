@@ -8,14 +8,14 @@ import { addAppTag, removeAppTag } from '@/api/client'
 import type { AppListItem, Tag } from '@/api/types'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useDropdown } from '@/composables/useDropdown'
-import { toError } from '@/utils/error'
+import { useWrite } from '@/composables/useWrite'
 
 const props = defineProps<{ tag: Tag; apps: AppListItem[] }>()
 const emit = defineEmits<{ changed: [] }>()
 
 const popoverId = useId()
 const dropdown = useDropdown()
-const error = ref<string>()
+const { error, send } = useWrite(() => emit('changed'))
 /* The list is drawn only while open: every app's row, for each tag, is many icons. */
 const isOpen = ref(false)
 
@@ -26,14 +26,8 @@ function onToggle(event: ToggleEvent): void {
   isOpen.value = event.newState === 'open'
 }
 
-async function toggle(appId: number, checked: boolean): Promise<void> {
-  try {
-    await (checked ? addAppTag : removeAppTag)(appId, props.tag.tag_id)
-    error.value = undefined
-    emit('changed')
-  } catch (cause) {
-    error.value = toError(cause).message
-  }
+function toggle(appId: number, checked: boolean): void {
+  send((checked ? addAppTag : removeAppTag)(appId, props.tag.tag_id))
 }
 </script>
 

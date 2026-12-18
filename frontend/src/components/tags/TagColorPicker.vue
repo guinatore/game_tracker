@@ -3,27 +3,21 @@
 A tag's colour, as a round swatch. A click opens the colours, no colour first; choosing
 one saves it and closes the list. A cell of TagRow.
 */
-import { ref, useId } from 'vue'
+import { useId } from 'vue'
 import { setTagColor } from '@/api/client'
 import { TAG_COLORS, type Tag, type TagColor } from '@/api/types'
 import { useDropdown } from '@/composables/useDropdown'
-import { toError } from '@/utils/error'
+import { useWrite } from '@/composables/useWrite'
 
 const props = defineProps<{ tag: Tag }>()
 const emit = defineEmits<{ changed: [] }>()
 
 const popoverId = useId()
 const { onToggle } = useDropdown()
-const error = ref<string>()
+const { error, send } = useWrite(() => emit('changed'))
 
-async function choose(color: TagColor | null): Promise<void> {
-  try {
-    await setTagColor(props.tag.tag_id, color)
-    error.value = undefined
-    emit('changed')
-  } catch (cause) {
-    error.value = toError(cause).message
-  }
+function choose(color: TagColor | null): void {
+  send(setTagColor(props.tag.tag_id, color))
 }
 </script>
 
