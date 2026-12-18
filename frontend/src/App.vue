@@ -1,15 +1,39 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
 import PollerStatus from '@/components/ui/PollerStatus.vue'
+import { readStorage, writeStorage } from '@/utils/storage'
+
+// Hidden, the sidebar is a rail with only its button; narrow screens always show it.
+// Kept in localStorage like the palette (utils/storage.ts).
+const STORAGE_KEY = 'game-tracker.sidebar-hidden'
+const isSidebarHidden = ref(readStorage(STORAGE_KEY) === 'true')
+
+function toggleSidebar(): void {
+  isSidebarHidden.value = !isSidebarHidden.value
+  writeStorage(STORAGE_KEY, String(isSidebarHidden.value))
+}
 </script>
 
 <template>
-  <div class="app">
+  <div class="app" :class="{ 'app--sidebar-hidden': isSidebarHidden }">
     <!-- A column on the left, a bar on top on narrow screens. -->
     <aside class="sidebar">
       <div class="sidebar__header">
         <h1 class="sidebar__title">Game Tracker</h1>
-        <PollerStatus />
+        <PollerStatus class="sidebar__status" />
+        <button
+          type="button"
+          class="sidebar__toggle"
+          aria-label="Menu"
+          :aria-expanded="!isSidebarHidden"
+          @click="toggleSidebar"
+        >
+          <template v-if="isSidebarHidden">☰</template>
+          <svg v-else viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+        </button>
       </div>
 
       <nav class="sidebar__nav">
@@ -48,14 +72,45 @@ import PollerStatus from '@/components/ui/PollerStatus.vue'
 }
 
 .sidebar__header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  display: grid;
+  grid-template-areas:
+    'title toggle'
+    'status status';
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  row-gap: var(--space-1);
 }
 
 .sidebar__title {
+  grid-area: title;
   font-size: 18px;
   padding: 0 var(--space-3);
+}
+
+.sidebar__status {
+  grid-area: status;
+}
+
+.sidebar__toggle {
+  grid-area: toggle;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  /* The title's size: the chevron's middle is at half its x-height, the centre of
+     the lowercase letters. */
+  font-size: 18px;
+  line-height: 1;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.sidebar__toggle svg {
+  vertical-align: middle;
+}
+
+.sidebar__toggle:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }
 
 .sidebar__nav {
@@ -92,7 +147,17 @@ import PollerStatus from '@/components/ui/PollerStatus.vue'
   padding: var(--space-6) var(--space-5) var(--space-7);
 }
 
-@media (max-width: 720px) {
+@media (width > 720px) {
+  .app--sidebar-hidden {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .app--sidebar-hidden :is(.sidebar__title, .sidebar__status, .sidebar__nav) {
+    display: none;
+  }
+}
+
+@media (width <= 720px) {
   .app {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -104,9 +169,22 @@ import PollerStatus from '@/components/ui/PollerStatus.vue'
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-2) var(--space-4);
     border-right: none;
     border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar__header {
+    grid-template-areas: 'status title';
+    grid-template-columns: auto auto;
+  }
+
+  .sidebar__status {
+    align-self: center;
+  }
+
+  .sidebar__toggle {
+    display: none;
   }
 
   .sidebar__nav {

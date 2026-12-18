@@ -32,8 +32,13 @@ watchEffect(() => {
 </script>
 
 <template>
-  <p v-if="status" class="poller-status" :class="`poller-status--${status}`">
-    {{ STATUSES[status].label }}
+  <p
+    v-if="status"
+    class="poller-status"
+    :class="`poller-status--${status}`"
+    :title="STATUSES[status].label"
+  >
+    <span class="poller-status__label">{{ STATUSES[status].label }}</span>
   </p>
 </template>
 
@@ -66,5 +71,16 @@ watchEffect(() => {
 
 .poller-status--not_running::before {
   background: var(--critical);
+}
+
+/* The sidebar's top bar (App.vue): the disc alone, its label in the tooltip. */
+@media (width <= 720px) {
+  .poller-status {
+    padding: 0;
+  }
+
+  .poller-status__label {
+    display: none;
+  }
 }
 </style>
