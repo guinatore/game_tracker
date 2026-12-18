@@ -9,6 +9,7 @@ import { deleteTag, renameTag } from '@/api/client'
 import type { AppListItem, Tag } from '@/api/types'
 import TagApps from '@/components/tags/TagApps.vue'
 import TagColorPicker from '@/components/tags/TagColorPicker.vue'
+import { toError } from '@/utils/error'
 
 const props = defineProps<{ tag: Tag; apps: AppListItem[] }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -21,7 +22,7 @@ async function send(request: Promise<void>): Promise<void> {
     error.value = undefined
     emit('changed')
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : String(cause)
+    error.value = toError(cause).message
   }
 }
 

@@ -8,6 +8,7 @@ import { createTag, fetchApps, fetchTags } from '@/api/client'
 import type { AppList, AppListItem, Tag } from '@/api/types'
 import TagRow from '@/components/tags/TagRow.vue'
 import PanelState from '@/components/ui/PanelState.vue'
+import { toError } from '@/utils/error'
 
 const tags = shallowRef<Tag[]>()
 const apps = shallowRef<AppListItem[]>([])
@@ -41,7 +42,7 @@ async function load(reorder = false): Promise<void> {
     apps.value = byRecentTime(appList)
     error.value = undefined
   } catch (cause) {
-    error.value = cause instanceof Error ? cause : new Error(String(cause))
+    error.value = toError(cause)
   }
 }
 
@@ -54,7 +55,7 @@ async function create(input: HTMLInputElement): Promise<void> {
     createError.value = undefined
     await load()
   } catch (cause) {
-    createError.value = cause instanceof Error ? cause.message : String(cause)
+    createError.value = toError(cause).message
   }
 }
 

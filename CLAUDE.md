@@ -173,7 +173,7 @@ One word per concept, in code, comments, docs and commit messages.
   `usePalette`, `useColorMode`, `PanelState`, `AppIcon`, `DistributionPie`,
   `rankEntries`, `tooltipTheme` (`charts/theme.ts`), `pad2` (`utils/format.ts`),
   `toDayString`/`fromDayString` (`utils/datetime.ts`), `readStorage`/`writeStorage`
-  (`utils/storage.ts`), and the shared classes in `styles/base.css` (`.stack`,
+  (`utils/storage.ts`), `toError` (`utils/error.ts`), and the shared classes in `styles/base.css` (`.stack`,
   `.filters`, `.segmented`). A value computed twice becomes a helper.
 - **But no generic machinery for one user.** A component gets the specific prop it
   needs (`AppStatTile` takes an `app_id`) rather than a slot "in case". Drop a `watch()`
