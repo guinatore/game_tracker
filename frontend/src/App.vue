@@ -17,6 +17,7 @@ import PollerStatus from '@/components/ui/PollerStatus.vue'
         <RouterLink to="/dashboard" class="sidebar__link">Dashboard</RouterLink>
         <RouterLink to="/timeline" class="sidebar__link">Timeline</RouterLink>
         <RouterLink to="/apps" class="sidebar__link sidebar__link--end">Apps</RouterLink>
+        <RouterLink to="/tags" class="sidebar__link">Tags</RouterLink>
         <RouterLink to="/settings" class="sidebar__link">Settings</RouterLink>
       </nav>
     </aside>

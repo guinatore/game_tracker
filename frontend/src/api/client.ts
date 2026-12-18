@@ -23,6 +23,11 @@ export class ApiError extends Error {
   }
 }
 
+/* A request's JSON body, and the header that says so. */
+function jsonBody(value: unknown): RequestInit {
+  return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) }
+}
+
 async function requestJson<T>(path: string, init: RequestInit = {}, query = ''): Promise<T> {
   const response = await fetch(`${API_URL}${path}${query}`, {
     ...init,
@@ -30,7 +35,11 @@ async function requestJson<T>(path: string, init: RequestInit = {}, query = ''):
   })
 
   if (!response.ok) {
-    throw new ApiError(`${response.status} ${response.statusText} on ${path}`, response.status)
+    // FastAPI's HTTPException sends its message as `detail`: "Another tag has this name".
+    // Other errors have no such text (a 422's detail is a list): the status says it.
+    const body = await response.json().catch(() => undefined)
+    const message = typeof body?.detail === 'string' ? body.detail : `${response.status} ${response.statusText} on ${path}`
+    throw new ApiError(message, response.status)
   }
 
   // 204 No Content: nothing to read.
@@ -73,11 +82,7 @@ export function setAppDisplayName(
   appId: number,
   displayName: string | null,
 ): Promise<void> {
-  return requestJson(`/apps/${appId}/display-name`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ display_name: displayName }),
-  })
+  return requestJson(`/apps/${appId}/display-name`, { method: 'PUT', ...jsonBody({ display_name: displayName }) })
 }
 
 export function addAppTag(appId: number, tagId: number): Promise<void> {
@@ -86,6 +91,20 @@ export function addAppTag(appId: number, tagId: number): Promise<void> {
 
 export function removeAppTag(appId: number, tagId: number): Promise<void> {
   return requestJson(`/apps/${appId}/tags/${tagId}`, { method: 'DELETE' })
+}
+
+/* A tag with no app. The name is trimmed; another tag's name, case ignored, is refused. */
+export function createTag(name: string): Promise<void> {
+  return requestJson('/tags', { method: 'POST', ...jsonBody({ name }) })
+}
+
+export function renameTag(tagId: number, name: string): Promise<void> {
+  return requestJson(`/tags/${tagId}/name`, { method: 'PUT', ...jsonBody({ name }) })
+}
+
+/* Deletes the tag and takes it off its apps. */
+export function deleteTag(tagId: number): Promise<void> {
+  return requestJson(`/tags/${tagId}`, { method: 'DELETE' })
 }
 
 /*
