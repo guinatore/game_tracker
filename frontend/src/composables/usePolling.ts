@@ -1,5 +1,6 @@
 import { onScopeDispose, ref, shallowRef, watch, type Ref, type WatchSource } from 'vue'
 import { onSessionsChanged } from './useServerEvents'
+import { toError } from '@/utils/error'
 
 /*
 How long a tab back from hidden waits for the poller's next event before
@@ -64,7 +65,7 @@ export function usePolling<T>(fetcher: () => Promise<T>, options: PollingOptions
       reconciledAt.value = performance.now()
       error.value = undefined
     } catch (cause) {
-      error.value = cause instanceof Error ? cause : new Error(String(cause))
+      error.value = toError(cause)
     } finally {
       inFlight = false
       initialLoading.value = false

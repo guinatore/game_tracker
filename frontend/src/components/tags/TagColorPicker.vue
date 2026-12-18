@@ -7,6 +7,7 @@ import { ref, useId } from 'vue'
 import { setTagColor } from '@/api/client'
 import { TAG_COLORS, type Tag, type TagColor } from '@/api/types'
 import { useDropdown } from '@/composables/useDropdown'
+import { toError } from '@/utils/error'
 
 const props = defineProps<{ tag: Tag }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -21,7 +22,7 @@ async function choose(color: TagColor | null): Promise<void> {
     error.value = undefined
     emit('changed')
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : String(cause)
+    error.value = toError(cause).message
   }
 }
 </script>

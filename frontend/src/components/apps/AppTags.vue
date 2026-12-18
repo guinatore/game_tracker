@@ -7,6 +7,7 @@ import { computed, ref, useId } from 'vue'
 import { addAppTag, removeAppTag } from '@/api/client'
 import type { AppListItem, Tag } from '@/api/types'
 import { useDropdown } from '@/composables/useDropdown'
+import { toError } from '@/utils/error'
 
 const props = defineProps<{ app: AppListItem; tags: Tag[] }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -24,7 +25,7 @@ async function toggle(tagId: number, checked: boolean): Promise<void> {
     error.value = undefined
     emit('changed')
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : String(cause)
+    error.value = toError(cause).message
   }
 }
 </script>

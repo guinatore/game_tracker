@@ -8,6 +8,7 @@ import { fetchApps, fetchTags } from '@/api/client'
 import type { AppList, Tag } from '@/api/types'
 import AppRow from '@/components/apps/AppRow.vue'
 import PanelState from '@/components/ui/PanelState.vue'
+import { toError } from '@/utils/error'
 
 const apps = shallowRef<AppList>()
 const tags = shallowRef<Tag[]>([])
@@ -30,7 +31,7 @@ async function load(): Promise<void> {
     tags.value = tagList
     error.value = undefined
   } catch (cause) {
-    error.value = cause instanceof Error ? cause : new Error(String(cause))
+    error.value = toError(cause)
   }
 }
 

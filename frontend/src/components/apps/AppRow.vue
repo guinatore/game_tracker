@@ -11,6 +11,7 @@ import type { AppListItem, Tag } from '@/api/types'
 import AppTags from '@/components/apps/AppTags.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { DAY_FORMAT, TIME_FORMAT, fromBackendTimestamp } from '@/utils/datetime'
+import { toError } from '@/utils/error'
 
 const props = defineProps<{ app: AppListItem; tags: Tag[]; showSources: boolean }>()
 
@@ -35,7 +36,7 @@ async function save(displayName: string | null): Promise<void> {
     error.value = undefined
     emit('changed')
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : String(cause)
+    error.value = toError(cause).message
   }
 }
 </script>
