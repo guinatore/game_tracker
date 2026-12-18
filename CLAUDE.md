@@ -285,6 +285,10 @@ cd frontend; npm run inspect
 # --runs 1 --rounds 1.
 .venv\Scripts\python.exe -m scripts.time_endpoints --compare origin/main
 
+# The tag colours of tokens.css, in both modes: inside sRGB, and readable on a chip.
+# Exits 1 when one fails. Run it after changing a --tag-* token.
+.venv\Scripts\python.exe -m scripts.tag_colors
+
 # Import cost of a module
 .venv\Scripts\python.exe -X importtime -m poller --help
 
