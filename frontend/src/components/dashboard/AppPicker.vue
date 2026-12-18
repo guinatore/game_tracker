@@ -47,9 +47,15 @@ const groups = computed(() => {
     ...tags.value.map((tag) => ({
       tagId: tag.tag_id,
       name: tag.name,
+      color: tag.color,
       apps: listed.value.filter((app) => tag.app_ids.includes(app.appId)),
     })),
-    { tagId: null, name: 'No tag', apps: listed.value.filter((app) => !tagged.has(app.appId)) },
+    {
+      tagId: null,
+      name: 'No tag',
+      color: null,
+      apps: listed.value.filter((app) => !tagged.has(app.appId)),
+    },
   ]
     .filter((group) => group.apps.length > 0)
     .map((group) => ({
@@ -59,19 +65,23 @@ const groups = computed(() => {
     }))
 })
 
-/* The choice in words: the tags whose apps are all ticked, then the other ticked apps. */
-const label = computed(() => {
-  if (chosenAppIds.value.length === 0) return 'All apps'
-  const fullTags = groups.value.filter(
-    (group) => group.tagId !== null && group.chosen === group.apps.length,
+/* The choice: the tags whose apps are all ticked, as chips, then the other ticked apps. */
+const chosenTags = computed(() =>
+  groups.value.filter((group) => group.tagId !== null && group.chosen === group.apps.length),
+)
+const chosenApps = computed(() => {
+  const inChosenTags = new Set(
+    chosenTags.value.flatMap((group) => group.apps.map((app) => app.appId)),
   )
-  const inFullTags = new Set(fullTags.flatMap((group) => group.apps.map((app) => app.appId)))
-  const names = new Map(listed.value.map((app) => [app.appId, app.name]))
-  return [
-    ...fullTags.map((group) => group.name),
-    ...chosenAppIds.value.filter((id) => !inFullTags.has(id)).map((id) => names.get(id)),
-  ].join(', ')
+  return listed.value.filter(
+    (app) => chosenAppIds.value.includes(app.appId) && !inChosenTags.has(app.appId),
+  )
 })
+
+/* The choice in words, for the label's tooltip when it is cut. */
+const label = computed(() =>
+  [...chosenTags.value, ...chosenApps.value].map((item) => item.name).join(', '),
+)
 
 const dropdown = useDropdown()
 
@@ -103,7 +113,17 @@ function onToggle(event: ToggleEvent): void {
       :title="label"
       popovertarget="app-picker"
     >
-      {{ label }}
+      <template v-if="chosenAppIds.length === 0">All apps</template>
+      <span
+        v-for="tag in chosenTags"
+        :key="tag.name"
+        class="chip"
+        :data-tag-color="tag.color"
+      >{{ tag.name }}</span>
+      <span v-for="app in chosenApps" :key="app.appId" class="app-picker__chosen-app">
+        <AppIcon :app-id="app.appId" :size="16" />
+        {{ app.name }}
+      </span>
     </button>
   </div>
   <div id="app-picker" popover class="app-picker dropdown panel" @toggle="onToggle">
@@ -133,7 +153,7 @@ function onToggle(event: ToggleEvent): void {
           @change="toggleApps(group.apps.map((app) => app.appId))"
         />
         <span class="app-picker__name">
-          <span class="app-picker__group">{{ group.name }}</span>
+          <span class="chip" :data-tag-color="group.color">{{ group.name }}</span>
           <span class="muted">({{ group.apps.length }})</span>
         </span>
         <span v-if="group.seconds > 0" class="app-picker__time muted">
@@ -162,11 +182,19 @@ function onToggle(event: ToggleEvent): void {
 </template>
 
 <style scoped>
+/* Chips and icons are not text: the label is cut at its edge, not with an ellipsis. */
 .app-picker__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   max-width: 320px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.app-picker__chosen-app {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 /* One grid, so the rows' columns line up: each row is a subgrid of it. Columns: a tag's
@@ -224,10 +252,6 @@ tag: its checkbox starts where the tag's name does. */
 
 .app-picker__tag {
   margin-top: var(--space-2);
-}
-
-.app-picker__group {
-  font-weight: 600;
 }
 
 .app-picker__tag .app-picker__name {
