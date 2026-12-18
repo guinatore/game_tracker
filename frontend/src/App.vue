@@ -76,7 +76,7 @@ function toggleSidebar(): void {
     'title toggle'
     'status status';
   grid-template-columns: 1fr auto;
-  align-items: center;
+  align-items: baseline;
   row-gap: var(--space-1);
 }
 
@@ -92,14 +92,19 @@ function toggleSidebar(): void {
 
 .sidebar__toggle {
   grid-area: toggle;
-  display: flex;
   border: 0;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 16px;
+  /* The title's size: the chevron's middle is at half its x-height, the centre of
+     the lowercase letters. */
+  font-size: 18px;
   line-height: 1;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
+}
+
+.sidebar__toggle svg {
+  vertical-align: middle;
 }
 
 .sidebar__toggle:hover {
@@ -151,7 +156,7 @@ function toggleSidebar(): void {
   }
 }
 
-@media (max-width: 720px) {
+@media (width <= 720px) {
   .app {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -171,6 +176,10 @@ function toggleSidebar(): void {
   .sidebar__header {
     grid-template-areas: 'status title';
     grid-template-columns: auto auto;
+  }
+
+  .sidebar__status {
+    align-self: center;
   }
 
   .sidebar__toggle {

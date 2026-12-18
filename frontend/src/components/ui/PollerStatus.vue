@@ -74,7 +74,7 @@ watchEffect(() => {
 }
 
 /* The sidebar's top bar (App.vue): the disc alone, its label in the tooltip. */
-@media (max-width: 720px) {
+@media (width <= 720px) {
   .poller-status {
     padding: 0;
   }
