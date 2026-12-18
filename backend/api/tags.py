@@ -127,6 +127,5 @@ def set_tag_color(tag_id: int, update: TagColorUpdate):
             "update tag set color = :color where id = :tag_id returning id",
             {"tag_id": tag_id, "color": update.color},
         ).fetchone()
+        row_or_404(row, "No such tag")
         connection.commit()
-    if row is None:
-        raise HTTPException(status_code=404, detail="No such tag")
