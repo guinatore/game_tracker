@@ -20,6 +20,11 @@ function toggleSidebar(): void {
     <!-- A column on the left, a bar on top on narrow screens. -->
     <aside class="sidebar">
       <div class="sidebar__header">
+        <!-- v-show, not v-if: PollerStatus also sets the tab's title and icon. -->
+        <div v-show="!isSidebarHidden" class="sidebar__heading">
+          <h1 class="sidebar__title">Game Tracker</h1>
+          <PollerStatus />
+        </div>
         <button
           type="button"
           class="sidebar__toggle"
@@ -29,11 +34,6 @@ function toggleSidebar(): void {
         >
           ☰
         </button>
-        <!-- v-show, not v-if: PollerStatus also sets the tab's title and icon. -->
-        <div v-show="!isSidebarHidden" class="sidebar__heading">
-          <h1 class="sidebar__title">Game Tracker</h1>
-          <PollerStatus />
-        </div>
       </div>
 
       <nav v-show="!isSidebarHidden" class="sidebar__nav">
@@ -77,6 +77,7 @@ function toggleSidebar(): void {
 .sidebar__header {
   display: flex;
   align-items: flex-start;
+  justify-content: space-between;
 }
 
 .sidebar__heading {
