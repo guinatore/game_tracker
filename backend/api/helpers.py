@@ -20,6 +20,17 @@ def row_or_404(row: sqlite3.Row | None, detail: str) -> sqlite3.Row:
     return row
 
 
+def check_existence(connection: sqlite3.Connection, table: str, row_id: int) -> None:
+    """
+    404 "No such <table>" when the table has no row with this id. The table's name goes
+    into the SQL text, as a name can't be a bound parameter: pass a literal.
+    """
+    row = connection.execute(
+        f"select 1 from {table} where id = :id", {"id": row_id}
+    ).fetchone()
+    row_or_404(row, f"No such {table}")
+
+
 def get_open_session_clause():
     """
     Sessions the poller updated in the last two polls. Revisit when the poller changes.
