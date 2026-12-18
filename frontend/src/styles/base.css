@@ -136,11 +136,18 @@ grouping selectors, the colour mode, the Timeline's day picker (box only).
   font-size: 12px;
 }
 
-/* A popover under its button (useDropdown). */
+/*
+A popover at the button that opens it, its anchor: under it, or above when there is more
+room there. It follows the button when the page scrolls (useDropdown closes it then).
+*/
 .dropdown {
   inset: auto;
-  margin: 0;
-  max-height: 60vh;
+  margin: 4px 0;
+  position-area: block-end span-inline-end;
+  position-try: most-height flip-block;
+  /* 100%: the room on its side of the button, its 4px margins included. */
+  max-height: min(60vh, 100% - 8px);
+  overscroll-behavior: contain;
   overflow-y: auto;
   padding: var(--space-2);
   color: var(--text-primary);
