@@ -65,7 +65,7 @@ The first set, from prod's 55 apps (2026-12-16):
 
 ## Editing tags
 
-`GET /api/tags` lists every tag by name, case ignored, with `tag_id`, `name`,
+`GET /api/tags` lists every tag by name, case ignored, with `tag_id`, `name`, `color`,
 `is_default` and `app_ids`, the ids of its apps (`[]` for none). `POST /api/tags` with `{"name": "..."}`
 creates a tag, `PUT /api/tags/{tag_id}/name` with the same body renames one, and
 `DELETE /api/tags/{tag_id}` deletes a tag and its `app_tag` rows in one transaction.
@@ -73,3 +73,7 @@ The name is trimmed; a blank one is refused (422). All three return no content (
 404 for an unknown tag, 409 when another tag has the name, case ignored, or when
 deleting a default tag. Which apps have
 a tag is changed through the apps' routes (`docs/apps.md`).
+
+Each tag has a `color`, a name from `TagColor` (`backend/api/tags.py`), or `null` for
+none. `PUT /api/tags/{tag_id}/color` with `{"color": "blue"}` sets it, `null` removes it:
+204, 404 for an unknown tag, 422 for a name the list doesn't have.

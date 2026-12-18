@@ -3,7 +3,7 @@
 
 import sqlite3
 from contextlib import contextmanager
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, StringConstraints
@@ -13,23 +13,32 @@ from backend.db_helper import dictify_rows, get_database_connection
 
 router = APIRouter()
 
+# The colours a tag can have, by name: the frontend draws each one (tokens.css).
+TagColor = Literal["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"]
+
 
 class TagName(BaseModel):
     # Trimmed, and 422 when blank: the column's CHECK refuses both.
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
+class TagColorUpdate(BaseModel):
+    # 422 for a name TagColor doesn't list.
+    color: TagColor | None
+
+
 @router.get("/tags")
 def get_tags():
     """
-    Every tag by name, with whether it is a default tag and the ids of its apps: [] for
-    a tag with no app.
+    Every tag by name, with its colour (null for none), whether it is a default tag and
+    the ids of its apps: [] for a tag with no app.
     """
     with get_database_connection() as connection:
         rows = connection.execute("""
             select
                 tag.id AS tag_id,
                 tag.name,
+                tag.color,
                 tag.default_key is not null AS is_default,
                 json_group_array(app_tag.app_id) filter (where app_tag.app_id is not null)
                     AS app_ids
@@ -104,4 +113,19 @@ def delete_tag(tag_id: int):
             "delete from app_tag where tag_id = :tag_id", {"tag_id": tag_id}
         )
         connection.execute("delete from tag where id = :tag_id", {"tag_id": tag_id})
+        connection.commit()
+
+
+@router.put("/tags/{tag_id}/color", status_code=204)
+def set_tag_color(tag_id: int, update: TagColorUpdate):
+    """
+    Give a tag a colour, or none with null. Returns no content, 404 when the tag doesn't
+    exist, 422 for a colour TagColor doesn't list.
+    """
+    with get_database_connection() as connection:
+        row = connection.execute(
+            "update tag set color = :color where id = :tag_id returning id",
+            {"tag_id": tag_id, "color": update.color},
+        ).fetchone()
+        row_or_404(row, "No such tag")
         connection.commit()
