@@ -430,6 +430,16 @@ MIGRATIONS = [
         CREATE UNIQUE INDEX tag_name_nocase ON tag (name COLLATE NOCASE);
         """,
     ),
+    Migration(
+        # The colour a person gave a tag, by name ('blue'): the frontend draws each name
+        # in each colour mode (docs/tags.md). The names are checked by the route that
+        # writes them, not by a CHECK: a new name would then be a table rebuild. NULL:
+        # no colour, the neutral chip.
+        "tag.color: the colour a person gave a tag",
+        """
+        ALTER TABLE tag ADD COLUMN color TEXT;
+        """,
+    ),
 ]
 
 
