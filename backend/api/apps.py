@@ -2,9 +2,10 @@
 
 import datetime as dt
 import sqlite3
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 
 from backend.api.helpers import (
     get_app_default_name_column,
@@ -171,7 +172,9 @@ def get_apps():
 
 
 class DisplayNameUpdate(BaseModel):
-    display_name: str | None
+    # Trimmed, as the column's CHECK wants it, like a tag's name (TagName). A blank name
+    # is no error: the route removes the name.
+    display_name: Annotated[str, StringConstraints(strip_whitespace=True)] | None
 
 
 @router.put("/apps/{app_id}/display-name", status_code=204)
@@ -186,7 +189,7 @@ def set_app_display_name(app_id: int, update: DisplayNameUpdate):
         row = connection.execute(
             f"""
             update app set display_name = nullif(
-                nullif(trim(:display_name), ''), {get_app_default_name_column()}
+                nullif(:display_name, ''), {get_app_default_name_column()}
             )
             where id = :app_id
             returning id

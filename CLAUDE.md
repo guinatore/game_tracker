@@ -5,7 +5,7 @@ A **lightweight** Windows utility that tracks how long each app (games first) is
 in the foreground and idle, and reports it on a local dashboard. A poller and a server
 run all day from startup tasks, so their cost (CPU, RAM, disk writes, startup time)
 matters more than features. It is a single-user, local-only tool, but it has a few
-users: a schema change or a new install step has to be told to them.
+users: a new install step has to be told to them.
 
 The maintainer writes the Python (poller, FastAPI, hand-written SQL) and is new to JS
 tooling. They maintain the code themselves: code they don't understand is a liability.
@@ -114,9 +114,9 @@ One word per concept, in code, comments, docs and commit messages.
 - Migrations live in `database/migrations.py`: append only, each one checked by its
   sha256, so a migration that has run never changes. One concern per migration (a
   table rebuild and its backfill are two). A temp table is fine in a migration.
-- **Tell the maintainer about every migration** and every changed install step: they
-  pass it on to users. Run it on the dev DB before merging; the deploy backs prod up
-  first.
+- **Tell the maintainer about every migration** (they review it; it runs by itself at the
+  next start) and every changed install step, which they pass on to users. Run it on the
+  dev DB before merging; the deploy backs prod up first.
 - Names say the concept: `exe_name`, not `key`. Booleans `is_*` (stored 0/1, `CHECK`
   constrained); durations `*_duration_seconds`; timestamps `*_at`, naive local text.
 - **A choice from a fixed list** (a tag's colour) is checked by the route that writes it
@@ -250,7 +250,8 @@ cd frontend; npm run dev                           # :5173, proxies /api to :800
 # The server refuses to start without frontend/dist, even with --dev and Vite: in a
 # fresh checkout or worktree, `npm run build` once first.
 # After a rebase or a branch switch under a running Vite, restart it: its watcher can
-# keep an intermediate version of a file's styles.
+# keep an intermediate version of a file. Same after several quick saves of one file (a
+# script that saves it once per replacement): it once served a stale <script>.
 # Stopping a background `npm run dev` can leave its node process listening: stop the
 # process that owns the port.
 
