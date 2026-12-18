@@ -172,6 +172,8 @@ A round chip, as high as a tag's, to add one. The + is drawn: a font puts its + 
 of its own, off the middle of the lowercase letters the chips centre.
 */
 .chip--add {
+  display: inline-block;
+  vertical-align: middle;
   box-sizing: content-box;
   width: 1ex;
   height: 1ex;

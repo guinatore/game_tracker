@@ -73,6 +73,8 @@ export interface AppList {
 export interface Tag {
   tag_id: number
   name: string
+  /** A tag the code ships (tag.default_key): it can't be deleted. */
+  is_default: boolean
   app_ids: number[]
 }
 

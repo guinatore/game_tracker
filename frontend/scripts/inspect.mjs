@@ -43,6 +43,7 @@ const STEPS = [
   { label: 'sidebar Timeline', selector: 'a[href="#/timeline"]', wait: 1500 },
   { label: 'previous day', selector: '.day-picker__step', wait: 1000 },
   { label: 'sidebar Apps', selector: 'a[href="#/apps"]' },
+  { label: 'sidebar Tags', selector: 'a[href="#/tags"]' },
   { label: 'sidebar Live', selector: 'a[href="#/"]' },
 ]
 

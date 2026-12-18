@@ -42,6 +42,7 @@ PAGES = {
     "dashboard": "#/dashboard",
     "timeline": "#/timeline",
     "apps": "#/apps",
+    "tags": "#/tags",
     "settings": "#/settings",
 }
 BROWSERS = [
