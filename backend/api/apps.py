@@ -4,14 +4,16 @@ import datetime as dt
 import sqlite3
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Response
 from pydantic import BaseModel, StringConstraints
 
 from backend.api.helpers import (
+    check_existence,
     get_app_default_name_column,
     get_app_default_name_source_column,
     get_app_name_column,
     get_open_session_clause,
+    row_or_404,
 )
 from backend.db_helper import dictify_rows, get_database_connection, merge_params
 from poller.session_handler import datetime_to_naive_sqlite
@@ -35,11 +37,13 @@ def get_app_icon(app_id: int):
     never changes.
     """
     with get_database_connection() as connection:
-        row = connection.execute(
-            "select icon_png from app where id = ?", (app_id,)
-        ).fetchone()
-    if row is None or row["icon_png"] is None:
-        raise HTTPException(status_code=404, detail="No icon for this app")
+        row = row_or_404(
+            connection.execute(
+                "select icon_png from app where id = ? and icon_png is not null",
+                (app_id,),
+            ).fetchone(),
+            "No icon for this app",
+        )
     return Response(
         content=row["icon_png"],
         media_type="image/png",
@@ -196,26 +200,8 @@ def set_app_display_name(app_id: int, update: DisplayNameUpdate):
             """,
             {"app_id": app_id, "display_name": update.display_name},
         ).fetchone()
+        row_or_404(row, "No such app")
         connection.commit()
-    if row is None:
-        raise HTTPException(status_code=404, detail="No such app")
-
-
-def _raise_unless_app_and_tag_exist(connection, app_id, tag_id):
-    """404 when the app or the tag doesn't exist: SQLite doesn't check app_tag's
-    references here (docs/tags.md)."""
-    app_count, tag_count = connection.execute(
-        """
-        select
-            (select count(*) from app where id = :app_id),
-            (select count(*) from tag where id = :tag_id)
-        """,
-        {"app_id": app_id, "tag_id": tag_id},
-    ).fetchone()
-    if app_count == 0:
-        raise HTTPException(status_code=404, detail="No such app")
-    if tag_count == 0:
-        raise HTTPException(status_code=404, detail="No such tag")
 
 
 @router.put("/apps/{app_id}/tags/{tag_id}", status_code=204)
@@ -225,7 +211,9 @@ def add_app_tag(app_id: int, tag_id: int):
     exist. Waits for the poller's writes (docs/apps.md).
     """
     with get_database_connection() as connection:
-        _raise_unless_app_and_tag_exist(connection, app_id, tag_id)
+        # SQLite doesn't check app_tag's references here (docs/tags.md).
+        check_existence(connection, "app", app_id)
+        check_existence(connection, "tag", tag_id)
         connection.execute(
             """
             insert into app_tag (app_id, tag_id) values (:app_id, :tag_id)
@@ -243,7 +231,8 @@ def remove_app_tag(app_id: int, tag_id: int):
     exist. Waits for the poller's writes (docs/apps.md).
     """
     with get_database_connection() as connection:
-        _raise_unless_app_and_tag_exist(connection, app_id, tag_id)
+        check_existence(connection, "app", app_id)
+        check_existence(connection, "tag", tag_id)
         connection.execute(
             "delete from app_tag where app_id = :app_id and tag_id = :tag_id",
             {"app_id": app_id, "tag_id": tag_id},
