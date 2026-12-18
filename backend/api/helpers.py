@@ -1,7 +1,9 @@
 """SQL fragments and request parsing shared by several endpoints."""
 
 import datetime as dt
+import sqlite3
 
+from fastapi import HTTPException
 from fastapi.exceptions import RequestValidationError
 
 from poller.config import POLLING_INTERVAL_SECONDS
@@ -9,6 +11,13 @@ from poller.session_handler import datetime_to_naive_sqlite_ms
 
 # A session's flags, stored as 0 and 1, and sent as booleans.
 SESSION_FLAGS = ("is_foreground_window", "is_idle")
+
+
+def row_or_404(row: sqlite3.Row | None, detail: str) -> sqlite3.Row:
+    """The row a route needs, or a 404 with this detail when the query found none."""
+    if row is None:
+        raise HTTPException(status_code=404, detail=detail)
+    return row
 
 
 def get_open_session_clause():

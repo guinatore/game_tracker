@@ -16,6 +16,7 @@
 - dashboard filters, by app then by tag (set on the Apps page, suggested by the poller): what is decided and what is open in docs/filters.md and docs/tags.md.
 - save the dashboard's filters (period, apps, tags) in the URL: a view can be bookmarked, and a reload keeps it.
 - tags the user customises: rename them (an `UPDATE tag SET name`: code finds the default tags by `default_key`, so no display name is needed), give each a colour (a new column; the chips share one neutral style for now), create new ones (`default_key` NULL).
+- deleting a default tag: held (2026-12-18), the route refuses it (409). If allowed, the poller's missing-key error (`__add_default_tags`) turns into a normal case.
 - Apps page: each app's total time.
 - custom period: a from/to date picker next to the period presets, on the Dashboard. Maybe on the Timeline too, with longer buckets and a time picker, to see a night's sessions. Also, the "today" view gets wiped when going from 11:59pm to midnight.
 - linux compatibility?
