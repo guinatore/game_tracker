@@ -1,18 +1,42 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
 import PollerStatus from '@/components/ui/PollerStatus.vue'
+import { readStorage, writeStorage } from '@/utils/storage'
+
+// Hidden, the sidebar is a rail with only its button. Kept in localStorage like the
+// palette (utils/storage.ts).
+const STORAGE_KEY = 'game-tracker.sidebar-hidden'
+const isSidebarHidden = ref(readStorage(STORAGE_KEY) === 'true')
+
+function toggleSidebar(): void {
+  isSidebarHidden.value = !isSidebarHidden.value
+  writeStorage(STORAGE_KEY, String(isSidebarHidden.value))
+}
 </script>
 
 <template>
-  <div class="app">
+  <div class="app" :class="{ 'app--sidebar-hidden': isSidebarHidden }">
     <!-- A column on the left, a bar on top on narrow screens. -->
     <aside class="sidebar">
       <div class="sidebar__header">
-        <h1 class="sidebar__title">Game Tracker</h1>
-        <PollerStatus />
+        <button
+          type="button"
+          class="sidebar__toggle"
+          aria-label="Menu"
+          :aria-expanded="!isSidebarHidden"
+          @click="toggleSidebar"
+        >
+          ☰
+        </button>
+        <!-- v-show, not v-if: PollerStatus also sets the tab's title and icon. -->
+        <div v-show="!isSidebarHidden" class="sidebar__heading">
+          <h1 class="sidebar__title">Game Tracker</h1>
+          <PollerStatus />
+        </div>
       </div>
 
-      <nav class="sidebar__nav">
+      <nav v-show="!isSidebarHidden" class="sidebar__nav">
         <RouterLink to="/" class="sidebar__link">Live</RouterLink>
         <RouterLink to="/dashboard" class="sidebar__link">Dashboard</RouterLink>
         <RouterLink to="/timeline" class="sidebar__link">Timeline</RouterLink>
@@ -34,6 +58,10 @@ import PollerStatus from '@/components/ui/PollerStatus.vue'
   min-height: 100vh;
 }
 
+.app--sidebar-hidden {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
 .sidebar {
   position: sticky;
   top: 0;
@@ -48,8 +76,28 @@ import PollerStatus from '@/components/ui/PollerStatus.vue'
 
 .sidebar__header {
   display: flex;
+  align-items: flex-start;
+}
+
+.sidebar__heading {
+  display: flex;
   flex-direction: column;
   gap: var(--space-1);
+}
+
+.sidebar__toggle {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.sidebar__toggle:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }
 
 .sidebar__title {
