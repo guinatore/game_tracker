@@ -169,7 +169,7 @@ One word per concept, in code, comments, docs and commit messages.
   keep the numbers and the date in a comment when they justify the choice.
 
 ## Frontend (`frontend/src/`)
-- **Reusable, yet simple.** Reuse before writing: `usePolling`, `useFilters`,
+- **Reusable, yet simple.** Reuse before writing: `usePolling`, `useFilters`, `useWrite`,
   `usePalette`, `useColorMode`, `PanelState`, `AppIcon`, `DistributionPie`,
   `rankEntries`, `tooltipTheme` (`charts/theme.ts`), `pad2` (`utils/format.ts`),
   `toDayString`/`fromDayString` (`utils/datetime.ts`), `readStorage`/`writeStorage`

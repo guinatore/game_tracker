@@ -3,11 +3,11 @@
 An app's tags, as chips, or + when it has none. A click opens every tag to tick; each
 tick adds or removes that one tag. A cell of AppRow.
 */
-import { computed, ref, useId } from 'vue'
+import { computed, useId } from 'vue'
 import { addAppTag, removeAppTag } from '@/api/client'
 import type { AppListItem, Tag } from '@/api/types'
 import { useDropdown } from '@/composables/useDropdown'
-import { toError } from '@/utils/error'
+import { useWrite } from '@/composables/useWrite'
 
 const props = defineProps<{ app: AppListItem; tags: Tag[] }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -15,18 +15,12 @@ const emit = defineEmits<{ changed: [] }>()
 /* The same app is in both sections of the Apps page: each row needs its own popover id. */
 const popoverId = useId()
 const { onToggle } = useDropdown()
-const error = ref<string>()
+const { error, send } = useWrite(() => emit('changed'))
 
 const appTags = computed(() => props.tags.filter((tag) => props.app.tag_ids.includes(tag.tag_id)))
 
-async function toggle(tagId: number, checked: boolean): Promise<void> {
-  try {
-    await (checked ? addAppTag : removeAppTag)(props.app.app_id, tagId)
-    error.value = undefined
-    emit('changed')
-  } catch (cause) {
-    error.value = toError(cause).message
-  }
+function toggle(tagId: number, checked: boolean): void {
+  send((checked ? addAppTag : removeAppTag)(props.app.app_id, tagId))
 }
 </script>
 

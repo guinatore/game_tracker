@@ -5,13 +5,13 @@ A renamed app shows its default name beside, and × to go back to it. Then its t
 With the sources shown, where the default name comes from, and the exe path. A row of
 AppsView's grid: one cell per column.
 */
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { setAppDisplayName } from '@/api/client'
 import type { AppListItem, Tag } from '@/api/types'
 import AppTags from '@/components/apps/AppTags.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import { useWrite } from '@/composables/useWrite'
 import { DAY_FORMAT, TIME_FORMAT, fromBackendTimestamp } from '@/utils/datetime'
-import { toError } from '@/utils/error'
 
 const props = defineProps<{ app: AppListItem; tags: Tag[]; showSources: boolean }>()
 
@@ -22,7 +22,7 @@ const NAME_SOURCES: Record<AppListItem['default_name_source'], string> = {
 }
 const emit = defineEmits<{ changed: [] }>()
 
-const error = ref<string>()
+const { error, send } = useWrite(() => emit('changed'))
 
 const lastSeen = computed(() =>
   props.app.last_seen_at === null
@@ -30,14 +30,8 @@ const lastSeen = computed(() =>
     : fromBackendTimestamp(props.app.last_seen_at).toLocaleString(undefined, { ...DAY_FORMAT, ...TIME_FORMAT }),
 )
 
-async function save(displayName: string | null): Promise<void> {
-  try {
-    await setAppDisplayName(props.app.app_id, displayName)
-    error.value = undefined
-    emit('changed')
-  } catch (cause) {
-    error.value = toError(cause).message
-  }
+function save(displayName: string | null): void {
+  send(setAppDisplayName(props.app.app_id, displayName))
 }
 </script>
 
