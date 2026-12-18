@@ -23,7 +23,8 @@ committing and documenting it (see there).
 - `poller/`: reads Windows every second (pywin32, psutil), keeps the open sessions in
   memory, upserts them to SQLite. Optional tray icon (`--tray`).
 - `database/`: the DB location, migrations, snapshots and backups. SQLite in WAL mode.
-- `backend/`: FastAPI, SQL over the same DB (its only writes: an app's name and tags),
+- `backend/`: FastAPI, SQL over the same DB (its only writes: an app's name and tags,
+  and the tags themselves),
   server-sent events. Serves the built frontend.
 - `frontend/`: Vue 3.5 + Vite + TypeScript + Chart.js (vue-chartjs).
 - No ORM, on purpose: hand-written SQL and migrations.
