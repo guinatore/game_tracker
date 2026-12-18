@@ -8,7 +8,7 @@ import type { BucketKey, TimeBucket } from '@/api/types'
 import { fetchTimeseries } from '@/api/client'
 import { FADED_ALPHA, withAlpha } from '@/charts/color'
 import { chartTheme, tooltipTheme } from '@/charts/theme'
-import { OTHER_LABEL, rankEntries } from '@/charts/slices'
+import { OTHER_LABEL, rankEntries, type Entry } from '@/charts/slices'
 import { registerChartJs } from '@/charts/register'
 import { useFilters } from '@/composables/useFilters'
 import { usePolling } from '@/composables/usePolling'
@@ -59,9 +59,9 @@ const series = computed<Series[]>(() => {
   if (!data.value) return []
 
   const shown = keepChosenApps(data.value.series)
-  const durationsByApp = new Map(shown.map((s) => [s.app_id, s.durations]))
+  const durationsByApp = new Map<Entry['key'], number[]>(shown.map((s) => [s.app_id, s.durations]))
   const totals = shown.map((s) => ({
-    appId: s.app_id,
+    key: s.app_id,
     name: s.name,
     seconds: s.durations.reduce((sum, value) => sum + value, 0),
   }))
@@ -70,7 +70,7 @@ const series = computed<Series[]>(() => {
   const result: Series[] = named.map((slice) => ({
     name: slice.name,
     color: slice.color,
-    durations: durationsByApp.get(slice.appId) ?? [],
+    durations: durationsByApp.get(slice.key) ?? [],
   }))
 
   if (rest.length > 0) {
@@ -78,7 +78,7 @@ const series = computed<Series[]>(() => {
       name: OTHER_LABEL,
       color: chartTheme().other,
       durations: data.value.buckets.map((_, index) =>
-        rest.reduce((sum, entry) => sum + (durationsByApp.get(entry.appId)?.[index] ?? 0), 0),
+        rest.reduce((sum, entry) => sum + (durationsByApp.get(entry.key)?.[index] ?? 0), 0),
       ),
     })
   }

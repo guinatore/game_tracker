@@ -3,16 +3,19 @@ import { SERIES_COUNT } from './palettes'
 
 export const OTHER_LABEL = 'Other'
 
-/* An app's time, as the charts take it. appId is the key: two apps can share a name. */
+/*
+The time of what a chart shows: an app (key: its app_id) or a group of apps. The key
+tells them apart: two apps can share a name.
+*/
 export interface Entry {
-  appId: number
+  key: number | string
   name: string
   seconds: number
 }
 
-/* A coloured entry. appId null: the "Other" slice, which has no app. */
+/* A coloured entry. key null: the "Other" slice. */
 export interface Slice {
-  appId: number | null
+  key: Entry['key'] | null
   name: string
   seconds: number
   color: string
@@ -54,7 +57,7 @@ export function toSlices(entries: Entry[], maxNamed = SERIES_COUNT): Slice[] {
   return [
     ...named,
     {
-      appId: null,
+      key: null,
       name: OTHER_LABEL,
       seconds: rest.reduce((sum, entry) => sum + entry.seconds, 0),
       color: chartTheme().other,

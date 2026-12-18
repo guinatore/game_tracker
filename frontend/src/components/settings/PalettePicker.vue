@@ -13,7 +13,7 @@ get a colour (SERIES_COUNT) and "Other" all show.
 */
 const PREVIEW_HOURS = [6, 4, 3, 2.2, 1.5, 1, 0.7, 0.4, 0.3]
 const previewEntries: Entry[] = PREVIEW_HOURS.map((hours, index) => ({
-  appId: index + 1,
+  key: index + 1,
   name: `App ${index + 1}`,
   seconds: hours * 3600,
 }))
