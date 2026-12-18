@@ -9,6 +9,8 @@ Decided:
   gives it the tags its rules suggest. After that the tags are the user's: a removed tag
   stays removed.
 - **A fixed set of tags for now**, no tag created by the user, but the door stays open.
+- **Names are unique, case ignored** (2026-12-18): "Game" can't sit beside "game".
+  SQLite's NOCASE folds only A to Z, so "Été" and "été" can.
 - **Two tables**: `tag (id, name, default_key)` and `app_tag (app_id, tag_id)`, the
   pair as primary key, both ids declared as references. Not a JSON array on `app`: renaming a tag is
   one row, and `scripts/migration_diff.py` counts the `app_tag` rows pointing to no app
