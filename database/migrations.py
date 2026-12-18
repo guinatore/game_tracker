@@ -420,6 +420,16 @@ MIGRATIONS = [
             OR (tag.default_key = 'system' AND app.exe_path LIKE '_:\\Windows\\%');
         """,
     ),
+    Migration(
+        # A tag's name is unique whatever its case: "Game" can't sit beside "game". The
+        # column's UNIQUE compares the text as is; this index ignores case. NOCASE folds
+        # only A to Z: "Été" and "été" stay two names. A rule, not a speed-up: no
+        # measurement, the table holds a few rows.
+        "tag.name unique, case ignored",
+        """
+        CREATE UNIQUE INDEX tag_name_nocase ON tag (name COLLATE NOCASE);
+        """,
+    ),
 ]
 
 
