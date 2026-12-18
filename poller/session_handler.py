@@ -361,7 +361,6 @@ class GameSessionRegistry:
             self.__add_default_tags(app_id, app.default_tag_keys)
         # A known app keeps the latest path: it changes on updates (docs/apps.md).
         else:
-            self.__add_default_tags_to_app_without_path(app)  # TEMPORARY: see there
             [(app_id,)] = cur.execute(
                 "UPDATE app SET exe_path = ? WHERE exe_name = ? RETURNING id",
                 (app.exe_path, app.exe_name),
@@ -369,32 +368,6 @@ class GameSessionRegistry:
         self.__app_ids[app.exe_name] = app_id
         self.__apps_to_resolve[app_id] = app.exe_path
         return app_id
-
-    def __add_default_tags_to_app_without_path(self, app: AppResolver):
-        """
-        TEMPORARY, and AGAINST CLAUDE.md ("No code for one special case or for legacy
-        rows"), kept on purpose: it spares tagging these apps by hand. The apps #45
-        created from old session names have no path, so neither migration 22 nor a new
-        app's insert could suggest their tags. Such an app gets them here, the first
-        time the poller sees its path, unless it already has tags. Removed by todo.md's
-        "default tags of the apps without a path" item.
-        """
-        updated = (
-            self.__write_cursor()
-            .execute(
-                """
-                UPDATE app SET exe_path = ?
-                WHERE app.exe_name = ? AND app.exe_path IS NULL
-                    AND NOT EXISTS (SELECT 1 FROM app_tag WHERE app_tag.app_id = app.id)
-                RETURNING app.id
-                """,
-                (app.exe_path, app.exe_name),
-            )
-            .fetchall()
-        )
-        if updated:
-            [(app_id,)] = updated
-            self.__add_default_tags(app_id, app.default_tag_keys)
 
     def __add_default_tags(self, app_id: int, keys: list[str]):
         """Tag an app with the default tags of these keys (tag.default_key)."""

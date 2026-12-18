@@ -39,9 +39,8 @@ The first set, from prod's 55 apps (2026-12-16):
   added. Rain World, Celeste and TheGame have no store in prod yet: an app's store is
   read when it runs, and they haven't run since the Steam lookup shipped.
 - 20 prod apps have no exe path (2026-12-17): #45 created them from old session names,
-  and none has run since 22 Nov. The path rules can't suggest their tags until the
-  poller sees their path, which it then does once: a temporary exception to "no code
-  for legacy rows", removed by its `todo.md` item.
+  and none has run since 22 Nov. The path rules can't suggest their tags: they are
+  tagged by hand (2026-12-18).
 
 ## How the default tags reach the table and the apps
 
@@ -56,7 +55,6 @@ The first set, from prod's 55 apps (2026-12-16):
   `SystemRoot`), and SQL finds each key's tag when the poller adds the app. Both are in
   #141, so no app added between two deploys misses both. `INSERT ... ON CONFLICT DO
   NOTHING RETURNING id` returns a row only for an app the DB didn't have, so the poller
-  never touches a known app's tags, but for the apps without a path (above): no flag is
-  needed.
+  never touches a known app's tags: no flag is needed.
 - Open: a person's tag and a later default tag with the same name. `name` is unique, so
   that migration has to either give the key to the person's tag or rename one of them.
