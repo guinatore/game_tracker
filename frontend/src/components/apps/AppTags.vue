@@ -36,7 +36,7 @@ async function toggle(tagId: number, checked: boolean): Promise<void> {
     :popovertarget="popoverId"
     :aria-label="`Tags of ${app.name}`"
   >
-    <span v-for="tag in appTags" :key="tag.tag_id" class="chip">{{ tag.name }}</span>
+    <span v-for="tag in appTags" :key="tag.tag_id" class="chip" :data-tag-color="tag.color">{{ tag.name }}</span>
     <span v-if="appTags.length === 0" class="chip chip--add"></span>
   </button>
   <div :id="popoverId" popover class="app-tags__list dropdown panel" @toggle="onToggle">
@@ -63,7 +63,8 @@ async function toggle(tagId: number, checked: boolean): Promise<void> {
   background: transparent;
 }
 
+/* The text's colour: grey on a chip with no colour, the tag's on the others. */
 .app-tags:hover .chip {
-  border-color: var(--text-muted);
+  border-color: currentColor;
 }
 </style>

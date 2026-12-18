@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /*
-A tag's name, as text to edit, saved when the field changes: Enter, or leaving it. Then
-its app count, its apps, and × to delete it, for a tag a person created. A row of
-TagsView's grid: one cell per column.
+A tag's colour, then its name, as text to edit, saved when the field changes: Enter, or
+leaving it. Then its app count, its apps, and × to delete it, for a tag a person created.
+A row of TagsView's grid: one cell per column.
 */
 import { ref } from 'vue'
 import { deleteTag, renameTag } from '@/api/client'
 import type { AppListItem, Tag } from '@/api/types'
 import TagApps from '@/components/tags/TagApps.vue'
+import TagColorPicker from '@/components/tags/TagColorPicker.vue'
 
 const props = defineProps<{ tag: Tag; apps: AppListItem[] }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -40,6 +41,7 @@ function remove(): void {
 
 <template>
   <div class="tag-row">
+    <TagColorPicker :tag="tag" @changed="emit('changed')" />
     <input
       class="field"
       :value="tag.name"

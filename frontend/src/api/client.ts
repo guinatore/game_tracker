@@ -6,6 +6,7 @@ import type {
   OngoingSession,
   PollerStatus,
   Tag,
+  TagColor,
   TimelineDay,
   Timeseries,
 } from './types'
@@ -100,6 +101,11 @@ export function createTag(name: string): Promise<void> {
 
 export function renameTag(tagId: number, name: string): Promise<void> {
   return requestJson(`/tags/${tagId}/name`, { method: 'PUT', ...jsonBody({ name }) })
+}
+
+/* null removes the colour. */
+export function setTagColor(tagId: number, color: TagColor | null): Promise<void> {
+  return requestJson(`/tags/${tagId}/color`, { method: 'PUT', ...jsonBody({ color }) })
 }
 
 /* Deletes the tag and takes it off its apps. */

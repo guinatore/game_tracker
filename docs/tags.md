@@ -77,3 +77,29 @@ a tag is changed through the apps' routes (`docs/apps.md`).
 Each tag has a `color`, a name from `TagColor` (`backend/api/tags.py`), or `null` for
 none. `PUT /api/tags/{tag_id}/color` with `{"color": "blue"}` sets it, `null` removes it:
 204, 404 for an unknown tag, 422 for a name the list doesn't have.
+
+## Colours
+
+Decided on 2026-12-18. A tag's colour must not change with the chart palette, nor clash
+with the colour mode, nor be louder than the other tags'.
+
+- **The DB stores a name** (`'blue'`), not a hex value: one hex can't read well on both
+  the dark and the light background. The frontend draws each name in each mode.
+- **A name is a hue**; the mode sets the lightness and the chroma, the same for every
+  hue (`--tag-lightness`, `--tag-chroma` in `tokens.css`, in OKLCH, a colour space where
+  equal lightness looks equally light). So no tag stands out, and switching the mode
+  keeps each tag's hue, darker on white.
+- **Chips**: the text in the tag's colour, its fill and border faint mixes of it
+  (`.chip[data-tag-color]` in `base.css`). A tag with no colour keeps the neutral chip.
+
+Measured on 2026-12-18, the colour as text on a chip's background (`--surface-2`), by
+WCAG contrast (4.5:1 is the usual minimum for small text). Every colour is inside sRGB,
+so none is clipped:
+
+| Mode | Lightness, chroma | Contrast |
+|---|---|---|
+| dark, on #222221 | 78%, 0.10 | 7.6 to 8.3 |
+| light, on #ffffff | 52%, 0.09 | 5.3 to 5.8 |
+
+In light mode, a chroma of 0.12 put orange, yellow and teal outside sRGB.
+

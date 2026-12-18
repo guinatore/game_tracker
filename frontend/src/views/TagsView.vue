@@ -95,10 +95,10 @@ onMounted(() => load())
 }
 
 /* One grid, so the rows' columns line up: each TagRow is a subgrid of it. Columns: the
-name, the app count, the apps, the delete button. */
+colour, the name, the app count, the apps, the delete button. */
 .tags__list {
   display: grid;
-  grid-template-columns: 12em auto minmax(0, 1fr) auto;
+  grid-template-columns: auto 12em auto minmax(0, 1fr) auto;
   column-gap: var(--space-3);
   row-gap: var(--space-1);
 }
@@ -110,5 +110,9 @@ name, the app count, the apps, the delete button. */
   align-items: center;
   margin-top: var(--space-3);
   font-size: 14px;
+}
+
+.tags__new > .field {
+  grid-column: 2;
 }
 </style>

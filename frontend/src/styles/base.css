@@ -167,6 +167,23 @@ grouping selectors, the colour mode, the Timeline's day picker (box only).
   font-size: 12px;
 }
 
+/* A tag's colour (TAG_COLORS), on a chip or a swatch. */
+[data-tag-color="red"] { --tag-color: var(--tag-red); }
+[data-tag-color="orange"] { --tag-color: var(--tag-orange); }
+[data-tag-color="yellow"] { --tag-color: var(--tag-yellow); }
+[data-tag-color="green"] { --tag-color: var(--tag-green); }
+[data-tag-color="teal"] { --tag-color: var(--tag-teal); }
+[data-tag-color="blue"] { --tag-color: var(--tag-blue); }
+[data-tag-color="violet"] { --tag-color: var(--tag-violet); }
+[data-tag-color="pink"] { --tag-color: var(--tag-pink); }
+
+/* The text in the tag's colour, the fill and the border faint versions of it. */
+.chip[data-tag-color] {
+  color: var(--tag-color);
+  border-color: color-mix(in oklab, var(--tag-color) 35%, transparent);
+  background: color-mix(in oklab, var(--tag-color) 10%, var(--surface-2));
+}
+
 /*
 A round chip, as high as a tag's, to add one. The + is drawn: a font puts its + at a height
 of its own, off the middle of the lowercase letters the chips centre.

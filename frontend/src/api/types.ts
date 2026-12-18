@@ -69,10 +69,16 @@ export interface AppList {
   all: AppListItem[]
 }
 
+/* The colours a tag can have: the backend's TagColor. Each is drawn from tokens.css. */
+export const TAG_COLORS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'violet', 'pink'] as const
+export type TagColor = (typeof TAG_COLORS)[number]
+
 /* GET /api/tags - every tag by name, those with no app too (docs/tags.md). */
 export interface Tag {
   tag_id: number
   name: string
+  /** null: no colour, the neutral chip. */
+  color: TagColor | null
   /** A tag the code ships (tag.default_key): it can't be deleted. */
   is_default: boolean
   app_ids: number[]
