@@ -119,6 +119,9 @@ One word per concept, in code, comments, docs and commit messages.
   first.
 - Names say the concept: `exe_name`, not `key`. Booleans `is_*` (stored 0/1, `CHECK`
   constrained); durations `*_duration_seconds`; timestamps `*_at`, naive local text.
+- **A choice from a fixed list** (a tag's colour) is checked by the route that writes it
+  (a pydantic `Literal`, 422), not by a `CHECK`: in SQLite, changing a `CHECK` is a table
+  rebuild.
 - Columns read from the exe share the `exe_` prefix: `exe_name` (the identity,
   lowercased: `discord.exe`), `exe_stem` (`Discord`), `exe_path`,
   `exe_version_info_name` (from its version resource).
