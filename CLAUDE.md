@@ -158,6 +158,9 @@ One word per concept, in code, comments, docs and commit messages.
   per query; they take the request's single connection as an argument.
 - Rows go out through `dictify_rows(rows, bool_columns=..., json_columns=...)`: booleans
   as true/false, a `json_group_array()` column as the array it holds.
+- A route's 404: `row_or_404(row, detail)` when it needs the row,
+  `check_existence(connection, table, id)` when it only needs to know the row exists
+  (`helpers.py`).
 - A list parameter: `executemany()` to insert one row per item. To filter on it, one JSON
   array read with `in (select value from json_each(:ids))`: `sqlite3` can't bind a list,
   and the SQL stays the same whatever its length.
