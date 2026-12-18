@@ -37,10 +37,10 @@ async function toggle(tagId: number, checked: boolean): Promise<void> {
     :aria-label="`Tags of ${app.name}`"
   >
     <span v-for="tag in appTags" :key="tag.tag_id" class="chip">{{ tag.name }}</span>
-    <span v-if="appTags.length === 0" class="app-tags__add chip muted"></span>
+    <span v-if="appTags.length === 0" class="chip chip--add"></span>
   </button>
   <div :id="popoverId" popover class="app-tags__list dropdown panel" @toggle="onToggle">
-    <label v-for="tag in tags" :key="tag.tag_id" class="app-tags__option">
+    <label v-for="tag in tags" :key="tag.tag_id" class="dropdown__option">
       <input
         type="checkbox"
         :checked="app.tag_ids.includes(tag.tag_id)"
@@ -48,7 +48,7 @@ async function toggle(tagId: number, checked: boolean): Promise<void> {
       />
       {{ tag.name }}
     </label>
-    <span v-if="error" class="app-tags__error">{{ error }}</span>
+    <span v-if="error" class="error">{{ error }}</span>
   </div>
 </template>
 
@@ -63,41 +63,7 @@ async function toggle(tagId: number, checked: boolean): Promise<void> {
   background: transparent;
 }
 
-/*
-A round chip, as high as a tag's. The + is drawn: a font puts its + at a height of its own,
-off the middle of the lowercase letters the chips centre.
-*/
-.app-tags__add {
-  box-sizing: content-box;
-  width: 1ex;
-  height: 1ex;
-  padding: 6px;
-  background:
-    linear-gradient(currentColor, currentColor) center / 7px 1px no-repeat,
-    linear-gradient(currentColor, currentColor) center / 1px 7px no-repeat,
-    var(--surface-2);
-}
-
 .app-tags:hover .chip {
   border-color: var(--text-muted);
-}
-
-.app-tags__option {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.app-tags__option:hover {
-  background: var(--surface-hover);
-}
-
-.app-tags__error {
-  color: var(--critical);
-  font-size: 13px;
 }
 </style>
