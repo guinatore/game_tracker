@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /*
 A tag's name, as text to edit, saved when the field changes: Enter, or leaving it. Then
-its apps, and × to delete it, for a tag a person created. A row of TagsView's grid: one
-cell per column.
+its app count, its apps, and × to delete it, for a tag a person created. A row of
+TagsView's grid: one cell per column.
 */
 import { ref } from 'vue'
 import { deleteTag, renameTag } from '@/api/client'
@@ -46,6 +46,7 @@ function remove(): void {
       :aria-label="`Name of the tag ${tag.name}`"
       @change="rename($event.target as HTMLInputElement)"
     />
+    <span class="muted tag-row__count">({{ tag.app_ids.length }})</span>
     <div class="tag-row__apps">
       <TagApps :tag="tag" :apps="apps" @changed="emit('changed')" />
       <span v-if="error" class="error">{{ error }}</span>
@@ -77,6 +78,11 @@ function remove(): void {
 
 .tag-row:hover {
   background: var(--surface-hover);
+}
+
+.tag-row__count {
+  justify-self: end;
+  font-size: 13px;
 }
 
 .tag-row__apps {

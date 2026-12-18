@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /*
-A tag's apps, or + when it has none. A click opens every app to tick; each tick adds the
+A tag's apps on one line, cut with … when they don't fit, or + when it has none. A click opens every app to tick; each tick adds the
 tag to that one app or takes it off. AppTags the other way round. A cell of TagRow.
 */
 import { computed, ref, useId } from 'vue'
@@ -61,10 +61,13 @@ async function toggle(appId: number, checked: boolean): Promise<void> {
 </template>
 
 <style scoped>
+/* One line: the apps that don't fit end in "…". min-width: 0 lets the button shrink
+below its content in TagRow's flex cell. */
 .tag-apps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   padding: 0;
   border: none;
   background: transparent;
@@ -75,6 +78,8 @@ async function toggle(appId: number, checked: boolean): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  margin-right: var(--space-3);
+  vertical-align: middle;
   color: var(--text-secondary);
   font-size: 13px;
   white-space: nowrap;
