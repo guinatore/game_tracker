@@ -92,9 +92,10 @@ with the colour mode, nor be louder than the other tags'.
 - **Chips**: the text in the tag's colour, its fill and border faint mixes of it
   (`.chip[data-tag-color]` in `base.css`). A tag with no colour keeps the neutral chip.
 
-Measured on 2026-12-18, the colour as text on a chip's background (`--surface-2`), by
-WCAG contrast (4.5:1 is the usual minimum for small text). Every colour is inside sRGB,
-so none is clipped:
+Measured on 2026-12-18 with `scripts/tag_colors.py`, the colour as text on a chip's
+background (`--surface-2`), by WCAG contrast (4.5:1 is the usual minimum for small text).
+Every colour is inside sRGB, so none is clipped. The script's colours are the ones Edge
+draws: the 8 light-mode swatches' pixels match its values exactly.
 
 | Mode | Lightness, chroma | Contrast |
 |---|---|---|
