@@ -250,7 +250,8 @@ cd frontend; npm run dev                           # :5173, proxies /api to :800
 # The server refuses to start without frontend/dist, even with --dev and Vite: in a
 # fresh checkout or worktree, `npm run build` once first.
 # After a rebase or a branch switch under a running Vite, restart it: its watcher can
-# keep an intermediate version of a file's styles.
+# keep an intermediate version of a file. Same after several quick saves of one file (a
+# script that saves it once per replacement): it once served a stale <script>.
 # Stopping a background `npm run dev` can leave its node process listening: stop the
 # process that owns the port.
 
