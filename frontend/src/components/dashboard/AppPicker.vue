@@ -56,10 +56,18 @@ const groups = computed(() => {
     }))
 })
 
+/* The choice in words: the tags whose apps are all ticked, then the other ticked apps. */
 const label = computed(() => {
-  const count = chosenAppIds.value.length
-  if (count === 0) return 'All apps'
-  return count === 1 ? '1 app' : `${count} apps`
+  if (chosenAppIds.value.length === 0) return 'All apps'
+  const fullTags = groups.value.filter(
+    (group) => group.tagId !== null && group.chosen === group.apps.length,
+  )
+  const inFullTags = new Set(fullTags.flatMap((group) => group.apps.map((app) => app.appId)))
+  const names = new Map(listed.value.map((app) => [app.appId, app.name]))
+  return [
+    ...fullTags.map((group) => group.name),
+    ...chosenAppIds.value.filter((id) => !inFullTags.has(id)).map((id) => names.get(id)),
+  ].join(', ')
 })
 
 const dropdown = useDropdown()
@@ -82,8 +90,9 @@ async function onToggle(event: ToggleEvent): Promise<void> {
   <div class="segmented">
     <button
       type="button"
-      class="segmented__option"
+      class="segmented__option app-picker__label"
       :class="{ 'is-selected': chosenAppIds.length > 0 }"
+      :title="label"
       popovertarget="app-picker"
     >
       {{ label }}
@@ -145,6 +154,13 @@ async function onToggle(event: ToggleEvent): Promise<void> {
 </template>
 
 <style scoped>
+.app-picker__label {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* One grid, so the rows' columns line up: each row is a subgrid of it. Columns: a tag's
 checkbox, an app's checkbox, the icon, the name, the time. An app is indented under its
 tag: its checkbox starts where the tag's name does. */
