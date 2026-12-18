@@ -5,7 +5,7 @@ after each change and on Refresh, like the Apps page. The most apps first.
 */
 import { onMounted, ref, shallowRef } from 'vue'
 import { createTag, fetchApps, fetchTags } from '@/api/client'
-import type { AppListItem, Tag } from '@/api/types'
+import type { AppList, AppListItem, Tag } from '@/api/types'
 import TagRow from '@/components/tags/TagRow.vue'
 import PanelState from '@/components/ui/PanelState.vue'
 
@@ -26,12 +26,19 @@ function inCurrentOrder(list: Tag[], current: Tag[]): Tag[] {
   return [...list].sort((a, b) => (position.get(a.tag_id) ?? last) - (position.get(b.tag_id) ?? last))
 }
 
+/* The apps used in the last 30 days first, the most foreground time first, then the others
+by name: a tag's line and its list start with the apps in use. */
+function byRecentTime(list: AppList): AppListItem[] {
+  const recent = new Set(list.recently_opened.map((app) => app.app_id))
+  return [...list.recently_opened, ...list.all.filter((app) => !recent.has(app.app_id))]
+}
+
 /* Sorted by app count when the page opens and on Refresh, else kept in place. */
 async function load(reorder = false): Promise<void> {
   try {
     const [tagList, appList] = await Promise.all([fetchTags(), fetchApps()])
     tags.value = reorder || !tags.value ? byAppCount(tagList) : inCurrentOrder(tagList, tags.value)
-    apps.value = appList.all
+    apps.value = byRecentTime(appList)
     error.value = undefined
   } catch (cause) {
     error.value = cause instanceof Error ? cause : new Error(String(cause))
