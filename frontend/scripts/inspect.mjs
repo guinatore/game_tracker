@@ -76,10 +76,13 @@ if (!browserPath) {
 
 const profile = mkdtempSync(path.join(tmpdir(), 'game-tracker-inspect-'))
 // Port 0: the browser takes a free port and writes it to DevToolsActivePort.
+// Edge started with __COMPAT_LAYER set (VS Code has one, and passes it on) starts
+// itself again without it and exits: browserExited would then resolve at once.
+const { __COMPAT_LAYER, ...env } = process.env
 const browser = spawn(
   browserPath,
   ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--window-size=1400,1000', 'about:blank'],
-  { stdio: 'ignore' },
+  { stdio: 'ignore', env },
 )
 
 const browserExited = new Promise((resolve) => browser.once('exit', resolve))
@@ -100,16 +103,7 @@ async function cleanUp(port) {
   }
   await Promise.race([browserExited, sleep(5000)])
   browser.kill()
-  // The last child processes release the profile's files a moment after the main one exits.
-  for (let attempt = 0; attempt < 10; attempt++) {
-    try {
-      rmSync(profile, { recursive: true, force: true })
-      return
-    } catch {
-      await sleep(300)
-    }
-  }
-  console.error(`Could not delete the temporary profile: ${profile}`)
+  rmSync(profile, { recursive: true, force: true })
 }
 
 let port
