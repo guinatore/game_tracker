@@ -22,6 +22,7 @@
 - dev tools in the venv: a requirements-dev.txt with black (26.5.1 here, installed by hand) and isort (VS Code's isort.path points to .venv, not installed). Then one formatting commit: at 88, black reformats 5 committed files.
 - number of sessions
 - custom per-app metadata (easy plugin implementation)
+- tag groups, or another way to split the apps for the charts: options and use cases in docs/tag-groups.md. Choose before apps get many tags each.
 - rewrite with states, but first decide what our states are. just idle and active?
 
 # To do for deployment :

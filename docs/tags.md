@@ -4,7 +4,8 @@ Written on 2026-12-16, with the Dashboard filters (`docs/filters.md`), before th
 
 Decided:
 
-- **An app can have several tags.**
+- **An app can have several tags.** That suits the filter, not the charts: the options
+  and their use cases are in `docs/tag-groups.md` (2026-12-20).
 - **The poller suggests, then never touches.** When it first resolves an app, the poller
   gives it the tags its rules suggest. After that the tags are the user's: a removed tag
   stays removed.

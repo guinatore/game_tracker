@@ -49,7 +49,8 @@ are. The user sees what is included.
   but its checkbox works the same.
 - **One series per app**, also when a tag is chosen: to compare the games with each
   other. A series per tag ("games vs work") is a grouping, another feature. The
-  endpoints' rows per app allow it: a tag's series is the sum of its apps'.
+  endpoints' rows per app allow it: a tag's series is the sum of its apps'. The ways to
+  split the apps into groups: `docs/tag-groups.md`.
 - **Every app is listed**, sorted by its time in the period, those with none dimmed at
   the end. A chosen app stays listed when the period changes, so it can be unticked.
 - Open: **a search box**. Prod has 55 apps, more with an app under several tags.
