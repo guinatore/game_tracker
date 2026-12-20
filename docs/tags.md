@@ -72,9 +72,17 @@ The first set, from prod's 55 apps (2026-12-16):
 
 ## Editing tags
 
-`GET /api/tags` lists every tag by name, case ignored, with `tag_id`, `name`,
-`tag_group_id`, `color`, `is_default` and `app_ids`, the ids of its apps (`[]` for
-none). `POST /api/tag-groups/{tag_group_id}/tags` with `{"name": "..."}` creates a tag
+`GET /api/tag-groups` lists every tag group, the default one first, then by name, with
+`tag_group_id`, `name`, `is_default` and `tags`: its tags by name, case ignored, each
+with `tag_id`, `name`, `color`, `is_default` and `app_ids`, the ids of its apps (`[]`
+for none). The tags are ordered inside `json_group_array()`, which needs SQLite 3.44.
+`POST /api/tag-groups` with `{"name": "..."}` creates a group, `PUT
+/api/tag-groups/{tag_group_id}/name` renames one, and `DELETE
+/api/tag-groups/{tag_group_id}` deletes a group, its tags and their `app_tag` rows in one
+transaction: 204, 404 for an unknown group, 409 when another group has the name, case
+ignored, or when deleting the default group.
+
+`POST /api/tag-groups/{tag_group_id}/tags` with `{"name": "..."}` creates a tag
 in a group, `PUT /api/tags/{tag_id}/name` with the same body renames one, and
 `DELETE /api/tags/{tag_id}` deletes a tag and its `app_tag` rows in one transaction.
 The name is trimmed; a blank one is refused (422). All three return no content (204):
