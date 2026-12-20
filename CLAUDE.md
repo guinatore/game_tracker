@@ -259,7 +259,9 @@ cd frontend; npm run dev                           # :5173, proxies /api to :800
 # keep an intermediate version of a file. Same after several quick saves of one file (a
 # script that saves it once per replacement): it once served a stale <script>.
 # Stopping a background `npm run dev` can leave its node process listening: stop the
-# process that owns the port.
+# process that owns the port. Same for the server: .venv's python.exe is a launcher that
+# starts the real Python, and --dev starts a worker under it. Stop the whole tree:
+# `taskkill /T /F /PID <launcher's pid>`.
 
 # Frontend types (not part of the build)
 cd frontend; npm run typecheck
