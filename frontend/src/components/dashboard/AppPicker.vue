@@ -21,7 +21,10 @@ const props = defineProps<{
 
 const { chosenAppIds, toggleApps, clearApps } = useFilters()
 
-/* Every app, the ones with no time in the period too, and every tag: read at each opening. */
+/*
+Every app, the ones with no time in the period too, and every tag: read at mount, for the
+label, and at each opening.
+*/
 const apps = ref<AppListItem[]>([])
 const tags = ref<Tag[]>([])
 const error = ref<Error>()
@@ -72,9 +75,7 @@ const label = computed(() => {
 
 const dropdown = useDropdown()
 
-async function onToggle(event: ToggleEvent): Promise<void> {
-  dropdown.onToggle(event)
-  if (event.newState !== 'open') return
+async function loadAppsAndTags(): Promise<void> {
   try {
     const [appList, tagList] = await Promise.all([fetchApps(), fetchTags()])
     apps.value = appList.all
@@ -83,6 +84,13 @@ async function onToggle(event: ToggleEvent): Promise<void> {
   } catch (caught) {
     error.value = caught as Error
   }
+}
+
+loadAppsAndTags()
+
+function onToggle(event: ToggleEvent): void {
+  dropdown.onToggle(event)
+  if (event.newState === 'open') loadAppsAndTags()
 }
 </script>
 
