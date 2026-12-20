@@ -1,8 +1,8 @@
 # Splitting the apps: tags, tag groups and the other options
 
 Discussed on 2026-12-20, after the Dashboard got its "Per tag" view (`docs/filters.md`,
-"Per app or per tag"). Nothing here is decided or built. It is where to start when
-the tags or the per-tag view come back.
+"Per app or per tag"). **Decided the same day: tag groups (option 4).** What is built
+and what stays open: "Decided" and "Open" below.
 
 ## The problem
 
@@ -82,6 +82,50 @@ The maintainer's use case: **productive time vs game time, per day.**
   the window title, or rules by time of day: another feature.
 - **Today**, without any of this: "Per tag" with the "Day" bucket shows dev, office
   and browser against game, but the reader adds up "productive" by eye.
+
+## Decided
+
+On 2026-12-20: tag groups, option 4.
+
+- **A tag belongs to one group**, and an app has at most one tag per group. The 8
+  default tags make the default group "Type" (`tag_group.default_key = 'type'`).
+- **A tag's name is unique inside its group**, case ignored: "Favourite: yes" and
+  "Time limit: yes" can both exist. A group's name is unique, case ignored.
+- **The DB refuses two tags of one group on an app**: `app_tag`'s primary key is
+  `(app_id, tag_group_id)`. Setting an app's tag in a group replaces the one it had.
+- **An app with two tags of one group** when the migration runs keeps the tag with
+  the lowest id, the oldest one: the default tags come first. Prod has no such app
+  (2026-12-18).
+
+## Cost
+
+Measured on 2026-12-20. No chart query reads the tag tables: `/summary`,
+`/timeseries` and `/timeline` sum per app, and the Dashboard groups in the browser. The
+tag tables are read by `/api/tags`, `/api/apps` (each app's `tag_ids`), the tag routes,
+and the poller once per new app, never at each poll.
+
+The `/tags` query with one more join, on `tag_group`, 2000 runs each:
+
+| Data | Query | Time |
+|---|---|---|
+| prod copy: 8 tags, 44 `app_tag` rows | today's | 0.015 ms |
+| same | with `tag_group` | 0.016 ms |
+| made up: 500 apps, 10 groups of 8 tags, 5000 `app_tag` rows | with `tag_group` | 0.84 ms |
+
+The risk is the number of rows drawn. In the picker, every app shows once per group
+(under its tag, or "No <group>"): apps × groups rows, 64 × 3 today. On the Apps page,
+one tag popover per app and group. Both are measured when built.
+
+## Open
+
+- **The picker**: show one group at a time (the one the chart is split by), fold the
+  groups, or a group selector inside the picker. To be tried.
+- **The words**: "tag groups" in the UI, or groups shown as columns of the apps, as
+  Notion shows a database's properties.
+- **A tag's label**: the group's name before it ("Favourite: yes"), or the tag alone
+  with something that shows its group.
+- **Colours**: on the tag, or on the group.
+- **A tag tree** inside a group (option 3): not before two levels are needed often.
 
 ## Other use cases
 
