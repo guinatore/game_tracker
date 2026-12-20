@@ -195,8 +195,8 @@ One word per concept, in code, comments, docs and commit messages.
 - **A highlight that several things can trigger** (a chart and its legend) is one
   state class (`distribution__item--hovered`), not `:hover` plus a class.
 - **Columns that line up** (the Apps page): one grid on the list, each row and header a
-  `subgrid` of it. What changes per row (a renamed app's × and default name) stays
-  inside its column's cell.
+  `subgrid` of it. What changes per row (a renamed app's ×) stays inside
+  its column's cell.
 - **UI text is minimal**, British spelling ("colour"; identifiers stay `color`). No hint
   or bracketed explanation the user doesn't need: people experiment.
 - **No new dependency** without asking. Use `npx --no-install`, or `npm run` from
