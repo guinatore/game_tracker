@@ -50,6 +50,14 @@ export const PALETTES: Palette[] = [
     kind: 'categorical',
     colors: ['#fbb4ae', '#b3cde3', '#ccebc5', '#decbe4', '#fed9a6', '#e5d8bd', '#fddaec'],
   },
+  {
+    // Lizard colors from Rain World, handpicked from wiki
+    id: 'lizard',
+    name: 'Rain World\'s Lizards',
+    group: 'Distinct colours',
+    kind: 'categorical',
+    colors: ['#ffa217', '#1dd91b', '#00d0c6', '#0776fd', '#7700d6', '#ff13bd', '#ff1f19'],
+  },
 
   // Gradients: matplotlib's perceptually uniform colormaps, and a rainbow.
   {
