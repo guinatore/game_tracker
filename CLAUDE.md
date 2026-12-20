@@ -270,6 +270,9 @@ cd frontend; npm run inspect
 # Does a frontend change look the same? ~20 s. Run main's dev frontend and the branch's
 # side by side (`npx --no-install vite --port 5175` in the branch's checkout), then this
 # screenshots every page on both in headless Edge and counts the pixels that differ.
+# In a worktree whose node_modules is a junction to the main one, serve a build instead
+# (`npx --no-install vite build`, then `vite preview --port 5175`): two dev servers
+# share node_modules/.vite, and the one started last breaks the other (a blank page).
 # --hover PAGE:X,Y adds a screenshot with the mouse at X,Y, for tooltips.
 # --click PAGE:X,Y clicks first, e.g. a period button (the period isn't in the URL).
 .venv\Scripts\python.exe scripts\screenshot_diff.py 5173 5175
@@ -284,6 +287,7 @@ cd frontend; npm run inspect
 
 # A year of made-up sessions at prod's rate, the "simulated year" to measure on.
 # Its data folder is %TEMP%\game-tracker-simulated-year: serve it with --data-dir.
+# The server doesn't migrate: after a new migration, build the year again.
 .venv\Scripts\python.exe -m scripts.simulate_year
 
 # Each endpoint's time and response size on the simulated year: before and after a
