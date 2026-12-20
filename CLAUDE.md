@@ -363,4 +363,7 @@ A script that drives a headless Edge closes it with `Browser.close` and loads it
 pages in the tab Edge opens at start, as `inspect.mjs` and `headless_browser.py`'s
 `launched_browser()` and `Page` do.
 Otherwise each run leaves a "Game Tracker" entry in Alt+Tab until Explorer
-restarts.
+restarts. It starts Edge without `__COMPAT_LAYER` in its environment: VS Code has
+one, and the processes it starts inherit it. With it set, Edge starts itself again
+and exits at once, so the script waits for a process that is already gone and
+deletes the profile while Edge still holds it.
