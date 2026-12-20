@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /*
 An app's name, as text to edit. Saved when the field changes: Enter, or leaving it.
-A renamed app shows its default name beside, and × to go back to it. Then its tags.
+A renamed app shows × in the field, to go back to its default name. Then its tags.
 With the sources shown, where the default name comes from, and the exe path. A row of
 AppsView's grid: one cell per column.
 */
@@ -39,18 +39,24 @@ function save(displayName: string | null): void {
   <div class="app-row">
     <div class="app-row__names">
       <AppIcon :app-id="app.app_id" />
-      <input
-        class="field app-row__name"
-        :value="app.name"
-        :aria-label="`Name of ${app.default_name}`"
-        @change="save(($event.target as HTMLInputElement).value)"
-      />
-      <template v-if="app.display_name !== null">
-        <button type="button" class="icon-button" :aria-label="`Back to ${app.default_name}`" @click="save(null)">
+      <div class="app-row__name">
+        <input
+          class="field"
+          :value="app.name"
+          :aria-label="`Name of ${app.default_name}`"
+          @change="save(($event.target as HTMLInputElement).value)"
+        />
+        <button
+          v-if="app.display_name !== null"
+          type="button"
+          class="icon-button"
+          :title="`Back to ${app.default_name}`"
+          :aria-label="`Back to ${app.default_name}`"
+          @click="save(null)"
+        >
           ×
         </button>
-        <span class="muted app-row__default">{{ app.default_name }}</span>
-      </template>
+      </div>
       <span v-if="error" class="error">{{ error }}</span>
     </div>
     <AppTags :app="app" :tags="tags" @changed="emit('changed')" />
@@ -87,16 +93,23 @@ function save(displayName: string | null): void {
   min-width: 0;
 }
 
+/* The field and its × share one cell: the × sits over the field's right end. */
 .app-row__name {
+  display: grid;
+  align-items: center;
   width: 320px;
 }
 
-.app-row__default {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
+.app-row__name > * {
+  grid-area: 1 / 1;
+}
+
+.app-row__name .field {
+  padding-right: var(--space-5);
+}
+
+.app-row__name .icon-button {
+  justify-self: end;
 }
 
 .app-row__source {
