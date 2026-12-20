@@ -33,7 +33,7 @@ The maintainer's use case: **productive time vs game time, per day.**
    chart picks how deep to unfold: "productivity", or "dev" vs "browser" inside it.
    This answers "productive vs game" directly. But it is still one way to split.
 4. **Tag groups.** A tag group is one way to split the apps, and its tags are the
-   parts: "Type" (game, dev, browser…), "Favourite" (yes), "Purpose" (productive,
+   parts: "Category" (game, dev, browser…), "Favourite" (yes), "Purpose" (productive,
    leisure). An app has **at most one tag per group**, so it can have no tag, or
    several from different groups. The chart picks a group: its tags, plus "No
    <group>", are a partition. The filter keeps any mix of tags, across groups.
@@ -61,7 +61,7 @@ The maintainer's use case: **productive time vs game time, per day.**
   chart picks a group, the app's tag in that group is its main tag for that chart.
 - **Option 3 can come later, inside option 4**: a parent for each tag, inside its
   group. Until then, "productive vs game" is a second group ("Purpose") next to
-  "Type". The cost: nothing makes the two agree, so an app can be "dev" and
+  "Category". The cost: nothing makes the two agree, so an app can be "dev" and
   "leisure". A tree is worth it only if two levels are needed often.
 - **The filter keeps what makes it convenient.** The picker would list the groups,
   then their tags, then the apps.
@@ -74,7 +74,7 @@ The maintainer's use case: **productive time vs game time, per day.**
   `app_tag.tag_group_id` repeats the tag's group so that the key can hold it. A
   reference from `(tag_group_id, tag_id)` to `tag (tag_group_id, id)` says the two
   agree. `foreign_keys` is off, so `scripts/migration_diff.py` would check it.
-- **The migration**: the 8 default tags become a "Type" group. In prod no app has two
+- **The migration**: the 8 default tags become a "Category" group. In prod no app has two
   tags (2026-12-18), so nothing is lost. Another user's app with two default tags
   needs a rule in the migration (which one stays), and a note to the users.
 - **A limit of every option**: tags describe apps, not time. A browser is work in the
@@ -88,7 +88,8 @@ The maintainer's use case: **productive time vs game time, per day.**
 On 2026-12-20: tag groups, option 4.
 
 - **A tag belongs to one group**, and an app has at most one tag per group. The 8
-  default tags make the default group "Type" (`tag_group.default_key = 'type'`).
+  default tags make the default group "Category" (`tag_group.default_key =
+  'category'`).
 - **A tag's name is unique inside its group**, case ignored: "Favourite: yes" and
   "Time limit: yes" can both exist. A group's name is unique, case ignored.
 - **The DB refuses two tags of one group on an app**: `app_tag`'s primary key is
@@ -118,8 +119,13 @@ one tag popover per app and group. Both are measured when built.
 
 ## Open
 
-- **The picker**: show one group at a time (the one the chart is split by), fold the
-  groups, or a group selector inside the picker. To be tried.
+- **The picker** (2026-12-20): a group selector inside the picker shows one group's
+  tags and their apps. The label shows the chips of that group only, then the other
+  ticked apps. Changing the group keeps the ticked apps and redraws the label. A
+  segmented control or a dropdown for the selector, if a user gets many groups: open.
+- **Default groups**: only those the poller can fill for every user, from what it
+  reads (the exe's path). A group like "Purpose" can't be filled for the users' old
+  apps, so it isn't suggested.
 - **The words**: "tag groups" in the UI, or groups shown as columns of the apps, as
   Notion shows a database's properties.
 - **A tag's label**: the group's name before it ("Favourite: yes"), or the tag alone
@@ -139,7 +145,7 @@ What people could do with apps split into groups, beyond the charts:
   in `todo.md`, per group).
 - **Hiding the noise**: a "Hidden" group (Explorer, Task Manager, installers) that the
   charts leave out by default.
-- **Saved views**: a named filter and split ("Work": the productive apps, per Type),
+- **Saved views**: a named filter and split ("Work": the productive apps, per Category),
   with the filters in the URL (`todo.md`).
 - **Groups that fill themselves**: the store (Steam, Epic), from what the poller
   already reads (`app.store`). The poller's default tags are this idea already.
