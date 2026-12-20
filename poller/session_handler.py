@@ -374,8 +374,8 @@ class GameSessionRegistry:
         cur = self.__write_cursor()
         cur.executemany(
             """
-            INSERT INTO app_tag (app_id, tag_id)
-            SELECT ?, id FROM tag WHERE default_key = ?
+            INSERT INTO app_tag (app_id, tag_group_id, tag_id)
+            SELECT ?, tag_group_id, id FROM tag WHERE default_key = ?
             """,
             [(app_id, key) for key in keys],
         )

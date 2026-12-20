@@ -479,6 +479,32 @@ MIGRATIONS = [
         CREATE UNIQUE INDEX tag_name_nocase ON tag (tag_group_id, name COLLATE NOCASE);
         """,
     ),
+    Migration(
+        # An app has at most one tag per group: the group is in the primary key, so the
+        # DB refuses a second one (docs/tag-groups.md). app_tag.tag_group_id repeats
+        # the tag's group for the key to hold it, and the reference to tag
+        # (tag_group_id, id) says the two agree: a reference needs a unique index on
+        # the columns it names. An app with two tags of one group keeps the oldest,
+        # the lowest id: the default tags come first. Prod had none (2026-12-18).
+        "app_tag: at most one tag per app and group",
+        """
+        CREATE UNIQUE INDEX tag_group_tag ON tag (tag_group_id, id);
+        CREATE TABLE app_tag_new (
+            app_id INTEGER NOT NULL REFERENCES app (id),
+            tag_group_id INTEGER NOT NULL,
+            tag_id INTEGER NOT NULL,
+            PRIMARY KEY (app_id, tag_group_id),
+            FOREIGN KEY (tag_group_id, tag_id) REFERENCES tag (tag_group_id, id)
+        );
+        INSERT INTO app_tag_new (app_id, tag_group_id, tag_id)
+            SELECT app_tag.app_id, tag.tag_group_id, min(app_tag.tag_id)
+            FROM app_tag
+            JOIN tag ON tag.id = app_tag.tag_id
+            GROUP BY app_tag.app_id, tag.tag_group_id;
+        DROP TABLE app_tag;
+        ALTER TABLE app_tag_new RENAME TO app_tag;
+        """,
+    ),
 ]
 
 
