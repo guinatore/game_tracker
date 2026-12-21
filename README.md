@@ -66,8 +66,10 @@ by `--data-dir` or the `GAME_TRACKER_DATA_DIR` env variable (poller and server).
   logs to its terminal), info level and above. The per-poll debug output only shows
   in a terminal.
 
-- Browse another instance's data from a dev backend:
-  `python -m backend.server --dev --data-dir "<data folder>"`
+- A dev server on realistic data: the simulated year
+  (`python -m backend.server --dev --data-dir %TEMP%\game-tracker-simulated-year`, see
+  `scripts/simulate_year.py`), or a copy of the installed DB (`--to-dev` above). Not on
+  the installed data folder: the server writes to it (an app's name, tags).
 
 ## The poller and backend are startup tasks
 
