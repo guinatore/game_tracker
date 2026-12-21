@@ -1,5 +1,5 @@
-"""/tags: every tag with its apps, and the routes that create, rename and delete a tag
-(docs/tags.md)."""
+"""/tags: every tag with its group and its apps, and the routes that create, rename and
+delete a tag (docs/tags.md)."""
 
 import sqlite3
 from contextlib import contextmanager
@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, StringConstraints
 
-from backend.api.helpers import row_or_404
+from backend.api.helpers import check_existence, row_or_404
 from backend.db_helper import dictify_rows, get_database_connection
 
 router = APIRouter()
@@ -30,14 +30,15 @@ class TagColorUpdate(BaseModel):
 @router.get("/tags")
 def get_tags():
     """
-    Every tag by name, with its colour (null for none), whether it is a default tag and
-    the ids of its apps: [] for a tag with no app.
+    Every tag by name, with its group, its colour (null for none), whether it is a
+    default tag and the ids of its apps: [] for a tag with no app.
     """
     with get_database_connection() as connection:
         rows = connection.execute("""
             select
                 tag.id AS tag_id,
                 tag.name,
+                tag.tag_group_id,
                 tag.color,
                 tag.default_key is not null AS is_default,
                 json_group_array(app_tag.app_id) filter (where app_tag.app_id is not null)
@@ -52,7 +53,7 @@ def get_tags():
 
 @contextmanager
 def _conflict_if_name_taken():
-    """409 when the block writes a tag name another tag has, case ignored."""
+    """409 when the block writes a tag name another tag of its group has, case ignored."""
     try:
         yield
     except sqlite3.IntegrityError as error:
@@ -60,17 +61,22 @@ def _conflict_if_name_taken():
         if error.sqlite_errorname != "SQLITE_CONSTRAINT_UNIQUE":
             raise
         raise HTTPException(
-            status_code=409, detail="Another tag has this name"
+            status_code=409, detail="Another tag of this group has this name"
         ) from error
 
 
-@router.post("/tags", status_code=204)
-def create_tag(tag: TagName):
-    """Create a tag with no app. Returns no content, 409 when the name is taken."""
+@router.post("/tag-groups/{tag_group_id}/tags", status_code=204)
+def create_tag(tag_group_id: int, tag: TagName):
+    """
+    Create a tag with no app in a group. Returns no content, 404 when the group doesn't
+    exist, 409 when the group has a tag with the name.
+    """
     with get_database_connection() as connection:
+        check_existence(connection, "tag_group", tag_group_id)
         with _conflict_if_name_taken():
             connection.execute(
-                "insert into tag (name) values (:name)", {"name": tag.name}
+                "insert into tag (name, tag_group_id) values (:name, :tag_group_id)",
+                {"name": tag.name, "tag_group_id": tag_group_id},
             )
         connection.commit()
 
@@ -79,7 +85,7 @@ def create_tag(tag: TagName):
 def rename_tag(tag_id: int, tag: TagName):
     """
     Rename a tag. Returns no content, 404 when the tag doesn't exist, 409 when another
-    tag has the name.
+    tag of its group has the name.
     """
     with get_database_connection() as connection:
         with _conflict_if_name_taken():
