@@ -183,3 +183,11 @@ Write-Host "Code:           $AppDir"
 Write-Host "Data folder:    $DataDir"
 Write-Host "Logs:           $DataDir\logs\poller.log, $DataDir\logs\server.log"
 Write-Host "Check they run: Get-ScheduledTask GameTracker*  (State: Running)"
+
+# This script's first part and the frontend's packages come from this checkout, which
+# the deploy doesn't update. Last, so the warning is the last line shown.
+$Stale = Invoke-Native { git -C $ProjectRoot diff --name-only origin/main -- scripts/install_startup.ps1 frontend/package-lock.json }
+if ($Stale) {
+    Write-Warning ("These files of this checkout differ from origin/main's: $($Stale -join ', '). " +
+        "Run git pull (and npm install in frontend, if package-lock.json changed), then run this script again.")
+}

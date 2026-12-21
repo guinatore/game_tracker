@@ -88,7 +88,9 @@ checkout's `.venv` and `frontend/node_modules`.
 
 Each task is re-triggered every 5 minutes, which relaunches its process if it crashed.
 No admin rights needed. Re-run the script after a merge, or after moving the project,
-`-Uninstall` to remove both tasks and the worktree.
+`-Uninstall` to remove both tasks and the worktree. `git pull` this checkout first: the
+script's first part and the frontend's packages come from it, and the script warns at the
+end when they differ from `origin/main`.
 
 This is the real instance: its data folder is `%LOCALAPPDATA%\GameTracker`
 (`-DataDir` to change, applies to both tasks), so a dev poller and dev server run
