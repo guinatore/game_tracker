@@ -22,6 +22,7 @@
 - dev tools in the venv: a requirements-dev.txt with black (26.5.1 here, installed by hand) and isort (VS Code's isort.path points to .venv, not installed). Then one formatting commit: at 88, black reformats 5 committed files.
 - number of sessions
 - custom per-app metadata (easy plugin implementation)
+- Timeline per tag: held (2026-12-20). `tagOf`'s rule, an app's tag in the group, would be written again in SQL (docs/filters.md).
 - rewrite with states, but first decide what our states are. just idle and active?
 
 # To do for deployment :

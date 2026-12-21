@@ -5,7 +5,6 @@ import type {
   DateRange,
   OngoingSession,
   PollerStatus,
-  Tag,
   TagColor,
   TagGroup,
   TimelineDay,
@@ -72,11 +71,6 @@ export function fetchPollerStatus(): Promise<PollerStatus> {
 /* The Apps page: the recently opened apps, then every app. */
 export function fetchApps(): Promise<AppList> {
   return getJson<AppList>('/apps')
-}
-
-/* Every tag with the ids of its apps. */
-export function fetchTags(): Promise<Tag[]> {
-  return getJson<Tag[]>('/tags')
 }
 
 /* Every tag group with its tags, each with the ids of its apps. */

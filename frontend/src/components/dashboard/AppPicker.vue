@@ -1,32 +1,33 @@
 <script setup lang="ts">
 /*
- The Dashboard's app filter: a dropdown listing every app under each of its tags, ticked
- ones shown, none ticked shows all (docs/filters.md, "The picker"). The browser's popover
- closes it on a click outside or Esc, useDropdown on a scroll outside.
+ The Dashboard's app filter: a dropdown listing every app under its tag in the default
+ group, ticked ones shown, none ticked shows all (docs/filters.md, "The picker"). The
+ browser's popover closes it on a click outside or Esc, useDropdown on a scroll outside.
 */
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import PanelState from '@/components/ui/PanelState.vue'
-import { fetchApps, fetchTags } from '@/api/client'
-import type { AppListItem, AppTotal, Tag } from '@/api/types'
+import { fetchApps } from '@/api/client'
+import type { AppListItem, AppTotal, TagGroup } from '@/api/types'
 import { useDropdown } from '@/composables/useDropdown'
-import { useFilters } from '@/composables/useFilters'
+import { NO_TAG_LABEL, useFilters } from '@/composables/useFilters'
 import { formatShort } from '@/utils/format'
 
 const props = defineProps<{
   /** Every app's time in the period, unfiltered: the list's order. */
   totals: AppTotal[]
+  groups: TagGroup[]
 }>()
 
 const { chosenAppIds, toggleApps, clearApps } = useFilters()
 
-/*
-Every app, the ones with no time in the period too, and every tag: read at mount, for the
-label, and at each opening.
-*/
+/* Every app, the ones with no time in the period too: read at mount, for the label, and
+at each opening. */
 const apps = ref<AppListItem[]>([])
-const tags = ref<Tag[]>([])
 const error = ref<Error>()
+
+/* The group whose tags the list shows: the default one, which /api/tag-groups lists first. */
+const shownGroup = computed(() => props.groups[0])
 
 /* The most time first. Equal times keep /api/apps' order, by name: sort() is stable. */
 const listed = computed<{ appId: number; name: string; seconds: number }[]>(() => {
@@ -37,13 +38,14 @@ const listed = computed<{ appId: number; name: string; seconds: number }[]>(() =
 })
 
 /*
-A tag's apps, then the apps with no tag (tagId null), which is not a tag. chosen: how
-many of the group's apps are ticked.
+Each tag of the shown group with its apps, then the apps with no tag in it (tagId null),
+which is not a tag. chosen: how many of the section's apps are ticked.
 */
-const groups = computed(() => {
-  const tagged = new Set(tags.value.flatMap((tag) => tag.app_ids))
+const sections = computed(() => {
+  const tags = shownGroup.value?.tags ?? []
+  const tagged = new Set(tags.flatMap((tag) => tag.app_ids))
   return [
-    ...tags.value.map((tag) => ({
+    ...tags.map((tag) => ({
       tagId: tag.tag_id,
       name: tag.name,
       color: tag.color,
@@ -51,26 +53,27 @@ const groups = computed(() => {
     })),
     {
       tagId: null,
-      name: 'No tag',
+      name: NO_TAG_LABEL,
       color: null,
       apps: listed.value.filter((app) => !tagged.has(app.appId)),
     },
   ]
-    .filter((group) => group.apps.length > 0)
-    .map((group) => ({
-      ...group,
-      seconds: group.apps.reduce((sum, app) => sum + app.seconds, 0),
-      chosen: group.apps.filter((app) => chosenAppIds.value.includes(app.appId)).length,
+    .filter((section) => section.apps.length > 0)
+    .map((section) => ({
+      ...section,
+      seconds: section.apps.reduce((sum, app) => sum + app.seconds, 0),
+      chosen: section.apps.filter((app) => chosenAppIds.value.includes(app.appId)).length,
     }))
 })
 
-/* The choice: the tags whose apps are all ticked, as chips, then the other ticked apps. */
+/* The choice: the shown group's tags whose apps are all ticked, as chips, then the other
+ticked apps. */
 const chosenTags = computed(() =>
-  groups.value.filter((group) => group.tagId !== null && group.chosen === group.apps.length),
+  sections.value.filter((section) => section.tagId !== null && section.chosen === section.apps.length),
 )
 const chosenApps = computed(() => {
   const inChosenTags = new Set(
-    chosenTags.value.flatMap((group) => group.apps.map((app) => app.appId)),
+    chosenTags.value.flatMap((section) => section.apps.map((app) => app.appId)),
   )
   return listed.value.filter(
     (app) => chosenAppIds.value.includes(app.appId) && !inChosenTags.has(app.appId),
@@ -84,22 +87,20 @@ const label = computed(() =>
 
 const dropdown = useDropdown()
 
-async function loadAppsAndTags(): Promise<void> {
+async function loadApps(): Promise<void> {
   try {
-    const [appList, tagList] = await Promise.all([fetchApps(), fetchTags()])
-    apps.value = appList.all
-    tags.value = tagList
+    apps.value = (await fetchApps()).all
     error.value = undefined
   } catch (caught) {
     error.value = caught as Error
   }
 }
 
-loadAppsAndTags()
+loadApps()
 
 function onToggle(event: ToggleEvent): void {
   dropdown.onToggle(event)
-  if (event.newState === 'open') loadAppsAndTags()
+  if (event.newState === 'open') loadApps()
 }
 </script>
 
@@ -143,24 +144,24 @@ function onToggle(event: ToggleEvent): void {
     >
       × Reset filters
     </button>
-    <template v-for="group in groups" :key="group.tagId ?? 'none'">
+    <template v-for="section in sections" :key="section.tagId ?? 'none'">
       <label class="app-picker__row app-picker__tag">
         <input
           type="checkbox"
-          :checked="group.chosen === group.apps.length"
-          :indeterminate="group.chosen > 0 && group.chosen < group.apps.length"
-          @change="toggleApps(group.apps.map((app) => app.appId))"
+          :checked="section.chosen === section.apps.length"
+          :indeterminate="section.chosen > 0 && section.chosen < section.apps.length"
+          @change="toggleApps(section.apps.map((app) => app.appId))"
         />
         <span class="app-picker__name">
-          <span class="chip" :data-tag-color="group.color">{{ group.name }}</span>
-          <span class="muted">({{ group.apps.length }})</span>
+          <span class="chip" :data-tag-color="section.color">{{ section.name }}</span>
+          <span class="muted">({{ section.apps.length }})</span>
         </span>
-        <span v-if="group.seconds > 0" class="app-picker__time muted">
-          {{ formatShort(group.seconds) }}
+        <span v-if="section.seconds > 0" class="app-picker__time muted">
+          {{ formatShort(section.seconds) }}
         </span>
       </label>
       <label
-        v-for="app in group.apps"
+        v-for="app in section.apps"
         :key="app.appId"
         class="app-picker__row"
         :class="{ 'app-picker__row--no-time': app.seconds === 0 }"
