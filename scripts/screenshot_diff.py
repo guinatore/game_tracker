@@ -31,6 +31,7 @@ import subprocess
 import tempfile
 import time
 import urllib.request
+from collections.abc import Iterator
 from pathlib import Path
 
 from PIL import Image, ImageChops
@@ -212,23 +213,57 @@ def _points_by_page(specs: list[str]) -> dict[str, list[tuple[int, int]]]:
     return points
 
 
-def close_browser(browser: subprocess.Popen) -> None:
+@contextlib.contextmanager
+def headless_browser(executable: str | None = None) -> Iterator[None]:
     """
-    Close Edge with Browser.close, as frontend/scripts/inspect.mjs does: killed, it
-    leaves an entry in Alt+Tab, titled "Game Tracker", with no window behind it,
-    until Explorer restarts. terminate() is the fallback.
+    A headless Edge (or Chrome) on DEBUG_PORT, with a profile deleted at exit.
+
+    Closed with Browser.close, as frontend/scripts/inspect.mjs does: killed, it leaves
+    an entry in Alt+Tab, titled "Game Tracker", with no window behind it, until
+    Explorer restarts. terminate() is the fallback.
     """
-    with contextlib.suppress(OSError, WebSocketException):
-        version = json.load(
-            urllib.request.urlopen(f"http://127.0.0.1:{DEBUG_PORT}/json/version")
-        )
-        with connect(version["webSocketDebuggerUrl"]) as ws:
-            ws.send(json.dumps({"id": 1, "method": "Browser.close"}))
+    # Deleted at exit: Edge writes tens of MB of profile.
+    profile = tempfile.TemporaryDirectory(prefix="game-tracker-edge-profile-")
+    # Edge started with __COMPAT_LAYER set (VS Code has one, and passes it on) starts
+    # itself again without it and exits: the wait below would then wait for a process
+    # that has already exited, and delete the profile while Edge still holds it.
+    browser = subprocess.Popen(
+        [
+            executable or find_browser(),
+            "--headless=new",
+            "--disable-gpu",
+            "--hide-scrollbars",
+            f"--remote-debugging-port={DEBUG_PORT}",
+            f"--user-data-dir={profile.name}",
+            "about:blank",
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        env={
+            key: value for key, value in os.environ.items() if key != "__COMPAT_LAYER"
+        },
+    )
     try:
-        browser.wait(5)
-    except subprocess.TimeoutExpired:
-        browser.terminate()
-        browser.wait(10)
+        for _ in range(100):
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{DEBUG_PORT}/json/version")
+                break
+            except OSError:
+                time.sleep(0.1)
+        yield
+    finally:
+        with contextlib.suppress(OSError, WebSocketException):
+            version = json.load(
+                urllib.request.urlopen(f"http://127.0.0.1:{DEBUG_PORT}/json/version")
+            )
+            with connect(version["webSocketDebuggerUrl"]) as ws:
+                ws.send(json.dumps({"id": 1, "method": "Browser.close"}))
+        try:
+            browser.wait(5)
+        except subprocess.TimeoutExpired:
+            browser.terminate()
+            browser.wait(10)
+        profile.cleanup()
 
 
 def main() -> None:
@@ -285,35 +320,7 @@ def main() -> None:
     hovers, clicks = _points_by_page(args.hover), _points_by_page(args.click)
     args.out.mkdir(parents=True, exist_ok=True)
 
-    # Deleted at exit: Edge writes tens of MB of profile.
-    profile = tempfile.TemporaryDirectory(prefix="game-tracker-screenshots-profile-")
-    # Edge started with __COMPAT_LAYER set (VS Code has one, and passes it on) starts
-    # itself again without it and exits: close_browser() would then wait for a process
-    # that has already exited, and delete the profile while Edge still holds it.
-    browser = subprocess.Popen(
-        [
-            args.browser or find_browser(),
-            "--headless=new",
-            "--disable-gpu",
-            "--hide-scrollbars",
-            f"--remote-debugging-port={DEBUG_PORT}",
-            f"--user-data-dir={profile.name}",
-            "about:blank",
-        ],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        env={
-            key: value for key, value in os.environ.items() if key != "__COMPAT_LAYER"
-        },
-    )
-    try:
-        for _ in range(100):
-            try:
-                urllib.request.urlopen(f"http://127.0.0.1:{DEBUG_PORT}/json/version")
-                break
-            except OSError:
-                time.sleep(0.1)
-
+    with headless_browser(args.browser):
         for name in args.pages:
             shots = [(name, None)] + [
                 (f"{name}_hover{i + 1}", point)
@@ -341,9 +348,6 @@ def main() -> None:
             for shot, (first, second) in files.items():
                 print(f"{shot}: {diff(first, second, args.out / f'{shot}_diff.png')}")
         print(f"Screenshots and diffs in {args.out}")
-    finally:
-        close_browser(browser)
-        profile.cleanup()
 
 
 if __name__ == "__main__":
