@@ -19,13 +19,17 @@
     It also runs its own code: -AppDir, a git worktree of this repo checked out
     at origin/main. Checking out a branch in the project folder never changes
     what the tasks run. Each run of this script moves -AppDir to the latest
-    origin/main, builds its frontend and restarts both tasks. -AppDir borrows
-    this project's .venv and frontend\node_modules.
+    origin/main, then runs -AppDir's copy of this script, which backs up the DB,
+    builds its frontend and restarts both tasks: the deploy steps are always the
+    ones of the code they deploy, whatever this checkout's version. -AppDir
+    borrows this project's .venv and frontend\node_modules.
 #>
 param(
     [string]$DataDir = (Join-Path $env:LOCALAPPDATA "GameTracker"),
     [string]$AppDir = (Join-Path $env:LOCALAPPDATA "GameTracker\app"),
-    [switch]$Uninstall
+    [switch]$Uninstall,
+    # Passed only when this checkout's copy runs -AppDir's (below): the checkout.
+    [string]$ProjectRoot
 )
 
 $ErrorActionPreference = "Stop"
@@ -35,8 +39,12 @@ $ServerTaskName = "GameTrackerServer"  # Must match STARTUP_TASK_NAME in backend
 # in database/config.py, which a terminal run and the tray's Game Tracker item use.
 $ServerPort = 8765
 
-$ProjectRoot = Split-Path -Parent $PSScriptRoot
+$IsAppDirCopy = [bool]$ProjectRoot
+if (-not $IsAppDirCopy) { $ProjectRoot = Split-Path -Parent $PSScriptRoot }
 $AppDir = [IO.Path]::GetFullPath($AppDir).TrimEnd('\')
+# Absolute, and no trailing backslash: in a Windows command line `\"` is an
+# escaped quote, so "D:\data\" would swallow the closing quote of --data-dir.
+$DataDir = [IO.Path]::GetFullPath($DataDir).TrimEnd('\')
 $AppNodeModules = Join-Path $AppDir "frontend\node_modules"
 
 # Native commands do not stop the script on failure, even with "Stop": check each one.
@@ -83,18 +91,30 @@ if (-not (Test-Path (Join-Path $ProjectRoot "frontend\node_modules"))) {
     throw "frontend\node_modules not found. Install the frontend dependencies first (see README)."
 }
 
-# Deploy origin/main to its own worktree, detached: a branch can only be
-# checked out in one worktree, and main may be checked out here.
-Invoke-Native { git -C $ProjectRoot fetch --quiet origin }
-if (-not (Test-Path $AppDir)) {
-    Invoke-Native { git -C $ProjectRoot worktree add --quiet --detach $AppDir origin/main }
-} else {
-    if (git -C $AppDir status --porcelain) {
-        throw "$AppDir has local changes. It only runs origin/main: discard them, then re-run."
+# This checkout's copy: deploy origin/main to its own worktree, detached (a branch can
+# only be checked out in one worktree, and main may be checked out here), then hand
+# over to that worktree's copy of this script for the rest.
+if (-not $IsAppDirCopy) {
+    Invoke-Native { git -C $ProjectRoot fetch --quiet origin }
+    if (-not (Test-Path $AppDir)) {
+        Invoke-Native { git -C $ProjectRoot worktree add --quiet --detach $AppDir origin/main }
+    } else {
+        if (git -C $AppDir status --porcelain) {
+            throw "$AppDir has local changes. It only runs origin/main: discard them, then re-run."
+        }
+        Invoke-Native { git -C $AppDir checkout --quiet --detach origin/main }
     }
-    Invoke-Native { git -C $AppDir checkout --quiet --detach origin/main }
+    Write-Host "Deployed origin/main ($(git -C $AppDir log -1 --format='%h %s')) to $AppDir."
+    & (Join-Path $AppDir "scripts\install_startup.ps1") -DataDir $DataDir -AppDir $AppDir -ProjectRoot $ProjectRoot
+    return
 }
-Write-Host "Deployed origin/main ($(git -C $AppDir log -1 --format='%h %s')) to $AppDir."
+
+# Back up the DB first, before a later step can fail with the new code checked out: the
+# next logon would run it anyway. With the new code (-m runs -AppDir's), before pip: the
+# snapshot needs only the standard library and pywin32. The old poller still runs: a
+# failure stops the deploy before anything is restarted.
+Push-Location $AppDir
+try { Invoke-Native { & (Join-Path $ProjectRoot ".venv\Scripts\python.exe") -m database.snapshot --data-dir $DataDir } } finally { Pop-Location }
 
 # The borrowed .venv gets main's requirements; already installed ones are skipped.
 Invoke-Native { & (Join-Path $ProjectRoot ".venv\Scripts\python.exe") -m pip install --quiet --disable-pip-version-check -r (Join-Path $AppDir "requirements.txt") }
@@ -103,15 +123,6 @@ if (-not (Test-Path $AppNodeModules)) {
 }
 Push-Location (Join-Path $AppDir "frontend")
 try { Invoke-Native { npm run build --silent } } finally { Pop-Location }
-
-# Absolute, and no trailing backslash: in a Windows command line `\"` is an
-# escaped quote, so "D:\data\" would swallow the closing quote of --data-dir.
-$DataDir = [IO.Path]::GetFullPath($DataDir).TrimEnd('\')
-
-# Back up the DB before the new code migrates it, with the new code (-m runs -AppDir's).
-# The old poller still runs: a failure stops the deploy before anything is restarted.
-Push-Location $AppDir
-try { Invoke-Native { & (Join-Path $ProjectRoot ".venv\Scripts\python.exe") -m database.snapshot --data-dir $DataDir } } finally { Pop-Location }
 
 $User = "$env:USERDOMAIN\$env:USERNAME"
 
