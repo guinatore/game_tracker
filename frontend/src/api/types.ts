@@ -73,7 +73,7 @@ export interface AppList {
 export const TAG_COLORS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'violet', 'pink'] as const
 export type TagColor = (typeof TAG_COLORS)[number]
 
-/* GET /api/tags - every tag by name, those with no app too (docs/tags.md). */
+/* A tag of a TagGroup, those with no app too (docs/tags.md). */
 export interface Tag {
   tag_id: number
   name: string
@@ -82,6 +82,15 @@ export interface Tag {
   /** A tag the code ships (tag.default_key): it can't be deleted. */
   is_default: boolean
   app_ids: number[]
+}
+
+/* GET /api/tag-groups - every group, the default one first, each with its tags by name. */
+export interface TagGroup {
+  tag_group_id: number
+  name: string
+  /** The group of the default tags (tag_group.default_key): it can't be deleted. */
+  is_default: boolean
+  tags: Tag[]
 }
 
 /* hour counts when the activity happened; the others count sessions by start day. */
