@@ -1,8 +1,8 @@
 # Splitting the apps: tags, tag groups and the other options
 
 Discussed on 2026-12-20, after trying a "Per tag" view of the Dashboard, by tag set
-(option 1, not merged). **Decided the same day: tag groups (option 4).** What is built
-and what stays open: "Decided" and "Open" below.
+(option 1, not merged). **Decided the same day: tag groups (option 4).** What is built:
+"Decided" below.
 
 ## The problem
 
@@ -35,8 +35,8 @@ The maintainer's use case: **productive time vs game time, per day.**
 4. **Tag groups.** A tag group is one way to split the apps, and its tags are the
    parts: "Category" (game, dev, browser…), "Favourite" (yes), "Purpose" (productive,
    leisure). An app has **at most one tag per group**, so it can have no tag, or
-   several from different groups. The chart picks a group: its tags, plus "No
-   <group>", are a partition. The filter keeps any mix of tags, across groups.
+   several from different groups. The chart picks a group: its tags, plus "No tag",
+   are a partition. The filter keeps any mix of tags, across groups.
 5. **Custom fields on apps, as Notion's databases have**: boolean, number, category,
    multi-select. The most flexible.
 
@@ -50,23 +50,18 @@ The maintainer's use case: **productive time vs game time, per day.**
 
 ## Thoughts (2026-12-20)
 
-- **Option 4 is option 5 without the two types that don't split.** A category field is
-  a tag group. A boolean is a group with one tag: "Favourite", or not set. A
-  multi-select brings back the tag sets of option 1. It can be replaced by one
-  one-tag group per choice ("co-op", "with friends"): each of those still splits the
-  apps cleanly. A number, such as a time limit, doesn't split the apps at all. It is
-  a setting of an app or a tag, read by another feature (a limit, a goal). To split
-  by it, it would first need ranges.
+- **Option 4 covers option 5's category and boolean fields; number and multi-select
+  fields need more work.** A category field is a tag group, and a boolean is a group
+  with one tag ("Favourite", or no tag). A multi-select puts an app in several parts,
+  the tag sets of option 1: each of its choices would be a one-tag group ("co-op",
+  "with friends"). A number, such as a time limit, needs ranges before it splits the
+  apps: it is rather a setting read by another feature (a limit, a goal).
 - **Option 4 contains option 2 and the main tag.** One group is option 2. When the
   chart picks a group, the app's tag in that group is its main tag for that chart.
 - **Option 3 can come later, inside option 4**: a parent for each tag, inside its
   group. Until then, "productive vs game" is a second group ("Purpose") next to
   "Category". The cost: nothing makes the two agree, so an app can be "dev" and
   "leisure". A tree is worth it only if two levels are needed often.
-- **The filter keeps what makes it convenient.** The picker would list the groups,
-  then their tags, then the apps.
-- **The per-group view.** A control lists "Per app" and one entry per group. An app's
-  time counts in its tag in the chosen group, or in "No <group>".
 - **A model sketch**: `tag_group (id, name, default_key)`, `tag.tag_group_id`, and
   `app_tag (app_id, tag_group_id, tag_id)` with the primary key
   `(app_id, tag_group_id)`. The DB itself then refuses two tags of one group.
@@ -79,8 +74,6 @@ The maintainer's use case: **productive time vs game time, per day.**
 - **A limit of every option**: tags describe apps, not time. A browser is work in the
   morning and videos at night, and no tag on Chrome tells the two apart. That needs
   the window title, or rules by time of day: another feature.
-- **With the tag sets tried**: "Per tag" with the "Day" bucket showed dev, office and
-  browser against game, but the reader added up "productive" by eye.
 
 ## Decided
 
@@ -96,6 +89,12 @@ On 2026-12-20: tag groups, option 4.
 - **An app with two tags of one group** when the migration runs keeps the tag with
   the lowest id, the oldest one: the default tags come first. Prod has no such app
   (2026-12-18).
+- **The Dashboard per group**: the grouping control lists "No grouping" and each
+  group. Grouped by Category, an app's time counts under its Category tag, or under
+  "No tag".
+- **The picker shows one group at a time** (2026-12-21), picked in a dropdown at the
+  top of its list: the Dashboard's grouping, else Category, or "No grouping". The
+  label shows the chips of that group, then the other ticked apps.
 
 ## Cost
 
@@ -112,25 +111,21 @@ The `/tags` query with one more join, on `tag_group`, 2000 runs each:
 | same | with `tag_group` | 0.016 ms |
 | made up: 500 apps, 10 groups of 8 tags, 5000 `app_tag` rows | with `tag_group` | 0.84 ms |
 
-The risk is the number of rows drawn. In the picker, every app shows once per group
-(under its tag, or "No <group>"): apps × groups rows, 64 × 3 today. On the Apps page,
-one tag popover per app and group. Both are measured when built.
+The risk is the number of rows drawn. The picker shows one group at a time, so each
+app once. The Apps page has a cell per app and group, each with its tag popover, drawn
+even when closed. From the last API response to the rows painted, in headless Edge,
+median of 7 loads (2026-12-21), the made-up groups with a tag on every app:
 
-## Open
+| Data | Rows | Painted |
+|---|---|---|
+| prod copy, 65 apps, before tag groups | 109 | 74 ms |
+| same, 2 groups | 111 | 73 ms |
+| 500 apps, before tag groups | 545 | 176 ms |
+| 500 apps, 2 groups | 546 | 223 ms |
+| 500 apps, 10 groups of 8 tags | 546 | 608 ms |
 
-- **The picker** (2026-12-20): a group selector inside the picker shows one group's
-  tags and their apps. The label shows the chips of that group only, then the other
-  ticked apps. Changing the group keeps the ticked apps and redraws the label. A
-  segmented control or a dropdown for the selector, if a user gets many groups: open.
-- **Default groups**: only those the poller can fill for every user, from what it
-  reads (the exe's path). A group like "Purpose" can't be filled for the users' old
-  apps, so it isn't suggested.
-- **The words**: "tag groups" in the UI, or groups shown as columns of the apps, as
-  Notion shows a database's properties.
-- **A tag's label**: the group's name before it ("Favourite: yes"), or the tag alone
-  with something that shows its group.
-- **Colours**: on the tag, or on the group.
-- **A tag tree** inside a group (option 3): not before two levels are needed often.
+At prod's size, the groups cost nothing visible. With many apps and groups, the
+popovers' content could be drawn only when opened.
 
 ## Other use cases
 
