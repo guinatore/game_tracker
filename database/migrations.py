@@ -487,8 +487,9 @@ def migrate(con: sqlite3.Connection):
                 (number, migration.description, migration.sha256),
             )
             con.commit()
-        except sqlite3.Error:
+        except sqlite3.Error as error:
             if con.in_transaction:
                 con.rollback()
+            error.add_note(f"In DB migration {number}: {migration.description}")
             raise
         logger.info(f"Applied DB migration {number}: {migration.description}")
