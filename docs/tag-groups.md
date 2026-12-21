@@ -1,7 +1,7 @@
 # Splitting the apps: tags, tag groups and the other options
 
-Discussed on 2026-12-20, after the Dashboard got its "Per tag" view (`docs/filters.md`,
-"Per app or per tag"). **Decided the same day: tag groups (option 4).** What is built
+Discussed on 2026-12-20, after trying a "Per tag" view of the Dashboard, by tag set
+(option 1, not merged). **Decided the same day: tag groups (option 4).** What is built
 and what stays open: "Decided" and "Open" below.
 
 ## The problem
@@ -13,7 +13,7 @@ Tags do two jobs, and they want different things.
 - **Charts** want a partition: every app in exactly one group, so that the groups add
   up to the total. A doughnut's shares must add up to 100%.
 
-With several tags per app, the per-tag view splits the apps by tag set ("game +
+With several tags per app, a per-tag chart splits the apps by tag set ("game +
 launcher"). That is a partition, but it doesn't scale: with 5 or 6 tags per app there
 are dozens of sets, and no one wants to read them.
 
@@ -25,8 +25,8 @@ The maintainer's use case: **productive time vs game time, per day.**
 
 ## The options
 
-1. **Several tags per app, the chart per tag set.** What is built (2026-12-18). The
-   filter is easy. The chart is right, but unreadable with many tags per app.
+1. **Several tags per app, the chart per tag set.** Tried, not merged (2026-12-18).
+   The filter is easy. The chart is right, but unreadable with many tags per app.
 2. **At most one tag per app.** `app.tag_id`, no `app_tag` table: much less code. But
    one way to split only: "favourite" has nowhere to go next to "game".
 3. **A tag tree.** Each tag can have sub-tags, and each app is in one leaf tag. The
@@ -65,9 +65,8 @@ The maintainer's use case: **productive time vs game time, per day.**
   "leisure". A tree is worth it only if two levels are needed often.
 - **The filter keeps what makes it convenient.** The picker would list the groups,
   then their tags, then the apps.
-- **What the per-tag view becomes.** The control lists "Per app" and one entry per
-  group. `tagSetOf` (`useFilters.ts`) returns the app's tag in the chosen group, or
-  "No <group>". The rest of the view stays.
+- **The per-group view.** A control lists "Per app" and one entry per group. An app's
+  time counts in its tag in the chosen group, or in "No <group>".
 - **A model sketch**: `tag_group (id, name, default_key)`, `tag.tag_group_id`, and
   `app_tag (app_id, tag_group_id, tag_id)` with the primary key
   `(app_id, tag_group_id)`. The DB itself then refuses two tags of one group.
@@ -80,8 +79,8 @@ The maintainer's use case: **productive time vs game time, per day.**
 - **A limit of every option**: tags describe apps, not time. A browser is work in the
   morning and videos at night, and no tag on Chrome tells the two apart. That needs
   the window title, or rules by time of day: another feature.
-- **Today**, without any of this: "Per tag" with the "Day" bucket shows dev, office
-  and browser against game, but the reader adds up "productive" by eye.
+- **With the tag sets tried**: "Per tag" with the "Day" bucket showed dev, office and
+  browser against game, but the reader added up "productive" by eye.
 
 ## Decided
 
