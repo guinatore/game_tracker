@@ -11,7 +11,7 @@ import PanelState from '@/components/ui/PanelState.vue'
 import { fetchApps } from '@/api/client'
 import type { AppListItem, AppTotal, TagGroup } from '@/api/types'
 import { useDropdown } from '@/composables/useDropdown'
-import { NO_TAG_LABEL, useFilters } from '@/composables/useFilters'
+import { NO_TAG_LABEL, useFilters, type Breakdown } from '@/composables/useFilters'
 import { formatShort } from '@/utils/format'
 
 const props = defineProps<{
@@ -27,13 +27,17 @@ at each opening. */
 const apps = ref<AppListItem[]>([])
 const error = ref<Error>()
 
+const ALL_APPS_LABEL = 'All apps'
+
 /*
 The group whose tags the list shows: the default one, which /api/tag-groups lists first,
-until another is picked.
+until another is picked. 'app' is no group: the apps alone.
 */
-const shownGroupId = ref<number>()
-const shownGroup = computed(
-  () => props.groups.find((group) => group.tag_group_id === shownGroupId.value) ?? props.groups[0],
+const shownGroupId = ref<Breakdown>()
+const shownGroup = computed(() =>
+  shownGroupId.value === 'app'
+    ? undefined
+    : (props.groups.find((group) => group.tag_group_id === shownGroupId.value) ?? props.groups[0]),
 )
 
 /* The most time first. Equal times keep /api/apps' order, by name: sort() is stable. */
@@ -46,7 +50,8 @@ const listed = computed<{ appId: number; name: string; seconds: number }[]>(() =
 
 /*
 Each tag of the shown group with its apps, then the apps with no tag in it (tagId null),
-which is not a tag. chosen: how many of the section's apps are ticked.
+which is not a tag: every app when no group is shown. chosen: how many of the section's
+apps are ticked.
 */
 const sections = computed(() => {
   const tags = shownGroup.value?.tags ?? []
@@ -60,7 +65,7 @@ const sections = computed(() => {
     })),
     {
       tagId: null,
-      name: NO_TAG_LABEL,
+      name: shownGroup.value ? NO_TAG_LABEL : ALL_APPS_LABEL,
       color: null,
       apps: listed.value.filter((app) => !tagged.has(app.appId)),
     },
@@ -123,7 +128,7 @@ function onToggle(event: ToggleEvent): void {
       :title="label"
       popovertarget="app-picker"
     >
-      <template v-if="chosenAppIds.length === 0">All apps</template>
+      <template v-if="chosenAppIds.length === 0">{{ ALL_APPS_LABEL }}</template>
       <span
         v-for="tag in chosenTags"
         :key="tag.name"
@@ -154,14 +159,23 @@ function onToggle(event: ToggleEvent): void {
     >
       × Reset filters
     </button>
-    <template v-if="groups.length > 1">
+    <template v-if="groups.length > 0">
       <div class="segmented app-picker__wide app-picker__groups">
         <button type="button" class="segmented__option" popovertarget="app-picker-groups">
-          {{ shownGroup.name }}
+          {{ shownGroup?.name ?? 'No grouping' }}
         </button>
       </div>
       <!-- Inside the picker, so a click in it doesn't close the picker. -->
       <div id="app-picker-groups" popover class="dropdown panel" @toggle="groupDropdown.onToggle">
+        <label class="dropdown__option">
+          <input
+            type="radio"
+            name="app-picker-groups"
+            :checked="!shownGroup"
+            @change="shownGroupId = 'app'"
+          />
+          No grouping
+        </label>
         <label v-for="group in groups" :key="group.tag_group_id" class="dropdown__option">
           <input
             type="radio"

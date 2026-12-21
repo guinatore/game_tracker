@@ -44,7 +44,8 @@ or when a response gets too large to send whole.
 One dropdown, the apps grouped by their tag in one group: the default one (Category), or
 another picked in a dropdown at the top of the list. Ticking a tag ticks all its apps,
 unticking it unticks them all. A tag is ticked when all its apps are. The user sees what
-is included.
+is included. "No grouping" in that dropdown lists the apps alone, under one "All apps"
+section whose checkbox ticks or unticks them all.
 
 - **Apps with no tag** in the group have a section of their own, made by the frontend: it
   is not a tag, but its checkbox works the same.
