@@ -60,7 +60,7 @@ differ in prod and dev, 2026-12-21).
 | The README points a dev server to the simulated year or a copy of prod, not to prod's data | #191, merged |
 | Users `git pull` before each deploy (README): the script's first part and the frontend's packages come from their checkout. A warning for a stale checkout (#190) was dropped: since #188, only the first part can be stale | #201, merged |
 | `deploy.log` keeps each deploy's output (the checkout, the deployed commit, the backup, the error), and the poller logs the commit it runs | #201, merged |
-| A failed migration's traceback ends with its number and description: the log's last line names the previous migration | #202 |
+| A failed migration's traceback ends with its number and description: the log's last line names the previous migration | #202, merged |
 | The simulated year gets apps that were never in the foreground | Left for later |
 | CLAUDE.md: a backfill checks each way its rows are made | With this postmortem |
 
