@@ -131,6 +131,10 @@ One word per concept, in code, comments, docs and commit messages.
   copy: it prints the lines of the stored CREATE statements each migration removes and
   adds, the tables whose row count changes, and the rows left pointing to no row. A
   table rebuild shows only its intended change; its output goes in the reply.
+- **A backfill checks each way its rows are made**: which code writes them, and which
+  columns it fills. Each source covers only some of them (migration 17: apps with no
+  session, apps with no path;
+  `docs/postmortems/2026-12-20-migration-18-failed-for-a-user.md`).
 
 ## API (`backend/api/`)
 - **One module per concern**, its routes and the functions only they use: `ongoing`,
@@ -215,6 +219,8 @@ One word per concept, in code, comments, docs and commit messages.
 - **Don't rewrite a docstring the maintainer has hand-edited** unless asked.
 - Decisions, measurements and screenshots go in `docs/*.md`, with dates. A `todo.md`
   item is 1–2 lines unless it carries investigation notes.
+- A postmortem is one file in `docs/postmortems/`, named after its date and title
+  (`2026-12-20-migration-18-failed-for-a-user.md`).
 
 ## Working together
 - **One concern per MR**, stacked when they depend on each other. Never backend and
