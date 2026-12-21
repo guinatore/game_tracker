@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import type { BucketKey, DateRange, PeriodKey } from '@/api/types'
+import type { Entry } from '@/charts/slices'
 import { addDays, startOfDay } from '@/utils/datetime'
 
 export interface PeriodOption {
@@ -103,6 +104,18 @@ export function useFilters() {
     return ids.length === 0 ? rows : rows.filter((row) => ids.includes(row.app_id))
   }
 
+  /* The rows by what the charts show: one part per app. */
+  function splitRows<T extends { app_id: number; name: string }>(rows: T[]) {
+    const parts = new Map<Entry['key'], { key: Entry['key']; name: string; rows: T[] }>()
+    for (const row of rows) {
+      const part = { key: row.app_id, name: row.name }
+      const known = parts.get(part.key)
+      if (known) known.rows.push(row)
+      else parts.set(part.key, { ...part, rows: [row] })
+    }
+    return [...parts.values()]
+  }
+
   return {
     period,
     range,
@@ -113,5 +126,6 @@ export function useFilters() {
     clearApps,
     keepChosenApps,
     emptyMessage,
+    splitRows,
   }
 }
