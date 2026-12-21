@@ -440,6 +440,45 @@ MIGRATIONS = [
         ALTER TABLE tag ADD COLUMN color TEXT;
         """,
     ),
+    Migration(
+        # A tag group is one way to split the apps, its tags the parts
+        # (docs/tag-groups.md). default_key names a group this code ships, as
+        # tag.default_key does. The name is unique whatever its case: the index alone
+        # says it, as tag_name_nocase does for tags.
+        "tag_group table, and the default group Category",
+        """
+        CREATE TABLE tag_group (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL CHECK (name = trim(name) AND name <> ''),
+            default_key TEXT UNIQUE
+        );
+        CREATE UNIQUE INDEX tag_group_name_nocase ON tag_group (name COLLATE NOCASE);
+        INSERT INTO tag_group (name, default_key) VALUES ('Category', 'category');
+        """,
+    ),
+    Migration(
+        # Every tag is in a group: the existing ones, default or made by a person, go
+        # to Category. A tag's name is unique inside its group only, case ignored: two
+        # groups can each have a "yes". SQLite can't add a NOT NULL column with no
+        # default, nor drop a UNIQUE: the table is copied into a new one.
+        "tag.tag_group_id: each tag in a group, its name unique inside it",
+        """
+        CREATE TABLE tag_new (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL CHECK (name = trim(name) AND name <> ''),
+            default_key TEXT UNIQUE,
+            color TEXT,
+            tag_group_id INTEGER NOT NULL REFERENCES tag_group (id)
+        );
+        INSERT INTO tag_new (id, name, default_key, color, tag_group_id)
+            SELECT tag.id, tag.name, tag.default_key, tag.color, tag_group.id
+            FROM tag
+            JOIN tag_group ON tag_group.default_key = 'category';
+        DROP TABLE tag;
+        ALTER TABLE tag_new RENAME TO tag;
+        CREATE UNIQUE INDEX tag_name_nocase ON tag (tag_group_id, name COLLATE NOCASE);
+        """,
+    ),
 ]
 
 

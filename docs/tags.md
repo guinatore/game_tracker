@@ -13,7 +13,11 @@ Decided:
   tag can be renamed, not deleted: the poller suggests it by its key. Whether to allow
   it is held (`todo.md`).
 - **Names are unique, case ignored** (2026-12-18): "Game" can't sit beside "game".
-  SQLite's NOCASE folds only A to Z, so "Été" and "été" can.
+  SQLite's NOCASE folds only A to Z, so "Été" and "été" can. Since the tag groups
+  (2026-12-20), a tag's name is unique inside its group, and a group's name among
+  the groups.
+- **Each tag is in a tag group** (2026-12-20, `docs/tag-groups.md`). The default tags
+  are in the default group, Category.
 - **Two tables**: `tag (id, name, default_key)` and `app_tag (app_id, tag_id)`, the
   pair as primary key, both ids declared as references. Not a JSON array on `app`: renaming a tag is
   one row, and `scripts/migration_diff.py` counts the `app_tag` rows pointing to no app
@@ -66,13 +70,14 @@ The first set, from prod's 55 apps (2026-12-16):
 
 ## Editing tags
 
-`GET /api/tags` lists every tag by name, case ignored, with `tag_id`, `name`, `color`,
-`is_default` and `app_ids`, the ids of its apps (`[]` for none). `POST /api/tags` with `{"name": "..."}`
-creates a tag, `PUT /api/tags/{tag_id}/name` with the same body renames one, and
+`GET /api/tags` lists every tag by name, case ignored, with `tag_id`, `name`,
+`tag_group_id`, `color`, `is_default` and `app_ids`, the ids of its apps (`[]` for
+none). `POST /api/tag-groups/{tag_group_id}/tags` with `{"name": "..."}` creates a tag
+in a group, `PUT /api/tags/{tag_id}/name` with the same body renames one, and
 `DELETE /api/tags/{tag_id}` deletes a tag and its `app_tag` rows in one transaction.
 The name is trimmed; a blank one is refused (422). All three return no content (204):
-404 for an unknown tag, 409 when another tag has the name, case ignored, or when
-deleting a default tag. Which apps have
+404 for an unknown tag or group, 409 when another tag of the group has the name, case
+ignored, or when deleting a default tag. Which apps have
 a tag is changed through the apps' routes (`docs/apps.md`).
 
 Each tag has a `color`, a name from `TagColor` (`backend/api/tags.py`), or `null` for
