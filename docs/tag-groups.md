@@ -62,15 +62,6 @@ The maintainer's use case: **productive time vs game time, per day.**
   group. Until then, "productive vs game" is a second group ("Purpose") next to
   "Category". The cost: nothing makes the two agree, so an app can be "dev" and
   "leisure". A tree is worth it only if two levels are needed often.
-- **A model sketch**: `tag_group (id, name, default_key)`, `tag.tag_group_id`, and
-  `app_tag (app_id, tag_group_id, tag_id)` with the primary key
-  `(app_id, tag_group_id)`. The DB itself then refuses two tags of one group.
-  `app_tag.tag_group_id` repeats the tag's group so that the key can hold it. A
-  reference from `(tag_group_id, tag_id)` to `tag (tag_group_id, id)` says the two
-  agree. `foreign_keys` is off, so `scripts/migration_diff.py` would check it.
-- **The migration**: the 8 default tags become a "Category" group. In prod no app has two
-  tags (2026-12-18), so nothing is lost. Another user's app with two default tags
-  needs a rule in the migration (which one stays), and a note to the users.
 - **A limit of every option**: tags describe apps, not time. A browser is work in the
   morning and videos at night, and no tag on Chrome tells the two apart. That needs
   the window title, or rules by time of day: another feature.
