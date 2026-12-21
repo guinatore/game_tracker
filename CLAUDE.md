@@ -289,6 +289,13 @@ cd frontend; npm run inspect
 # --click PAGE:X,Y clicks first, e.g. a period button (the period isn't in the URL).
 .venv\Scripts\python.exe scripts\screenshot_diff.py 5173 5175
 
+# Is a frontend change slower? A page's load, or clicks in it, on two or more running
+# builds (not Vite's dev server): API time, main-thread work, longest task. About 2 s
+# per load and per click, for each target and round (7, plus one left out). Rounds
+# alternate the targets and leave the first out: Edge compiles the page's code during
+# the first loads, which favours whichever target runs last.
+.venv\Scripts\python.exe -m scripts.time_page dashboard 8011 8012 --click "12 months" --click Day
+
 # What each pending migration changes in the schema and the row counts, on a copy (the
 # DB is only read). Default: the dev DB. Pass prod's path to check before the deploy.
 .venv\Scripts\python.exe -m scripts.migration_diff %LOCALAPPDATA%\GameTracker\database\game_tracker.db
@@ -330,6 +337,7 @@ After a deploy with a migration, check `<data folder>\logs\deploy.log`, `poller.
 and the `schema_migration` table of the prod DB.
 
 A script that drives a headless Edge closes it with `Browser.close` and loads its
-pages in the tab Edge opens at start, as `inspect.mjs` and `screenshot_diff.py` do.
+pages in the tab Edge opens at start, as `inspect.mjs` and `screenshot_diff.py`'s
+`headless_browser()` and `Page` do.
 Otherwise each run leaves a "Game Tracker" entry in Alt+Tab until Explorer
 restarts.
