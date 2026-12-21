@@ -1,21 +1,22 @@
 <script setup lang="ts">
 /*
-Every tag, to rename, delete and give apps to, then a field to create one. Fetched when
-the page opens and after each change. The most apps first.
+Every tag group with its tags, to rename, delete and give apps to, then a field to create
+a group. Fetched when the page opens and after each change. In each group, the most
+apps first.
 */
 import { onMounted, ref, shallowRef } from 'vue'
-import { createTag, fetchApps, fetchTags } from '@/api/client'
-import type { AppList, AppListItem, Tag } from '@/api/types'
-import TagRow from '@/components/tags/TagRow.vue'
+import { createTagGroup, fetchApps, fetchTagGroups } from '@/api/client'
+import type { AppList, AppListItem, Tag, TagGroup } from '@/api/types'
+import TagGroupPanel from '@/components/tags/TagGroupPanel.vue'
 import PanelState from '@/components/ui/PanelState.vue'
 import { toError } from '@/utils/error'
 
-const tags = shallowRef<Tag[]>()
+const groups = shallowRef<TagGroup[]>()
 const apps = shallowRef<AppListItem[]>([])
 const error = shallowRef<Error>()
 const createError = ref<string>()
 
-/* The most apps first; equal counts keep /api/tags' order, by name: sort() is stable. */
+/* The most apps first; equal counts keep /api/tag-groups' order, by name: sort() is stable. */
 function byAppCount(list: Tag[]): Tag[] {
   return [...list].sort((a, b) => b.app_ids.length - a.app_ids.length)
 }
@@ -37,8 +38,12 @@ function byRecentTime(list: AppList): AppListItem[] {
 /* Sorted by app count when the page opens, else kept in place. */
 async function load(): Promise<void> {
   try {
-    const [tagList, appList] = await Promise.all([fetchTags(), fetchApps()])
-    tags.value = tags.value ? inCurrentOrder(tagList, tags.value) : byAppCount(tagList)
+    const [groupList, appList] = await Promise.all([fetchTagGroups(), fetchApps()])
+    const current = groups.value?.flatMap((group) => group.tags)
+    groups.value = groupList.map((group) => ({
+      ...group,
+      tags: current ? inCurrentOrder(group.tags, current) : byAppCount(group.tags),
+    }))
     apps.value = byRecentTime(appList)
     error.value = undefined
   } catch (cause) {
@@ -47,10 +52,10 @@ async function load(): Promise<void> {
 }
 
 async function create(input: HTMLInputElement): Promise<void> {
-  // Emptying the field is no new tag.
+  // Emptying the field is no new group.
   if (input.value.trim() === '') return
   try {
-    await createTag(input.value)
+    await createTagGroup(input.value)
     input.value = ''
     createError.value = undefined
     await load()
@@ -66,45 +71,34 @@ onMounted(() => load())
   <div class="stack">
     <h1>Tags</h1>
 
-    <section class="panel">
-      <PanelState v-if="error" kind="error" message="Could not load the tags." :hint="error.message" />
-      <PanelState v-else-if="!tags" kind="loading" message="Loading…" />
-      <div v-else class="tags__list">
-        <TagRow v-for="tag in tags" :key="tag.tag_id" :tag="tag" :apps="apps" @changed="load" />
-        <div class="tags__new">
-          <input
-            class="field"
-            placeholder="New tag"
-            aria-label="New tag"
-            @change="create($event.target as HTMLInputElement)"
-          />
-          <span v-if="createError" class="error">{{ createError }}</span>
-        </div>
+    <PanelState v-if="error" kind="error" message="Could not load the tags." :hint="error.message" />
+    <PanelState v-else-if="!groups" kind="loading" message="Loading…" />
+    <template v-else>
+      <TagGroupPanel
+        v-for="group in groups"
+        :key="group.tag_group_id"
+        :group="group"
+        :apps="apps"
+        @changed="load"
+      />
+      <div class="tags__new">
+        <input
+          class="field"
+          placeholder="New group"
+          aria-label="New group"
+          @change="create($event.target as HTMLInputElement)"
+        />
+        <span v-if="createError" class="error">{{ createError }}</span>
       </div>
-    </section>
+    </template>
   </div>
 </template>
 
 <style scoped>
-/* One grid, so the rows' columns line up: each TagRow is a subgrid of it. Columns: the
-colour, the name, the app count, the apps, the delete button. */
-.tags__list {
-  display: grid;
-  grid-template-columns: auto 12em auto minmax(0, 1fr) auto;
-  column-gap: var(--space-3);
-  row-gap: var(--space-1);
-}
-
 .tags__new {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: subgrid;
+  display: flex;
   align-items: center;
-  margin-top: var(--space-3);
+  gap: var(--space-3);
   font-size: 14px;
-}
-
-.tags__new > .field {
-  grid-column: 2;
 }
 </style>
