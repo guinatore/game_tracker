@@ -1,9 +1,5 @@
 # Splitting the apps: tags, tag groups and the other options
 
-Discussed on 2026-12-20, after trying a "Per tag" view of the Dashboard, by tag set
-(option 1, not merged). **Decided the same day: tag groups (option 4).** What is built:
-"Decided" below.
-
 ## The problem
 
 Tags do two jobs, and they want different things.
@@ -13,9 +9,9 @@ Tags do two jobs, and they want different things.
 - **Charts** want a partition: every app in exactly one group, so that the groups add
   up to the total. A doughnut's shares must add up to 100%.
 
-With several tags per app, a per-tag chart splits the apps by tag set ("game +
-launcher"). That is a partition, but it doesn't scale: with 5 or 6 tags per app there
-are dozens of sets, and no one wants to read them.
+With several tags per app, a per-tag chart splits the apps by combination of tags
+("game + launcher"). That is a partition, but it doesn't scale: with 5 or 6 tags per
+app there are dozens of combinations, and no one wants to read them.
 
 And "type of app" (game, dev, browser…) is only one way to split the apps. Others:
 favourite or not, with a time limit or not, productive or not. A single list of tags
@@ -25,13 +21,15 @@ The maintainer's use case: **productive time vs game time, per day.**
 
 ## The options
 
-1. **Several tags per app, the chart per tag set.** Tried, not merged (2026-12-18).
-   The filter is easy. The chart is right, but unreadable with many tags per app.
+1. **Several tags per app, the charts per combination of tags.** The filter is easy.
+   The chart is right, but unreadable with many tags per app.
 2. **At most one tag per app.** `app.tag_id`, no `app_tag` table: much less code. But
-   one way to split only: "favourite" has nowhere to go next to "game".
+   "category" becomes the only way to split the apps: a game can't also be a favourite.
 3. **A tag tree.** Each tag can have sub-tags, and each app is in one leaf tag. The
-   chart picks how deep to unfold: "productivity", or "dev" vs "browser" inside it.
-   This answers "productive vs game" directly. But it is still one way to split.
+   chart picks how deep to unfold: if "productivity" has the sub-tags "dev" and
+   "browser", the Dashboard shows "productivity" as one part, or "dev" and "browser"
+   apart. This answers the use case directly, but it is still only one way to split,
+   so it isn't flexible.
 4. **Tag groups.** A tag group is one way to split the apps, and its tags are the
    parts: "Category" (game, dev, browser…), "Favourite" (yes), "Purpose" (productive,
    leisure). An app has **at most one tag per group**, so it can have no tag, or
@@ -42,7 +40,7 @@ The maintainer's use case: **productive time vs game time, per day.**
 
 | | Charts | Filter | Several ways to split | Model |
 |---|---|---|---|---|
-| 1. tag sets | right, unreadable with many tags | easy | mixed in one list | `app_tag` |
+| 1. combinations of tags | right, unreadable with many tags | easy | mixed in one list | `app_tag` |
 | 2. one tag | simple | easy | no | `app.tag_id` |
 | 3. tree | simple, picks a level | easy | no | `tag.parent_id` |
 | 4. tag groups | simple, picks a group | easy | yes | `tag_group`, `app_tag` |
@@ -53,9 +51,9 @@ The maintainer's use case: **productive time vs game time, per day.**
 - **Option 4 covers option 5's category and boolean fields; number and multi-select
   fields need more work.** A category field is a tag group, and a boolean is a group
   with one tag ("Favourite", or no tag). A multi-select puts an app in several parts,
-  the tag sets of option 1: each of its choices would be a one-tag group ("co-op",
-  "with friends"). A number, such as a time limit, needs ranges before it splits the
-  apps: it is rather a setting read by another feature (a limit, a goal).
+  the combinations of tags of option 1: each of its choices would be a one-tag group
+  ("co-op", "with friends"). A number, such as a time limit, needs ranges before it
+  splits the apps: it is rather a setting read by another feature (a limit, a goal).
 - **Option 4 contains option 2 and the main tag.** One group is option 2. When the
   chart picks a group, the app's tag in that group is its main tag for that chart.
 - **Option 3 can come later, inside option 4**: a parent for each tag, inside its
@@ -78,11 +76,9 @@ On 2026-12-20: tag groups, option 4.
 - **The DB refuses two tags of one group on an app**: `app_tag`'s primary key is
   `(app_id, tag_group_id)`. Setting an app's tag in a group replaces the one it had.
 - **An app with two tags of one group** when the migration runs keeps the tag with
-  the lowest id, the oldest one: the default tags come first. Prod has no such app
-  (2026-12-18).
-- **The Dashboard per group**: the grouping control lists "No grouping" and each
-  group. Grouped by Category, an app's time counts under its Category tag, or under
-  "No tag".
+  the lowest id, the oldest one: the default tags come first.
+- **The Dashboard per group**: each dashboard chart can be aggregated by a tag group from
+  the grouping dashboard control ("No grouping" can be chosen).
 - **The picker shows one group at a time** (2026-12-21), picked in a dropdown at the
   top of its list: the Dashboard's grouping, else Category, or "No grouping". The
   label shows the chips of that group, then the other ticked apps.
