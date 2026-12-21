@@ -20,7 +20,7 @@ const props = defineProps<{
   groups: TagGroup[]
 }>()
 
-const { chosenAppIds, toggleApps, clearApps } = useFilters()
+const { chosenAppIds, toggleApps, clearApps, chosenBreakdownGroup } = useFilters()
 
 /* Every app, the ones with no time in the period too: read at mount, for the label, and
 at each opening. */
@@ -30,14 +30,17 @@ const error = ref<Error>()
 const ALL_APPS_LABEL = 'All apps'
 
 /*
-The group whose tags the list shows: the default one, which /api/tag-groups lists first,
-until another is picked. 'app' is no group: the apps alone.
+The group whose tags the list shows: the one picked here, else the Dashboard's grouping,
+else the default group, which /api/tag-groups lists first. 'app' is no group: the apps
+alone.
 */
 const shownGroupId = ref<Breakdown>()
 const shownGroup = computed(() =>
   shownGroupId.value === 'app'
     ? undefined
-    : (props.groups.find((group) => group.tag_group_id === shownGroupId.value) ?? props.groups[0]),
+    : (props.groups.find((group) => group.tag_group_id === shownGroupId.value) ??
+      chosenBreakdownGroup(props.groups) ??
+      props.groups[0]),
 )
 
 /* The most time first. Equal times keep /api/apps' order, by name: sort() is stable. */
