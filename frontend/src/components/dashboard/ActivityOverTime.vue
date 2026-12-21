@@ -8,7 +8,7 @@ import type { BucketKey, TimeBucket } from '@/api/types'
 import { fetchTimeseries } from '@/api/client'
 import { FADED_ALPHA, withAlpha } from '@/charts/color'
 import { chartTheme, tooltipTheme } from '@/charts/theme'
-import { OTHER_LABEL, rankEntries, type Entry } from '@/charts/slices'
+import { OTHER_LABEL, rankEntries } from '@/charts/slices'
 import { registerChartJs } from '@/charts/register'
 import { useFilters } from '@/composables/useFilters'
 import { usePolling } from '@/composables/usePolling'
@@ -17,7 +17,7 @@ import { formatShort } from '@/utils/format'
 
 registerChartJs()
 
-const { period, range, activeOption, keepChosenApps, emptyMessage } = useFilters()
+const { period, range, activeOption, keepChosenApps, emptyMessage, splitRows } = useFilters()
 
 /*
 The grouping is the period's default until the user picks another one, and
@@ -56,29 +56,31 @@ Same ranking and colours as the doughnut, over the whole range: the top apps
 keep their own series, the rest is summed bucket by bucket into "Other".
 */
 const series = computed<Series[]>(() => {
-  if (!data.value) return []
+  const timeseries = data.value
+  if (!timeseries) return []
 
-  const shown = keepChosenApps(data.value.series)
-  const durationsByApp = new Map<Entry['key'], number[]>(shown.map((s) => [s.app_id, s.durations]))
-  const totals = shown.map((s) => ({
-    key: s.app_id,
-    name: s.name,
-    seconds: s.durations.reduce((sum, value) => sum + value, 0),
-  }))
-  const { named, rest } = rankEntries(totals)
+  const parts = splitRows(keepChosenApps(timeseries.series)).map((part) => {
+    const durations = timeseries.buckets.map((_, index) =>
+      part.rows.reduce((sum, row) => sum + row.durations[index], 0),
+    )
+    const seconds = durations.reduce((sum, value) => sum + value, 0)
+    return { key: part.key, name: part.name, seconds, durations }
+  })
+  const durationsByKey = new Map(parts.map((part) => [part.key, part.durations]))
+  const { named, rest } = rankEntries(parts)
 
   const result: Series[] = named.map((slice) => ({
     name: slice.name,
     color: slice.color,
-    durations: durationsByApp.get(slice.key) ?? [],
+    durations: durationsByKey.get(slice.key) ?? [],
   }))
 
   if (rest.length > 0) {
     result.push({
       name: OTHER_LABEL,
       color: chartTheme().other,
-      durations: data.value.buckets.map((_, index) =>
-        rest.reduce((sum, entry) => sum + (durationsByApp.get(entry.key)?.[index] ?? 0), 0),
+      durations: timeseries.buckets.map((_, index) =>
+        rest.reduce((sum, entry) => sum + (durationsByKey.get(entry.key)?.[index] ?? 0), 0),
       ),
     })
   }

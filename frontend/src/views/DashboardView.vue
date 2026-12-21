@@ -11,7 +11,7 @@ import type { Entry } from '@/charts/slices'
 import { useFilters } from '@/composables/useFilters'
 import { usePolling } from '@/composables/usePolling'
 
-const { range, keepChosenApps, emptyMessage } = useFilters()
+const { range, keepChosenApps, emptyMessage, splitRows } = useFilters()
 
 /* Refetch on the interval AND whenever the range changes. */
 const { data, error, initialLoading, reconciledAt } = usePolling(
@@ -24,10 +24,10 @@ const shownTotals = computed(() => keepChosenApps(totals.value))
 const hasData = computed(() => shownTotals.value.length > 0)
 
 const entries = computed<Entry[]>(() =>
-  shownTotals.value.map((total) => ({
-    key: total.app_id,
-    name: total.name,
-    seconds: total.duration,
+  splitRows(shownTotals.value).map((part) => ({
+    key: part.key,
+    name: part.name,
+    seconds: part.rows.reduce((sum, total) => sum + total.duration, 0),
   })),
 )
 </script>
