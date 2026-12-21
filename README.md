@@ -81,9 +81,10 @@ console window, at every logon:
 They run their own copy of the code: `%LOCALAPPDATA%\GameTracker\app` (`-AppDir` to
 change), a git worktree of this repo at `origin/main`. Checking out a branch here never
 changes what they run. Each run of the script deploys: it moves that worktree to the
-latest `origin/main`, backs up the DB (`database.snapshot`), installs `requirements.txt`,
-builds its frontend and restarts both tasks. It borrows this checkout's `.venv` and
-`frontend/node_modules`.
+latest `origin/main`, then runs that worktree's copy of the script, which backs up the DB
+(`database.snapshot`), installs `requirements.txt`, builds its frontend and restarts both
+tasks. So the deploy steps are main's, even from an old checkout. It borrows this
+checkout's `.venv` and `frontend/node_modules`.
 
 Each task is re-triggered every 5 minutes, which relaunches its process if it crashed.
 No admin rights needed. Re-run the script after a merge, or after moving the project,
