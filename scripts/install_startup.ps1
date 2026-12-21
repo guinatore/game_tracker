@@ -38,6 +38,7 @@ $ServerTaskName = "GameTrackerServer"  # Must match STARTUP_TASK_NAME in backend
 # Passed explicitly so the task's command line shows it. Must match SERVER_PORT
 # in database/config.py, which a terminal run and the tray's Game Tracker item use.
 $ServerPort = 8765
+$DeployLogMaxBytes = 1000000  # As the poller's and the server's (database/logging_setup.py)
 
 $IsAppDirCopy = [bool]$ProjectRoot
 if (-not $IsAppDirCopy) { $ProjectRoot = Split-Path -Parent $PSScriptRoot }
@@ -55,7 +56,9 @@ function Invoke-Native([scriptblock]$Command) {
     # A command that cannot start (not installed, wrong path) sets no exit code,
     # and "Continue" lets it pass: clear the code first, so that fails too.
     $global:LASTEXITCODE = $null
-    & $Command
+    # Through PowerShell, so that the deploy log records it: Start-Transcript misses what a
+    # program writes straight to the console.
+    & $Command 2>&1 | ForEach-Object { "$_" } | Out-Host
     $ExitCode = $global:LASTEXITCODE
     if ($null -eq $ExitCode) { throw "Could not run: $Command" }
     if ($ExitCode -ne 0) { throw "Failed (exit code $ExitCode): $Command" }
@@ -93,19 +96,41 @@ if (-not (Test-Path (Join-Path $ProjectRoot "frontend\node_modules"))) {
 
 # This checkout's copy: deploy origin/main to its own worktree, detached (a branch can
 # only be checked out in one worktree, and main may be checked out here), then hand
-# over to that worktree's copy of this script for the rest.
+# over to that worktree's copy of this script for the rest. Everything from here is
+# appended to deploy.log, which outlives the window.
 if (-not $IsAppDirCopy) {
-    Invoke-Native { git -C $ProjectRoot fetch --quiet origin }
-    if (-not (Test-Path $AppDir)) {
-        Invoke-Native { git -C $ProjectRoot worktree add --quiet --detach $AppDir origin/main }
-    } else {
-        if (git -C $AppDir status --porcelain) {
-            throw "$AppDir has local changes. It only runs origin/main: discard them, then re-run."
-        }
-        Invoke-Native { git -C $AppDir checkout --quiet --detach origin/main }
+    $DeployLog = Join-Path $DataDir "logs\deploy.log"
+    New-Item -ItemType Directory -Force (Split-Path $DeployLog) | Out-Null
+    # Past the size, a new log starts: the previous one is kept as deploy.log.1.
+    if ((Test-Path $DeployLog) -and (Get-Item $DeployLog).Length -gt $DeployLogMaxBytes) {
+        Move-Item -Force $DeployLog "$DeployLog.1"
     }
-    Write-Host "Deployed origin/main ($(git -C $AppDir log -1 --format='%h %s')) to $AppDir."
-    & (Join-Path $AppDir "scripts\install_startup.ps1") -DataDir $DataDir -AppDir $AppDir -ProjectRoot $ProjectRoot
+    Start-Transcript -Append -Path $DeployLog | Out-Null
+    try {
+        # git writes a subject in UTF-8, PowerShell reads it in the console's code page
+        # (850 here, which garbles every non-ASCII character): git re-encodes it to that
+        # code page.
+        $SubjectEncoding = "--encoding=$([Console]::OutputEncoding.WebName)"
+        Write-Host "Checkout: $ProjectRoot at $(git -C $ProjectRoot log -1 $SubjectEncoding --format='%h %s')"
+        Invoke-Native { git -C $ProjectRoot fetch --quiet origin }
+        if (-not (Test-Path $AppDir)) {
+            Invoke-Native { git -C $ProjectRoot worktree add --quiet --detach $AppDir origin/main }
+        } else {
+            if (git -C $AppDir status --porcelain) {
+                throw "$AppDir has local changes. It only runs origin/main: discard them, then re-run."
+            }
+            Invoke-Native { git -C $AppDir checkout --quiet --detach origin/main }
+        }
+        Write-Host "Deployed origin/main ($(git -C $AppDir log -1 $SubjectEncoding --format='%h %s')) to $AppDir."
+        & (Join-Path $AppDir "scripts\install_startup.ps1") -DataDir $DataDir -AppDir $AppDir -ProjectRoot $ProjectRoot
+    } catch {
+        # Written while the transcript runs: PowerShell shows an uncaught error only once
+        # the script has ended.
+        Write-Host ($_ | Out-String)
+        throw
+    } finally {
+        Stop-Transcript | Out-Null
+    }
     return
 }
 
@@ -181,5 +206,5 @@ Write-Host "Both restarted, and start at every logon."
 Write-Host "Dashboard:      http://localhost:$ServerPort"
 Write-Host "Code:           $AppDir"
 Write-Host "Data folder:    $DataDir"
-Write-Host "Logs:           $DataDir\logs\poller.log, $DataDir\logs\server.log"
+Write-Host "Logs:           $DataDir\logs\poller.log, server.log and deploy.log"
 Write-Host "Check they run: Get-ScheduledTask GameTracker*  (State: Running)"

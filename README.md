@@ -64,7 +64,9 @@ by `--data-dir` or the `GAME_TRACKER_DATA_DIR` env variable (poller and server).
   DB never replaces a healthy backup (`database/snapshot.py`).
 - Logs: `<data folder>\logs\poller.log` and `server.log` (prod server only, the dev server
   logs to its terminal), info level and above. The per-poll debug output only shows
-  in a terminal.
+  in a terminal. `deploy.log`: every run of `install_startup.ps1`, the checkout it ran
+  from, the commit it deployed, the backup and the error that stopped it. The poller logs
+  the commit it runs at each start.
 
 - Browse another instance's data from a dev backend:
   `python -m backend.server --dev --data-dir "<data folder>"`
@@ -88,7 +90,8 @@ checkout's `.venv` and `frontend/node_modules`.
 
 Each task is re-triggered every 5 minutes, which relaunches its process if it crashed.
 No admin rights needed. Re-run the script after a merge, or after moving the project,
-`-Uninstall` to remove both tasks and the worktree.
+`-Uninstall` to remove both tasks and the worktree. `git pull` this checkout first: the
+script's first part, which starts `deploy.log`, and the frontend's packages come from it.
 
 This is the real instance: its data folder is `%LOCALAPPDATA%\GameTracker`
 (`-DataDir` to change, applies to both tasks), so a dev poller and dev server run
