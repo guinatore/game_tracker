@@ -90,7 +90,7 @@ function share(seconds: number): string {
     <ul class="distribution__legend" @mouseleave="hoveredSlice = undefined">
       <li
         v-for="(slice, index) in slices"
-        :key="slice.appId ?? OTHER_LABEL"
+        :key="slice.key ?? OTHER_LABEL"
         class="distribution__item"
         :class="{ 'distribution__item--hovered': hoveredSlice === index }"
         @mouseenter="hoveredSlice = index"

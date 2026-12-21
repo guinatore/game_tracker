@@ -50,9 +50,9 @@ interface Span {
 const lanes = computed(() => {
   const apps = data.value?.apps ?? []
   const { named } = rankEntries(
-    apps.map((app) => ({ appId: app.app_id, name: app.name, seconds: app.duration })),
+    apps.map((app) => ({ key: app.app_id, name: app.name, seconds: app.duration })),
   )
-  const colors = new Map(named.map((entry) => [entry.appId, entry.color]))
+  const colors = new Map(named.map((entry) => [entry.key, entry.color]))
   return new Map(
     apps.map((app) => [app.app_id, { name: app.name, color: colors.get(app.app_id) ?? chartTheme().other }]),
   )

@@ -9,7 +9,6 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import PanelState from '@/components/ui/PanelState.vue'
 import { fetchApps, fetchTags } from '@/api/client'
 import type { AppListItem, AppTotal, Tag } from '@/api/types'
-import type { Entry } from '@/charts/slices'
 import { useDropdown } from '@/composables/useDropdown'
 import { useFilters } from '@/composables/useFilters'
 import { formatShort } from '@/utils/format'
@@ -30,7 +29,7 @@ const tags = ref<Tag[]>([])
 const error = ref<Error>()
 
 /* The most time first. Equal times keep /api/apps' order, by name: sort() is stable. */
-const listed = computed<Entry[]>(() => {
+const listed = computed<{ appId: number; name: string; seconds: number }[]>(() => {
   const seconds = new Map(props.totals.map((total) => [total.app_id, total.duration]))
   return apps.value
     .map((app) => ({ appId: app.app_id, name: app.name, seconds: seconds.get(app.app_id) ?? 0 }))

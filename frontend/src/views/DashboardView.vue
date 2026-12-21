@@ -25,7 +25,7 @@ const hasData = computed(() => shownTotals.value.length > 0)
 
 const entries = computed<Entry[]>(() =>
   shownTotals.value.map((total) => ({
-    appId: total.app_id,
+    key: total.app_id,
     name: total.name,
     seconds: total.duration,
   })),
