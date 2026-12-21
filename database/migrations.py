@@ -480,11 +480,14 @@ MIGRATIONS = [
         """,
     ),
     Migration(
-        # The PK (app_id, tag_group_id) ensures an app has at most one tag per group. tag_id points at the tag of this group.
-        # app_tag.tag_group_id exists only for that PK check, since it's already known by tag.
-        # The foreign key ensures that the app_tag's tag_group_id is consistent with the tag one.
-        # A foreign key needs a unique index on the columns it points to: tag_group_tag is there for that.
-        # Backfill : an app with two tags of one group keeps the lowest id (oldest, i.e default ones come first)
+        # The PK (app_id, tag_group_id) ensures an app has at most one tag per group.
+        # tag_id points at the tag of this group. app_tag.tag_group_id exists only for
+        # that PK check, since it's already known by tag. The foreign key states that
+        # the app_tag's tag_group_id is consistent with the tag one: foreign_keys is
+        # off, so scripts/migration_diff.py checks it. A foreign key needs a unique
+        # index on the columns it points to: tag_group_tag is there for that. Backfill :
+        # an app with two tags of one group keeps the lowest id (oldest, i.e default
+        # ones come first)
         "app_tag: at most one tag per app and group",
         """
         CREATE UNIQUE INDEX tag_group_tag ON tag (tag_group_id, id);
