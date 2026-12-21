@@ -6,9 +6,10 @@ DB and the tray icon, then runs the poll loop (poller/poller.py).
 import argparse
 import logging
 import os
+import subprocess
 import sys
 
-from database.config import DATA_DIR_ENV_VAR, DEV_SERVER_PORT, data_dir
+from database.config import DATA_DIR_ENV_VAR, DEV_SERVER_PORT, PROJECT_ROOT, data_dir
 from database.logging_setup import setup_logging
 from poller.lock import acquire_single_instance_lock
 from poller.notify import ServerNotifier
@@ -59,6 +60,28 @@ def acquire_lock_or_exit():
     return lock
 
 
+def _code_commit() -> str:
+    """
+    The commit of the code this poller runs, its hash and subject as git gives them:
+    "55857b0 feat(scripts) : Deploy script runs its latest version (#188)". In prod, the
+    origin/main the last deploy checked out (scripts/install_startup.ps1).
+    """
+    try:
+        return subprocess.run(
+            ["git", "-C", PROJECT_ROOT, "log", "-1", "--format=%h %s"],
+            capture_output=True,
+            # git writes a subject in UTF-8; Python's default here is cp1252.
+            encoding="utf-8",
+            check=True,
+            # The startup task runs pythonw, which has no console: git would open one.
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        ).stdout.strip()
+    # Logged, not raised: an unknown commit isn't worth stopping the tracking.
+    except (OSError, subprocess.CalledProcessError) as error:
+        logger.error(f"Could not read the code's commit: {error}")
+        return "unknown"
+
+
 def start_tray(tracking: TrackingEvent):
     """Show the tray icon and return it, or None if it fails: the icon is optional."""
     try:
@@ -83,7 +106,7 @@ def main():
     logger.info(f"Attempting to start poller, data folder: {data_dir()}")
 
     lock = acquire_lock_or_exit()  # Held until main() returns.
-    logger.info("Starting poller")
+    logger.info(f"Starting poller, code at {_code_commit()}")
     prepare_database()
     # Set while tracking runs; the tray's Pause clears it. The server reads it.
     tracking = TrackingEvent(data_dir())

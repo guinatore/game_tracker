@@ -316,8 +316,8 @@ frontend change "looks the same", and open the saved PNGs yourself (in
 data moves between the two screenshots (timers, today's totals, the cat): differences
 there are expected.
 
-After a deploy with a migration, check `<data folder>\logs\poller.log` and the
-`schema_migration` table of the prod DB.
+After a deploy with a migration, check `<data folder>\logs\deploy.log`, `poller.log`
+and the `schema_migration` table of the prod DB.
 
 A script that drives a headless Edge closes it with `Browser.close` and loads its
 pages in the tab Edge opens at start, as `inspect.mjs` and `screenshot_diff.py` do.
