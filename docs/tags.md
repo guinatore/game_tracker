@@ -18,8 +18,10 @@ Decided:
   the groups.
 - **Each tag is in a tag group** (2026-12-20, `docs/tag-groups.md`). The default tags
   are in the default group, Category.
-- **Two tables**: `tag (id, name, default_key)` and `app_tag (app_id, tag_id)`, the
-  pair as primary key, both ids declared as references. Not a JSON array on `app`: renaming a tag is
+- **Two tables**: `tag (id, name, default_key, color, tag_group_id)` and `app_tag
+  (app_id, tag_group_id, tag_id)`, with `(app_id, tag_group_id)` as primary key: at
+  most one tag per app and group. `app_tag` declares references to the app and to the
+  tag's `(tag_group_id, id)`, so the group it repeats is the tag's. Not a JSON array on `app`: renaming a tag is
   one row, and `scripts/migration_diff.py` counts the `app_tag` rows pointing to no app
   or tag (SQLite doesn't enforce references here: `foreign_keys` is off). An id inside
   JSON can't be checked that way.

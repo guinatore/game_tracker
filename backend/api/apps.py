@@ -207,8 +207,9 @@ def set_app_display_name(app_id: int, update: DisplayNameUpdate):
 @router.put("/apps/{app_id}/tags/{tag_id}", status_code=204)
 def add_app_tag(app_id: int, tag_id: int):
     """
-    Give an app a tag. Returns no content, 404 when the app or the tag doesn't
-    exist. Waits for the poller's writes (docs/apps.md).
+    Give an app a tag, in place of the one it had in the tag's group. Returns no
+    content, 404 when the app or the tag doesn't exist. Waits for the poller's writes
+    (docs/apps.md).
     """
     with get_database_connection() as connection:
         # SQLite doesn't check app_tag's references here (docs/tags.md).
@@ -216,8 +217,9 @@ def add_app_tag(app_id: int, tag_id: int):
         check_existence(connection, "tag", tag_id)
         connection.execute(
             """
-            insert into app_tag (app_id, tag_id) values (:app_id, :tag_id)
-            on conflict do nothing
+            insert into app_tag (app_id, tag_group_id, tag_id)
+            select :app_id, tag_group_id, id from tag where id = :tag_id
+            on conflict (app_id, tag_group_id) do update set tag_id = excluded.tag_id
             """,
             {"app_id": app_id, "tag_id": tag_id},
         )

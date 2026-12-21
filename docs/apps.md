@@ -273,8 +273,8 @@ ids of its tags, whose names `GET /api/tags` gives.
 `PUT /api/apps/{app_id}/display-name` with `{"display_name": "..."}` sets the name,
 trimmed by pydantic like a tag's name: tabs and non-breaking spaces go too, where SQLite's
 `trim()` removes only spaces. `null`, a blank name or the default name removes it.
-`PUT /api/apps/{app_id}/tags/{tag_id}` gives the app a tag, `DELETE` on the same path
-takes it off: each tick in the Apps page is one call, so two quick ticks can't undo each
+`PUT /api/apps/{app_id}/tags/{tag_id}` gives the app a tag, in place of the one it had in
+the tag's group (`docs/tag-groups.md`), `DELETE` on the same path takes it off: each tick in the Apps page is one call, so two quick ticks can't undo each
 other. Adding a tag the app has, or removing one it hasn't, changes nothing. All three
 return no content (204), and 404 for an unknown app or tag. They and the tags' routes
 (`docs/tags.md`) are the server's only writes: SQLite lets one connection write at a
