@@ -37,6 +37,9 @@ $ServerPort = 8765
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $AppDir = [IO.Path]::GetFullPath($AppDir).TrimEnd('\')
+# Absolute, and no trailing backslash: in a Windows command line `\"` is an
+# escaped quote, so "D:\data\" would swallow the closing quote of --data-dir.
+$DataDir = [IO.Path]::GetFullPath($DataDir).TrimEnd('\')
 $AppNodeModules = Join-Path $AppDir "frontend\node_modules"
 
 # Native commands do not stop the script on failure, even with "Stop": check each one.
@@ -96,6 +99,13 @@ if (-not (Test-Path $AppDir)) {
 }
 Write-Host "Deployed origin/main ($(git -C $AppDir log -1 --format='%h %s')) to $AppDir."
 
+# Back up the DB first, before a later step can fail with the new code checked out: the
+# next logon would run it anyway. With the new code (-m runs -AppDir's), before pip: the
+# snapshot needs only the standard library and pywin32. The old poller still runs: a
+# failure stops the deploy before anything is restarted.
+Push-Location $AppDir
+try { Invoke-Native { & (Join-Path $ProjectRoot ".venv\Scripts\python.exe") -m database.snapshot --data-dir $DataDir } } finally { Pop-Location }
+
 # The borrowed .venv gets main's requirements; already installed ones are skipped.
 Invoke-Native { & (Join-Path $ProjectRoot ".venv\Scripts\python.exe") -m pip install --quiet --disable-pip-version-check -r (Join-Path $AppDir "requirements.txt") }
 if (-not (Test-Path $AppNodeModules)) {
@@ -103,15 +113,6 @@ if (-not (Test-Path $AppNodeModules)) {
 }
 Push-Location (Join-Path $AppDir "frontend")
 try { Invoke-Native { npm run build --silent } } finally { Pop-Location }
-
-# Absolute, and no trailing backslash: in a Windows command line `\"` is an
-# escaped quote, so "D:\data\" would swallow the closing quote of --data-dir.
-$DataDir = [IO.Path]::GetFullPath($DataDir).TrimEnd('\')
-
-# Back up the DB before the new code migrates it, with the new code (-m runs -AppDir's).
-# The old poller still runs: a failure stops the deploy before anything is restarted.
-Push-Location $AppDir
-try { Invoke-Native { & (Join-Path $ProjectRoot ".venv\Scripts\python.exe") -m database.snapshot --data-dir $DataDir } } finally { Pop-Location }
 
 $User = "$env:USERDOMAIN\$env:USERNAME"
 
