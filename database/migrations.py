@@ -481,11 +481,13 @@ MIGRATIONS = [
     ),
     Migration(
         # An app has at most one tag per group: the group is in the primary key, so the
-        # DB refuses a second one (docs/tag-groups.md). app_tag.tag_group_id repeats
-        # the tag's group for the key to hold it, and the reference to tag
-        # (tag_group_id, id) says the two agree: a reference needs a unique index on
-        # the columns it names. An app with two tags of one group keeps the oldest,
-        # the lowest id: the default tags come first. Prod had none (2026-12-18).
+        # DB refuses a second one (docs/tag-groups.md). app_tag.tag_group_id is there
+        # only for that check. The foreign key (tag_group_id, tag_id) -> tag
+        # (tag_group_id, id) states that a row's group is its tag's group: foreign_keys
+        # is off, so scripts/migration_diff.py checks it. A foreign key needs a unique
+        # index on the columns it points to: tag_group_tag. An app with two tags of
+        # one group keeps the oldest, the lowest id: the default tags come first. Prod
+        # had none (2026-12-18).
         "app_tag: at most one tag per app and group",
         """
         CREATE UNIQUE INDEX tag_group_tag ON tag (tag_group_id, id);
