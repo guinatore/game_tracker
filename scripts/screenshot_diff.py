@@ -25,6 +25,7 @@ import base64
 import contextlib
 import itertools
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -286,6 +287,9 @@ def main() -> None:
 
     # Deleted at exit: Edge writes tens of MB of profile.
     profile = tempfile.TemporaryDirectory(prefix="game-tracker-screenshots-profile-")
+    # Edge started with __COMPAT_LAYER set (VS Code has one, and passes it on) starts
+    # itself again without it and exits: close_browser() would then wait for a process
+    # that has already exited, and delete the profile while Edge still holds it.
     browser = subprocess.Popen(
         [
             args.browser or find_browser(),
@@ -298,6 +302,9 @@ def main() -> None:
         ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        env={
+            key: value for key, value in os.environ.items() if key != "__COMPAT_LAYER"
+        },
     )
     try:
         for _ in range(100):
