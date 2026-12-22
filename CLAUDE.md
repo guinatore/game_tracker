@@ -236,6 +236,9 @@ One word per concept, in code, comments, docs and commit messages.
   message is its subject line only, `type(scope) : subject` (`feat`, `fix`,
   `refactor`, `docs`; scopes `poller`, `backend`, `frontend`, `db`, `scripts`). The why
   goes in the review, not the commit.
+- Open a PR with `gh pr create --base main --fill-first`: the first commit's subject
+  becomes the title, and its empty body the PR's. `--body ""` fails in Windows
+  PowerShell 5.1, which drops an empty argument to a program.
 - Don't commit, push or merge unless asked; the maintainer reviews and squash-merges.
   "Don't touch anything" means answer only.
 - After a squash merge GitHub rebases the next stacked branches itself: fetch before a
