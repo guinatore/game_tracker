@@ -26,7 +26,7 @@ at each opening. */
 const apps = ref<AppListItem[]>([])
 const error = ref<Error>()
 
-/* The group whose tags the list shows: the default one, which /api/tag-groups lists first. */
+/* The group shown in the list: the default one, listed first by /api/tag-groups. */
 const shownGroup = computed(() => props.groups[0])
 
 /* The most time first. Equal times keep /api/apps' order, by name: sort() is stable. */
@@ -66,8 +66,8 @@ const sections = computed(() => {
     }))
 })
 
-/* The choice: the shown group's tags whose apps are all ticked, as chips, then the other
-ticked apps. */
+/* The choice: the tags of the shown group with all their apps ticked, as chips, then the
+other ticked apps. */
 const chosenTags = computed(() =>
   sections.value.filter((section) => section.tagId !== null && section.chosen === section.apps.length),
 )
