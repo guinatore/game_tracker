@@ -17,7 +17,7 @@ const popoverId = useId()
 const { onToggle } = useDropdown()
 const { error, send } = useWrite(() => emit('changed'))
 
-const appTag = computed(() => props.group.tags.find((tag) => props.app.tag_ids.includes(tag.tag_id)))
+const appTag = computed(() => props.group.tags.find((tag) => tag.app_ids.includes(props.app.app_id)))
 
 function removeTag(): void {
   if (appTag.value) send(removeAppTag(props.app.app_id, appTag.value.tag_id))
