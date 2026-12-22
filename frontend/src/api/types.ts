@@ -55,7 +55,7 @@ export interface AppListItem extends AppRef {
   /** The name a person chose, null when they didn't. */
   display_name: string | null
   exe_path: string | null
-  /** The ids of its tags: their names are in GET /api/tags. */
+  /** The ids of its tags: their names are in GET /api/tag-groups. */
   tag_ids: number[]
   /** The poller's last update of the app's sessions. null when it has none. */
   last_seen_at: string | null
