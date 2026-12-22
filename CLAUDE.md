@@ -241,6 +241,8 @@ One word per concept, in code, comments, docs and commit messages.
 - After a squash merge GitHub rebases the next stacked branches itself: fetch before a
   force-push, and lease on the freshly fetched SHA
   (`--force-with-lease=branch:<sha>`).
+- A commit that only rewords or reformats goes in `.git-blame-ignore-revs` once it
+  is merged: its SHA on main, as the squash merge makes a new one.
 - **When asked a question, answer it** (with your opinion and the trade-off) before
   changing code. Challenge a choice when you disagree.
 - **Ask before installing or downloading anything**, with its size. Don't disturb running
