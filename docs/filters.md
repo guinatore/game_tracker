@@ -52,9 +52,10 @@ all.
   is not a tag, but its checkbox works the same.
 - **One series per app**, also when a tag is chosen: to compare the games with each
   other. A series per tag is the next section.
-- **The button shows the choice** in the shown group: its tags with all their apps
-  ticked, as chips, then the other ticked apps. Showing another group keeps the ticked
-  apps (2026-12-20).
+- **The button shows what is ticked.** A tag of the list's group (above) shows as one
+  chip when all its apps are ticked. Each other ticked app shows with its icon and name.
+  Picking another group in the list keeps the same apps ticked: only the chips change
+  (2026-12-20).
 - **Every app is listed**, sorted by its time in the period, those with none dimmed at
   the end. A chosen app stays listed when the period changes, so it can be unticked.
 - Open: **a search box**. Prod has 55 apps.
