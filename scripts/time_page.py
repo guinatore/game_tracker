@@ -29,7 +29,6 @@ last (2026-12-21: 570 ms of work run first, 301 ms run last, on the same build).
 import argparse
 import json
 import statistics
-import time
 from collections import defaultdict
 from collections.abc import Callable
 
@@ -79,8 +78,6 @@ def _timed(page: Page, start: Callable[[], float]) -> dict[str, float]:
     """
     work_before = _work_ms(page)
     since = start()
-    # The step's requests may not have started yet: settle waits QUIET_S anyway.
-    page.last_activity = time.monotonic()
     page.settle()
     return {**page.evaluate(TIMINGS % since), "work": _work_ms(page) - work_before}
 

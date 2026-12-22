@@ -139,7 +139,9 @@ class Page(contextlib.ExitStack):
                     print(f"  {now - request[1]:.2f}s {request[0]}")
 
     def settle(self) -> None:
-        """Wait until no request has been in flight for QUIET_S."""
+        """Wait until no request has been in flight for QUIET_S since the call."""
+        # What the caller just started may not have sent its requests yet.
+        self.last_activity = time.monotonic()
         deadline = time.monotonic() + TIMEOUT_S
         while time.monotonic() < deadline:
             if not self.in_flight and time.monotonic() - self.last_activity >= QUIET_S:
@@ -168,8 +170,6 @@ class Page(contextlib.ExitStack):
                 button="left",
                 clickCount=1,
             )
-        # The click's requests may not have started yet: settle waits QUIET_S anyway.
-        self.last_activity = time.monotonic()
         self.settle()
         self.__fit_to_page()
 
