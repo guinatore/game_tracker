@@ -1,0 +1,6 @@
+# Commits git blame skips: rewordings and reformatting that change no behaviour.
+# GitHub reads this file by itself. For a local git blame, once per clone:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# docs : a comment names the thing, then what happens to it (#208)
+530283f19f7f030033082321c6b3e57563d3d3fb
