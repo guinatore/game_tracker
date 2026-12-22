@@ -13,6 +13,12 @@ body {
   min-height: 100%;
 }
 
+/* The scrollbar's room is kept on short pages too, so a page that grows past the window
+(a list that loads) doesn't move the centred content sideways. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background: var(--surface-page);
   color: var(--text-primary);
