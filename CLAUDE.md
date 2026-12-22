@@ -310,9 +310,10 @@ cd frontend; npm run inspect
 .venv\Scripts\python.exe -m scripts.simulate_year
 
 # Each endpoint's time and response size on the simulated year: before and after a
-# change (--compare), or for a new endpoint. How to read them and how long a run takes:
-# the script's docstring. Estimate it first; a change that may be slow starts with
-# --runs 1 --rounds 1.
+# change (--compare), or for a new endpoint. An MR that adds, removes or changes an
+# endpoint the pages call (its path, its parameters) updates the script's _calls() too.
+# How to read them and how long a run takes: the script's docstring. Estimate it first;
+# a change that may be slow starts with --runs 1 --rounds 1.
 .venv\Scripts\python.exe -m scripts.time_endpoints --compare origin/main
 
 # The tag colours of tokens.css, in every theme: inside sRGB, and readable on a chip.
