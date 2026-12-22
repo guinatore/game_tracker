@@ -38,7 +38,7 @@ function removeTag(): void {
     <!-- A radio's change fires only when it becomes the checked one. -->
     <label class="dropdown__option">
       <input type="radio" :name="popoverId" :checked="!appTag" @change="removeTag" />
-      None
+      <span class="muted">None</span>
     </label>
     <label v-for="tag in group.tags" :key="tag.tag_id" class="dropdown__option">
       <input
