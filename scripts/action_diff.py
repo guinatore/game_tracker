@@ -24,7 +24,7 @@ from scripts.migration_diff import get_broken_foreign_keys, get_tables, print_ch
 Tables = dict[str, tuple[list[str], dict[int, tuple]]]
 
 
-def _read(path: str) -> tuple[Tables, Counter[str]]:
+def read_tables(path: str) -> tuple[Tables, Counter[str]]:
     """Every row of every table, and the rows pointing to no row, read-only."""
     uri = f"{pathlib.Path(path).resolve().as_uri()}?mode=ro"
     with closing(sqlite3.connect(uri, uri=True)) as con:
@@ -41,7 +41,17 @@ def _show(value) -> str:
     return f"<{len(value)} bytes>" if isinstance(value, bytes) else repr(value)
 
 
-def _print_table_changes(
+def get_table_changes(
+    before: dict[int, tuple], after: dict[int, tuple]
+) -> tuple[list[int], list[int], list[int]]:
+    """The rowids of a table's added, removed and changed rows."""
+    added = sorted(after.keys() - before.keys())
+    removed = sorted(before.keys() - after.keys())
+    changed = sorted(r for r in before.keys() & after.keys() if before[r] != after[r])
+    return added, removed, changed
+
+
+def print_table_changes(
     table: str,
     columns: list[str],
     before: dict[int, tuple],
@@ -49,9 +59,7 @@ def _print_table_changes(
     max_rows: int,
 ) -> None:
     """The table's added, removed and changed rows, max_rows of each kind."""
-    added = sorted(after.keys() - before.keys())
-    removed = sorted(before.keys() - after.keys())
-    changed = sorted(r for r in before.keys() & after.keys() if before[r] != after[r])
+    added, removed, changed = get_table_changes(before, after)
     if not (added or removed or changed):
         return
     print(
@@ -81,13 +89,13 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    before, broken = _read(args.db)
+    before, broken = read_tables(args.db)
     input("DB read. Do the action, then press Enter.")
-    after, new_broken = _read(args.db)
+    after, new_broken = read_tables(args.db)
     if (before, broken) == (after, new_broken):
         print("No row changed")
     for table, (columns, rows) in before.items():
-        _print_table_changes(table, columns, rows, after[table][1], args.max_rows)
+        print_table_changes(table, columns, rows, after[table][1], args.max_rows)
     print_changes(broken, new_broken, missing=0)
 
 

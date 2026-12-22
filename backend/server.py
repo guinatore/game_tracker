@@ -35,7 +35,11 @@ APP = "backend.main:app"
 GRACEFUL_SHUTDOWN_SECONDS = 1
 
 
-def run_server(port: int):
+def create_server(port: int) -> uvicorn.Server:
+    """
+    The app's server, not started. The scenarios in scripts/scenarios/ run it in a
+    thread.
+    """
     # After setup_logging, so a missing frontend build is logged.
     from backend.main import app
 
@@ -52,7 +56,7 @@ def run_server(port: int):
         access_log=False,
         timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
     )
-    uvicorn.Server(config).run()
+    return uvicorn.Server(config)
 
 
 def run_prod_server(port: int):
@@ -64,7 +68,7 @@ def run_prod_server(port: int):
     # No single-instance lock: SQLite queues the server's writes (docs/apps.md), and a busy
     # port refuses the bind.
     try:
-        run_server(port)
+        create_server(port).run()
     except SystemExit as exc:
         # uvicorn reports its own startup failures (port in use, ...) with a
         # one-line error then sys.exit(3). The traceback logged here chains to

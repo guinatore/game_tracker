@@ -159,8 +159,8 @@ class Page(contextlib.ExitStack):
         self.settle()
         self.__fit_to_page()
 
-    def click(self, x: int, y: int) -> None:
-        """Click at X,Y, wait for what it loads, then fit the viewport again."""
+    def click(self, x: int, y: int, settle: bool = True) -> None:
+        """Click at X,Y. With settle: wait for what it loads, fit the viewport again."""
         for event in ("mousePressed", "mouseReleased"):
             self.call(
                 "Input.dispatchMouseEvent",
@@ -170,6 +170,8 @@ class Page(contextlib.ExitStack):
                 button="left",
                 clickCount=1,
             )
+        if not settle:
+            return
         self.settle()
         self.__fit_to_page()
 

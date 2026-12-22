@@ -48,7 +48,8 @@ import subprocess
 import sys
 import tempfile
 import time
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
@@ -124,11 +125,14 @@ def _run(runs: int) -> Results:
     return results
 
 
-def _run_on_migrated_copy(source: str, runs: int) -> Results:
+@contextmanager
+def migrated_copy(source: str) -> Iterator[None]:
     """
-    _run() on a copy of the DB at `source`, migrated by the code this process imports.
-    The copy uses SQLite's backup API rather than database/snapshot.py's: on --compare,
-    this process imports a ref's database package, whose private helpers may differ.
+    A copy of the DB at `source` in a temporary data folder, migrated by the code this
+    process imports, deleted at exit. Sets GAME_TRACKER_DATA_DIR to that folder: the
+    code then reads the copy. The copy uses SQLite's backup API rather than
+    database/snapshot.py's: on --compare, this process imports a ref's database package,
+    whose private helpers may differ.
     """
     with tempfile.TemporaryDirectory() as folder:
         os.environ[DATA_DIR_ENV_VAR] = folder
@@ -139,6 +143,11 @@ def _run_on_migrated_copy(source: str, runs: int) -> Results:
             with closing(sqlite3.connect(database_path())) as copy:
                 original.backup(copy)
                 migrations.migrate(copy)
+        yield
+
+
+def _run_on_migrated_copy(source: str, runs: int) -> Results:
+    with migrated_copy(source):
         return _run(runs)
 
 
