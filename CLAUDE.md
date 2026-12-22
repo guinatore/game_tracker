@@ -256,6 +256,12 @@ foreground window, timing a query. Put it in `scripts/` and document it: in
 `README.md` if the maintainer would run it, here if it's for you. There are no tests
 yet, but unit and end-to-end tests are welcome.
 
+**Scripts follow the code**: an MR that changes what a script drives updates the
+script too. An endpoint the pages call (its path, its parameters): time_endpoints'
+`_calls()`. A table, or how its rows are made: `simulate_year`. A new control on a
+page: inspect.mjs's `STEPS`. The UI of a feature a scenario covers: the scenario, run
+before the MR.
+
 Run from the repo root, Windows paths (`.venv\Scripts\python.exe`).
 
 ```powershell
@@ -316,10 +322,9 @@ cd frontend; npm run inspect
 .venv\Scripts\python.exe -m scripts.simulate_year
 
 # Each endpoint's time and response size on the simulated year: before and after a
-# change (--compare), or for a new endpoint. An MR that adds, removes or changes an
-# endpoint the pages call (its path, its parameters) updates the script's _calls() too.
-# How to read them and how long a run takes: the script's docstring. Estimate it first;
-# a change that may be slow starts with --runs 1 --rounds 1.
+# change (--compare), or for a new endpoint. How to read them and how long a run takes:
+# the script's docstring. Estimate it first; a change that may be slow starts with
+# --runs 1 --rounds 1.
 .venv\Scripts\python.exe -m scripts.time_endpoints --compare origin/main
 
 # The tag colours of tokens.css, in every theme: inside sRGB, and readable on a chip.
