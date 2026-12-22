@@ -62,14 +62,12 @@ async function create(input: HTMLInputElement): Promise<void> {
     </div>
     <div class="tag-group__list">
       <TagRow v-for="tag in group.tags" :key="tag.tag_id" :tag="tag" :apps="apps" @changed="emit('changed')" />
-      <div class="tag-group__new">
-        <input
-          class="field"
-          placeholder="New tag"
-          :aria-label="`New tag in ${group.name}`"
-          @change="create($event.target as HTMLInputElement)"
-        />
-      </div>
+      <input
+        class="field tag-group__new"
+        placeholder="New tag"
+        :aria-label="`New tag in ${group.name}`"
+        @change="create($event.target as HTMLInputElement)"
+      />
     </div>
   </section>
 </template>
@@ -95,15 +93,8 @@ colour, the name, the app count, the apps, the delete button. */
 }
 
 .tag-group__new {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: subgrid;
-  align-items: center;
+  grid-column: 2;
   margin-top: var(--space-3);
   font-size: 14px;
-}
-
-.tag-group__new > .field {
-  grid-column: 2;
 }
 </style>
