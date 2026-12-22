@@ -256,11 +256,17 @@ foreground window, timing a query. Put it in `scripts/` and document it: in
 `README.md` if the maintainer would run it, here if it's for you. There are no tests
 yet, but unit and end-to-end tests are welcome.
 
-**Scripts follow the code**: an MR that changes what a script drives updates the
-script too. An endpoint the pages call (its path, its parameters): time_endpoints'
-`_calls()`. A table, or how its rows are made: `simulate_year`. A new control on a
-page: inspect.mjs's `STEPS`. The UI of a feature a scenario covers: the scenario, run
-before the MR.
+**Scripts follow the code**: an MR updates every script its change affects, so each
+one still runs and still covers what it is for. Which change touches which script:
+- an endpoint the pages call (its path, its parameters): time_endpoints' `_calls()`;
+- a table or a column, or how its rows are made: `simulate_year`, so the simulated
+  year holds the rows prod would;
+- a page, or a control on one: inspect.mjs's `STEPS`, and for a page `PAGES`
+  (screenshot_diff, time_page);
+- the UI of a feature a scenario covers: the scenario, run before the MR;
+- a startup task, or a step the deploy needs: `install_startup.ps1`.
+
+`action_diff` and `migration_diff` read every table, so a new one needs nothing.
 
 Run from the repo root, Windows paths (`.venv\Scripts\python.exe`).
 
