@@ -106,7 +106,7 @@ def main() -> None:
     hovers, clicks = _points_by_page(args.hover), _points_by_page(args.click)
     args.out.mkdir(parents=True, exist_ok=True)
 
-    with launched_browser(args.browser):
+    with launched_browser(args.browser) as devtools_port:
         for name in args.pages:
             shots = [(name, None)] + [
                 (f"{name}_hover{i + 1}", point)
@@ -121,7 +121,7 @@ def main() -> None:
             ):
                 if args.verbose:
                     print(f"{name} on :{port}")
-                with Page(width, height, args.verbose) as page:
+                with Page(devtools_port, width, height, args.verbose) as page:
                     page.open(f"http://localhost:{port}/{PAGES[name]}")
                     for point in clicks.get(name, []):
                         page.click(*point)
