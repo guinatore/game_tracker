@@ -50,7 +50,7 @@ export function resolveRange(period: PeriodKey, now: Date = new Date()): DateRan
 
 /* Module-scoped state: one filter object shared by every widget. */
 const period = ref<PeriodKey>('today')
-/* The apps the Dashboard shows, by app_id. Empty: every app. Not saved, like the period. */
+/* The apps shown on the Dashboard, by app_id. Empty: every app. Not saved, like the period. */
 const chosenAppIds = ref<number[]>([])
 
 /*

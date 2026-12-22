@@ -213,6 +213,9 @@ One word per concept, in code, comments, docs and commit messages.
 ## Comments, docstrings, docs
 - **Simple words, short sentences.** If a sentence needs rereading, rewrite it. Name the
   thing ("the stream", "the poller's last poll") rather than "it".
+- **The noun, then what happens to it**: "the group shown in the list", "the apps kept
+  by the filter", not "the group whose tags the list shows" or "the apps the filter
+  keeps". A clause whose subject comes between the noun and its verb is read twice.
 - **Say what the code does now**, not its history or what was removed.
 - **Don't comment code that reads well**, nor standard CSS or language features.
 - **One place per fact.** A docstring says what the function does and points to
