@@ -13,12 +13,13 @@ export interface Entry {
   seconds: number
 }
 
-/* A coloured entry. key null: the "Other" slice. */
+/* A coloured entry. key null: the "Other" slice, and `folded` the entries it sums. */
 export interface Slice {
   key: Entry['key'] | null
   name: string
   seconds: number
   color: string
+  folded?: Entry[]
 }
 
 export interface RankedEntries {
@@ -61,6 +62,7 @@ export function toSlices(entries: Entry[], maxNamed = SERIES_COUNT): Slice[] {
       name: OTHER_LABEL,
       seconds: rest.reduce((sum, entry) => sum + entry.seconds, 0),
       color: chartTheme().other,
+      folded: rest,
     },
   ]
 }

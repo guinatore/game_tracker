@@ -23,6 +23,11 @@ and its row is highlighted.
 */
 const hoveredSlice = ref<number>()
 
+/* "Other" is last when there is one: a click on its row lists the entries it sums. */
+const other = computed(() => slices.value.at(-1)?.folded)
+const otherIndex = computed(() => slices.value.length - 1)
+const isOtherOpen = ref(false)
+
 const chartData = computed<ChartData<'doughnut'>>(() => ({
   labels: slices.value.map((slice) => slice.name),
   datasets: [
@@ -75,7 +80,7 @@ function share(seconds: number): string {
 </script>
 
 <template>
-  <div class="distribution">
+  <div class="distribution" :class="{ 'distribution--open': isOtherOpen && other }">
     <div class="distribution__chart">
       <Doughnut :data="chartData" :options="chartOptions" />
       <div class="distribution__center">
@@ -96,10 +101,33 @@ function share(seconds: number): string {
         @mouseenter="hoveredSlice = index"
       >
         <span class="distribution__swatch" :style="{ background: slice.color }" aria-hidden="true" />
-        <span class="distribution__name" :title="slice.name">{{ slice.name }}</span>
+        <button
+          v-if="slice.folded"
+          type="button"
+          class="distribution__name distribution__toggle"
+          :aria-expanded="isOtherOpen"
+          @click="isOtherOpen = !isOtherOpen"
+        >
+          {{ slice.name }} {{ isOtherOpen ? '▾' : '▸' }}
+        </button>
+        <span v-else class="distribution__name" :title="slice.name">{{ slice.name }}</span>
         <span class="distribution__value">{{ formatShort(slice.seconds) }}</span>
         <span class="distribution__share">{{ share(slice.seconds) }}</span>
       </li>
+      <!-- Part of the "Other" slice: hovering one highlights it. -->
+      <template v-if="isOtherOpen">
+        <li
+          v-for="entry in other"
+          :key="entry.key"
+          class="distribution__item distribution__item--folded"
+          @mouseenter="hoveredSlice = otherIndex"
+        >
+          <span />
+          <span class="distribution__name" :title="entry.name">{{ entry.name }}</span>
+          <span class="distribution__value">{{ formatShort(entry.seconds) }}</span>
+          <span class="distribution__share">{{ share(entry.seconds) }}</span>
+        </li>
+      </template>
     </ul>
   </div>
 </template>
@@ -121,6 +149,16 @@ function share(seconds: number): string {
 .distribution__chart {
   position: relative;
   height: 240px;
+}
+
+/* A long legend: the chart stays at its top and in sight while the page scrolls. */
+.distribution--open {
+  align-items: start;
+}
+
+.distribution--open .distribution__chart {
+  position: sticky;
+  top: var(--space-4);
 }
 
 .distribution__chart canvas {
@@ -171,7 +209,8 @@ function share(seconds: number): string {
   font-size: 13px;
 }
 
-.distribution__item--hovered {
+.distribution__item--hovered,
+.distribution__item--folded:hover {
   background: var(--surface-hover);
 }
 
@@ -186,6 +225,19 @@ function share(seconds: number): string {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.distribution__toggle {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.distribution__item--folded .distribution__name {
+  padding-left: var(--space-3);
 }
 
 .distribution__value {
