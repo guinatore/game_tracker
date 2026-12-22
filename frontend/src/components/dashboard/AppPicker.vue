@@ -30,9 +30,8 @@ const error = ref<Error>()
 const ALL_APPS_LABEL = 'All apps'
 
 /*
-The group whose tags the list shows: the one picked here, else the Dashboard's grouping,
-else the default group, which /api/tag-groups lists first. 'app' is no group: the apps
-alone.
+The group shown in the list: the one picked here, else the Dashboard's grouping, else
+the default group, listed first by /api/tag-groups. 'app' is no group: the apps alone.
 */
 const shownGroupId = ref<Breakdown>()
 const shownGroup = computed(() =>
@@ -82,8 +81,8 @@ const sections = computed(() => {
 })
 
 /*
-The choice: the shown group's tags whose apps are all ticked, as chips, then the other
-ticked apps. Another group shown keeps the ticked apps and redraws this.
+The choice: the tags of the shown group with all their apps ticked, as chips, then the
+other ticked apps. Another group shown keeps the ticked apps and redraws this.
 */
 const chosenTags = computed(() =>
   sections.value.filter((section) => section.tagId !== null && section.chosen === section.apps.length),

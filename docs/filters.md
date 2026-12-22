@@ -42,16 +42,17 @@ or when a response gets too large to send whole.
 ## The picker
 
 One dropdown, the apps grouped by their tag in one group: the Dashboard's grouping, else
-the default one (Category), or another picked in a dropdown at the top of the list. Ticking a tag ticks all its apps,
-unticking it unticks them all. A tag is ticked when all its apps are. The user sees what
-is included. "No grouping" in that dropdown lists the apps alone, under one "All apps"
-section whose checkbox ticks or unticks them all.
+the default one (Category), or another picked in a dropdown at the top of the list.
+Ticking a tag ticks all its apps, unticking it unticks them all. A tag is ticked when
+all its apps are. The user sees what is included. "No grouping" in that dropdown lists
+the apps alone, under one "All apps" section, with a checkbox that ticks or unticks them
+all.
 
 - **Apps with no tag** in the group have a section of their own, made by the frontend: it
   is not a tag, but its checkbox works the same.
 - **One series per app**, also when a tag is chosen: to compare the games with each
   other. A series per tag is the next section.
-- **The button shows the choice** in the shown group: its tags whose apps are all
+- **The button shows the choice** in the shown group: its tags with all their apps
   ticked, as chips, then the other ticked apps. Showing another group keeps the ticked
   apps (2026-12-20).
 - **Every app is listed**, sorted by its time in the period, those with none dimmed at
