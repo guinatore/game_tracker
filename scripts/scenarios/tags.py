@@ -439,8 +439,8 @@ def main() -> None:
         parser.error(f"no DB at {source}")
     print(source)
 
-    with migrated_copy(source), _served(), launched_browser():
-        with ClickPage(1400, 1000, verbose=False) as page:
+    with migrated_copy(source), _served(), launched_browser() as devtools_port:
+        with ClickPage(devtools_port, 1400, 1000, verbose=False) as page:
             checks = Checks(page)
             _click_through(page, checks)
     if checks.failures:

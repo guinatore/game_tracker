@@ -33,7 +33,6 @@ BROWSERS = [
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
 ]
-DEBUG_PORT = 9333
 # The page is ready once no request has been in flight for this long, which also
 # covers Chart.js's 1 s animation. The server events stream never ends: not counted.
 QUIET_S = 1.5
@@ -50,6 +49,17 @@ def find_browser() -> str:
     raise SystemExit("No Edge or Chrome found: pass --browser.")
 
 
+def _wait_for_devtools_port(profile: Path) -> int:
+    """The port Edge took: the first line of the DevToolsActivePort file it writes."""
+    deadline = time.monotonic() + TIMEOUT_S
+    while time.monotonic() < deadline:
+        # Not written yet, or not completely.
+        with contextlib.suppress(OSError, IndexError, ValueError):
+            return int((profile / "DevToolsActivePort").read_text().splitlines()[0])
+        time.sleep(0.1)
+    raise SystemExit(f"Edge did not open its DevTools port in {TIMEOUT_S}s.")
+
+
 class Page(contextlib.ExitStack):
     """
     The tab Edge opens at start, driven over its DevTools websocket. A context manager.
@@ -58,10 +68,10 @@ class Page(contextlib.ExitStack):
     entry in Alt+Tab (2026-12-14). inspect.mjs also keeps to the start tab.
     """
 
-    def __init__(self, width: int, height: int, verbose: bool):
+    def __init__(self, port: int, width: int, height: int, verbose: bool):
         super().__init__()
         targets = json.load(
-            urllib.request.urlopen(f"http://127.0.0.1:{DEBUG_PORT}/json/list")
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list")
         )
         start_tab = next(target for target in targets if target["type"] == "page")
         self.ws = self.enter_context(
@@ -184,9 +194,10 @@ class Page(contextlib.ExitStack):
 
 
 @contextlib.contextmanager
-def launched_browser(executable: str | None = None) -> Iterator[None]:
+def launched_browser(executable: str | None = None) -> Iterator[int]:
     """
-    A headless Edge (or Chrome) on DEBUG_PORT, with a profile deleted at exit.
+    A headless Edge (or Chrome), with a profile deleted at exit. Yields its DevTools
+    port, a free one Edge takes.
 
     Closed with Browser.close, as frontend/scripts/inspect.mjs does: killed, it leaves
     an entry in Alt+Tab, titled "Game Tracker", with no window behind it, until
@@ -203,7 +214,8 @@ def launched_browser(executable: str | None = None) -> Iterator[None]:
             "--headless=new",
             "--disable-gpu",
             "--hide-scrollbars",
-            f"--remote-debugging-port={DEBUG_PORT}",
+            # Port 0: Edge takes a free port and writes it to DevToolsActivePort.
+            "--remote-debugging-port=0",
             f"--user-data-dir={profile.name}",
             "about:blank",
         ],
@@ -213,21 +225,19 @@ def launched_browser(executable: str | None = None) -> Iterator[None]:
             key: value for key, value in os.environ.items() if key != "__COMPAT_LAYER"
         },
     )
+    port = None
     try:
-        for _ in range(100):
-            try:
-                urllib.request.urlopen(f"http://127.0.0.1:{DEBUG_PORT}/json/version")
-                break
-            except OSError:
-                time.sleep(0.1)
-        yield
+        port = _wait_for_devtools_port(Path(profile.name))
+        yield port
     finally:
-        with contextlib.suppress(OSError, WebSocketException):
-            version = json.load(
-                urllib.request.urlopen(f"http://127.0.0.1:{DEBUG_PORT}/json/version")
-            )
-            with connect(version["webSocketDebuggerUrl"]) as ws:
-                ws.send(json.dumps({"id": 1, "method": "Browser.close"}))
+        # None: Edge opened no DevTools port to send Browser.close to.
+        if port is not None:
+            with contextlib.suppress(OSError, WebSocketException):
+                version = json.load(
+                    urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version")
+                )
+                with connect(version["webSocketDebuggerUrl"]) as ws:
+                    ws.send(json.dumps({"id": 1, "method": "Browser.close"}))
         try:
             browser.wait(5)
         except subprocess.TimeoutExpired:

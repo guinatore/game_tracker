@@ -115,7 +115,10 @@ def main() -> None:
 
     steps = args.click or [LOAD]
     timings: dict[tuple[str, str], list[dict[str, float]]] = defaultdict(list)
-    with launched_browser(), Page(1400, 1000, verbose=False) as page:
+    with (
+        launched_browser() as devtools_port,
+        Page(devtools_port, 1400, 1000, verbose=False) as page,
+    ):
         page.call("Performance.enable")
         page.call("Page.addScriptToEvaluateOnNewDocument", source=LONG_TASKS)
         for round_number in range(args.runs + 1):
