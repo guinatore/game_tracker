@@ -32,7 +32,7 @@ import statistics
 from collections import defaultdict
 from collections.abc import Callable
 
-from scripts.screenshot_diff import PAGES, Page, headless_browser
+from scripts.headless_browser import PAGES, Page, launched_browser
 
 LOAD = "load"
 # Installed in each new document, before the page's own scripts.
@@ -115,7 +115,7 @@ def main() -> None:
 
     steps = args.click or [LOAD]
     timings: dict[tuple[str, str], list[dict[str, float]]] = defaultdict(list)
-    with headless_browser(), Page(1400, 1000, verbose=False) as page:
+    with launched_browser(), Page(1400, 1000, verbose=False) as page:
         page.call("Performance.enable")
         page.call("Page.addScriptToEvaluateOnNewDocument", source=LONG_TASKS)
         for round_number in range(args.runs + 1):
