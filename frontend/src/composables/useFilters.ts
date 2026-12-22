@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import type { BucketKey, DateRange, PeriodKey } from '@/api/types'
+import type { BucketKey, DateRange, PeriodKey, TagGroup } from '@/api/types'
 import type { Entry } from '@/charts/slices'
 import { addDays, startOfDay } from '@/utils/datetime'
 
@@ -48,10 +48,31 @@ export function resolveRange(period: PeriodKey, now: Date = new Date()): DateRan
   }
 }
 
+/*
+What the charts show the time of: each app, or each tag of one group, by its tag_group_id
+(docs/tag-groups.md).
+*/
+export type Breakdown = 'app' | number
+
+/* The apps with no tag in a group, in the picker and in the charts. */
+export const NO_TAG_LABEL = 'No tag'
+
+/*
+The part of a group an app's time counts in: its tag in the group, or no tag. An app has
+at most one tag per group, so the parts add up to the total. The only place that says
+which part an app is in.
+*/
+function tagOf(appId: number, group: TagGroup): { key: Entry['key']; name: string } {
+  const tag = group.tags.find((tag) => tag.app_ids.includes(appId))
+  return tag ? { key: tag.tag_id, name: tag.name } : { key: NO_TAG_LABEL, name: NO_TAG_LABEL }
+}
+
 /* Module-scoped state: one filter object shared by every widget. */
 const period = ref<PeriodKey>('today')
 /* The apps the Dashboard shows, by app_id. Empty: every app. Not saved, like the period. */
 const chosenAppIds = ref<number[]>([])
+/* Not saved either. */
+const breakdown = ref<Breakdown>('app')
 
 /*
 Ticks over when the local calendar day changes, so `range` recomputes and
@@ -104,11 +125,17 @@ export function useFilters() {
     return ids.length === 0 ? rows : rows.filter((row) => ids.includes(row.app_id))
   }
 
-  /* The rows by what the charts show: one part per app. */
-  function splitRows<T extends { app_id: number; name: string }>(rows: T[]) {
+  /* The group the charts are split by, undefined per app or when it was deleted. */
+  function chosenBreakdownGroup(groups: TagGroup[]): TagGroup | undefined {
+    return groups.find((group) => group.tag_group_id === breakdown.value)
+  }
+
+  /* The rows by what the charts show: one part per app, or per tag of the chosen group. */
+  function splitRows<T extends { app_id: number; name: string }>(rows: T[], groups: TagGroup[]) {
+    const group = chosenBreakdownGroup(groups)
     const parts = new Map<Entry['key'], { key: Entry['key']; name: string; rows: T[] }>()
     for (const row of rows) {
-      const part = { key: row.app_id, name: row.name }
+      const part = group ? tagOf(row.app_id, group) : { key: row.app_id, name: row.name }
       const known = parts.get(part.key)
       if (known) known.rows.push(row)
       else parts.set(part.key, { ...part, rows: [row] })
@@ -126,6 +153,8 @@ export function useFilters() {
     clearApps,
     keepChosenApps,
     emptyMessage,
+    breakdown,
+    chosenBreakdownGroup,
     splitRows,
   }
 }

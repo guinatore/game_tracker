@@ -4,7 +4,7 @@ import { Bar } from 'vue-chartjs'
 import type { ChartData, ChartOptions, TooltipItem } from 'chart.js'
 import BucketSelector from '@/components/dashboard/BucketSelector.vue'
 import PanelState from '@/components/ui/PanelState.vue'
-import type { BucketKey, TimeBucket } from '@/api/types'
+import type { BucketKey, TagGroup, TimeBucket } from '@/api/types'
 import { fetchTimeseries } from '@/api/client'
 import { FADED_ALPHA, withAlpha } from '@/charts/color'
 import { chartTheme, tooltipTheme } from '@/charts/theme'
@@ -14,6 +14,8 @@ import { useFilters } from '@/composables/useFilters'
 import { usePolling } from '@/composables/usePolling'
 import { DAY_FORMAT, TIME_FORMAT, fromBackendTimestamp } from '@/utils/datetime'
 import { formatShort } from '@/utils/format'
+
+const props = defineProps<{ groups: TagGroup[] }>()
 
 registerChartJs()
 
@@ -52,14 +54,15 @@ interface Series {
 }
 
 /*
-Same ranking and colours as the doughnut, over the whole range: the top apps
-keep their own series, the rest is summed bucket by bucket into "Other".
+Same ranking and colours as the doughnut, over the whole range: the top apps or tags
+keep their own series, the rest is summed bucket by bucket into "Other". A tag's
+durations are its apps', summed bucket by bucket.
 */
 const series = computed<Series[]>(() => {
   const timeseries = data.value
   if (!timeseries) return []
 
-  const parts = splitRows(keepChosenApps(timeseries.series)).map((part) => {
+  const parts = splitRows(keepChosenApps(timeseries.series), props.groups).map((part) => {
     const durations = timeseries.buckets.map((_, index) =>
       part.rows.reduce((sum, row) => sum + row.durations[index], 0),
     )

@@ -41,21 +41,35 @@ or when a response gets too large to send whole.
 
 ## The picker
 
-One dropdown, the apps grouped by tag, an app listed under each of its tags. Ticking a
+One dropdown, the apps grouped by their tag in the default group (Category). Ticking a
 tag ticks all its apps, unticking it unticks them all. A tag is ticked when all its apps
 are. The user sees what is included.
 
-- **Apps with no tag** have a group of their own, made by the frontend: it is not a tag,
-  but its checkbox works the same.
+- **Apps with no tag** in the group have a section of their own, made by the frontend: it
+  is not a tag, but its checkbox works the same.
 - **One series per app**, also when a tag is chosen: to compare the games with each
-  other. A series per tag ("games vs work") is a grouping, another feature. The
-  endpoints' rows per app allow it: a tag's series is the sum of its apps'. The ways to
-  split the apps into groups: `docs/tag-groups.md`.
+  other. A series per tag is the next section.
 - **Every app is listed**, sorted by its time in the period, those with none dimmed at
   the end. A chosen app stays listed when the period changes, so it can be unticked.
-- Open: **a search box**. Prod has 55 apps, more with an app under several tags.
+- Open: **a search box**. Prod has 55 apps.
 
-Before tags exist, the picker is the same dropdown with one group.
+## Per app or per tag group
+
+Decided on 2026-12-18, to compare the time of groups of apps ("games vs social") over a
+period; per tag group since 2026-12-21 (`docs/tag-groups.md`). A control beside the
+picker, "No grouping" by default, × to go back to it: per group, the doughnut and
+Activity over time show one series per tag of the group, plus "No tag", after the
+filter. Top apps stays per app.
+
+- **An app has at most one tag per group**, so the series add up to the total, as a
+  doughnut needs.
+- **In the frontend**, like the filter: the rows are per app, and a tag's time is the sum
+  of its apps'. The Dashboard reads `/api/tag-groups` with `/summary`, in parallel: its
+  query takes 0.045 ms on a prod copy, against 0.033 ms for the `/api/tags` it replaces
+  (2026-12-20). Summing a year by day (61 apps, 365 buckets) per tag takes 0.08 ms
+  (Node, 2026-12-18).
+- **Colours**: the palette, ranked, as per app. The tag colours are for the chips: they
+  are tuned for text, and two prod tags share one (social and media, orange).
 
 ## Tags
 
