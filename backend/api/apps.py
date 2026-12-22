@@ -176,7 +176,7 @@ def get_apps():
 
 
 class DisplayNameUpdate(BaseModel):
-    # Trimmed, as the column's CHECK wants it, like a tag's name (TagName). A blank name
+    # Trimmed, as the column's CHECK wants it, like a tag's name (Name, tags.py). A blank name
     # is no error: the route removes the name.
     display_name: Annotated[str, StringConstraints(strip_whitespace=True)] | None
 

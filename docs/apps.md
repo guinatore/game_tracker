@@ -268,7 +268,7 @@ foreground in the last 30 days, the most foreground time first, then `all`, by n
 has `app_id`, `name`, and the two names it comes from: `default_name`, the name without
 `display_name`, and `display_name`. `default_name_source` says which column gave the
 default name: the store (`'steam'`), `'version_info'` or `'stem'`. `tag_ids` lists the
-ids of its tags, whose names `GET /api/tags` gives.
+ids of its tags, whose names `GET /api/tag-groups` gives.
 
 `PUT /api/apps/{app_id}/display-name` with `{"display_name": "..."}` sets the name,
 trimmed by pydantic like a tag's name: tabs and non-breaking spaces go too, where SQLite's
