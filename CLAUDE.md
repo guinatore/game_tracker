@@ -279,7 +279,7 @@ cd frontend; npm run dev                           # :5173, proxies /api to :800
 # Frontend types (not part of the build)
 cd frontend; npm run typecheck
 
-# Optional, ~13 s, needs the backend: clicks through the pages in headless Edge
+# Optional, ~17 s, needs the backend: clicks through the pages in headless Edge
 cd frontend; npm run inspect
 
 # A scenario (scripts/scenarios/, one per feature) clicks through a feature in headless
