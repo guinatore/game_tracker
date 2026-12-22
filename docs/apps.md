@@ -190,7 +190,7 @@ transparency instead.
 
 No other source gives desktop apps a ready-made PNG:
 
-- The window's icon, which the taskbar shows, has the same pixels as the exe's.
+- The window's icon, shown by the taskbar, has the same pixels as the exe's.
 - Shortcuts store no image, only where to find one: an `.exe`, `.dll` or `.ico`
   (98 `.lnk` and 27 `.url` checked in the Start menu and on the desktop).
 

@@ -34,9 +34,9 @@ def read_app(exe_path: str) -> tuple[str | None, str | None] | None:
     1. The exe's path gives its library and install folder:
        C:\\...\\steamapps\\common\\Hollow Knight\\hollow_knight.exe.
     2. Each appmanifest_<app id>.acf in that steamapps folder describes one
-       installed game: "name" "Hollow Knight", "installdir" "Hollow Knight". The
-       first one, by file name, whose installdir is the exe's folder gives the id
-       and the name.
+       installed game: "name" "Hollow Knight", "installdir" "Hollow Knight". The id
+       and the name come from the first one, by file name, with the exe's folder as
+       its installdir.
     """
     match = GAME_PATH.match(exe_path)
     if match is None:

@@ -62,9 +62,9 @@ def acquire_lock_or_exit():
 
 def _code_commit() -> str:
     """
-    The commit of the code this poller runs, its hash and subject as git gives them:
+    The commit of the code run by this poller: its hash and subject, as given by git:
     "55857b0 feat(scripts) : Deploy script runs its latest version (#188)". In prod, the
-    origin/main the last deploy checked out (scripts/install_startup.ps1).
+    origin/main checked out by the last deploy (scripts/install_startup.ps1).
     """
     try:
         return subprocess.run(

@@ -69,7 +69,7 @@ function tagOf(appId: number, group: TagGroup): { key: Entry['key']; name: strin
 
 /* Module-scoped state: one filter object shared by every widget. */
 const period = ref<PeriodKey>('today')
-/* The apps the Dashboard shows, by app_id. Empty: every app. Not saved, like the period. */
+/* The apps shown on the Dashboard, by app_id. Empty: every app. Not saved, like the period. */
 const chosenAppIds = ref<number[]>([])
 /* Not saved either. */
 const breakdown = ref<Breakdown>('app')

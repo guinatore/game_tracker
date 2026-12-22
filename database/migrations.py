@@ -516,7 +516,8 @@ class MigrationMismatch(RuntimeError):
 
 def migrate(con: sqlite3.Connection):
     """
-    Check the migrations this DB has run against MIGRATIONS, then run the missing ones.
+    Check the migrations already run on this DB against MIGRATIONS, then run the
+    missing ones.
 
     Each one runs in a transaction with its schema_migration row: a failed
     migration leaves neither, and runs again next time.

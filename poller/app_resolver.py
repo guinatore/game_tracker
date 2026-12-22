@@ -65,8 +65,8 @@ _user32.PrivateExtractIconsW.restype = wintypes.UINT
 @dataclass(frozen=True)
 class ResolvedApp:
     """
-    What the exe tells about its app: the columns the resolver fills in the app
-    table. The DB adds its own: the row id, and the names a person chose.
+    What the exe tells about its app: the columns of the app table filled by the
+    resolver. The DB adds its own: the row id, and the names a person chose.
     """
 
     exe_name: str  # The identity, e.g 'discord.exe'
@@ -180,7 +180,7 @@ class AppResolver:
         The exe's first icon as a PNG, or None if it has none.
 
         An exe stores one image per size, but which sizes is up to its author: many
-        stop at 32 or 48 px. Asked for a size the exe lacks, Windows scales the
+        stop at 32 or 48 px. Asked for a size missing from the exe, Windows scales the
         closest image without saying so. So the size is the largest one stored, up
         to max_size: never upscaled, the browser can do that as well.
 
