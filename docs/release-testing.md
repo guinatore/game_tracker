@@ -17,7 +17,7 @@ an exe it has never seen, or the dashboard can stop rendering.
 4. Main's poller for 20 s on the migrated copy: a session and a foreground interval
    written, no error in its log.
 5. Main's backend on a spare port, then `npm run inspect` against it and
-   `scripts/screenshot_diff.py` against prod.
+   `python -m scripts.screenshot_diff` against prod.
 
 It found one difference. `/timeline` lists the `open` sessions that share a
 `started_at` in another order, because migration 15 changed the primary key. The

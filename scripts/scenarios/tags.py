@@ -33,7 +33,7 @@ from backend.server import create_server
 from database.config import DATA_DIR_ENV_VAR, database_path
 from scripts.action_diff import get_table_changes, print_table_changes, read_tables
 from scripts.migration_diff import print_changes
-from scripts.screenshot_diff import Page, headless_browser
+from scripts.headless_edge import Page, headless_browser
 from scripts.time_endpoints import migrated_copy
 
 PORT = 8790

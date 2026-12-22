@@ -32,7 +32,7 @@ import statistics
 from collections import defaultdict
 from collections.abc import Callable
 
-from scripts.screenshot_diff import PAGES, Page, headless_browser
+from scripts.headless_edge import PAGES, Page, headless_browser
 
 LOAD = "load"
 # Installed in each new document, before the page's own scripts.

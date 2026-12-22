@@ -296,7 +296,7 @@ cd frontend; npm run inspect
 # share node_modules/.vite, and the one started last breaks the other (a blank page).
 # --hover PAGE:X,Y adds a screenshot with the mouse at X,Y, for tooltips.
 # --click PAGE:X,Y clicks first, e.g. a period button (the period isn't in the URL).
-.venv\Scripts\python.exe scripts\screenshot_diff.py 5173 5175
+.venv\Scripts\python.exe -m scripts.screenshot_diff 5173 5175
 
 # Is a frontend change slower? A page's load, or clicks in it, on two or more running
 # builds (not Vite's dev server): API time, main-thread work, longest task. About 2 s
@@ -347,7 +347,7 @@ After a deploy with a migration, check `<data folder>\logs\deploy.log`, `poller.
 and the `schema_migration` table of the prod DB.
 
 A script that drives a headless Edge closes it with `Browser.close` and loads its
-pages in the tab Edge opens at start, as `inspect.mjs` and `screenshot_diff.py`'s
+pages in the tab Edge opens at start, as `inspect.mjs` and `headless_edge.py`'s
 `headless_browser()` and `Page` do.
 Otherwise each run leaves a "Game Tracker" entry in Alt+Tab until Explorer
 restarts.
