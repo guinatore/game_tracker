@@ -142,6 +142,15 @@ function onToggle(event: ToggleEvent): void {
         {{ app.name }}
       </span>
     </button>
+    <button
+      v-if="chosenAppIds.length > 0"
+      type="button"
+      class="segmented__option"
+      :aria-label="ALL_APPS_LABEL"
+      @click="clearApps"
+    >
+      ×
+    </button>
   </div>
   <div id="app-picker" popover class="app-picker dropdown panel" @toggle="onToggle">
     <PanelState
@@ -151,16 +160,6 @@ function onToggle(event: ToggleEvent): void {
       message="Could not load the apps."
       :hint="error.message"
     />
-    <!-- Hidden but keeping its place, so ticking the first app doesn't move the rows under
-    the mouse. -->
-    <button
-      type="button"
-      class="app-picker__clear app-picker__wide"
-      :class="{ 'app-picker__clear--hidden': chosenAppIds.length === 0 }"
-      @click="clearApps"
-    >
-      × Reset filters
-    </button>
     <template v-if="groups.length > 0">
       <div class="segmented app-picker__wide app-picker__groups">
         <button type="button" class="segmented__option" popovertarget="app-picker-groups">
@@ -309,18 +308,5 @@ tag: its checkbox starts where the tag's name does. */
   display: flex;
   align-items: center;
   gap: var(--space-1);
-}
-
-.app-picker__clear {
-  text-align: left;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font-size: 13px;
-  padding: var(--space-1) var(--space-2);
-}
-
-.app-picker__clear--hidden {
-  visibility: hidden;
 }
 </style>

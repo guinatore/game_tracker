@@ -56,6 +56,7 @@ all.
   chip when all its apps are ticked. Each other ticked app shows with its icon and name.
   Picking another group in the list keeps the same apps ticked: only the chips change
   (2026-12-20).
+- **× beside the button** unticks every app, without opening the list.
 - **Every app is listed**, sorted by its time in the period, those with none dimmed at
   the end. A chosen app stays listed when the period changes, so it can be unticked.
 - Open: **a search box**. Prod has 55 apps.
