@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /*
-A tag group: its name, as text to edit, saved when the field changes, and × to delete it
-with its tags, but for the default group. Then its tags, and a field to create one in it.
+A tag group: its name, as text to edit, saved when the field changes, like a tag's
+(TagRow), and × to delete it with its tags, but for the default group. Then its tags,
+and a field to create one in it.
 A panel of TagsView.
 */
 import { createTag, deleteTagGroup, renameTagGroup } from '@/api/client'
@@ -46,6 +47,7 @@ async function create(input: HTMLInputElement): Promise<void> {
         :value="group.name"
         :aria-label="`Name of the group ${group.name}`"
         @change="rename($event.target as HTMLInputElement)"
+        @keydown.enter="($event.target as HTMLInputElement).blur()"
       />
       <button
         v-if="!group.is_default"
