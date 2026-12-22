@@ -67,13 +67,6 @@ TIMINGS = """
 WORK_METRICS = ("ScriptDuration", "LayoutDuration", "RecalcStyleDuration")
 
 
-def _evaluate(page: Page, expression: str):
-    result = page.call("Runtime.evaluate", expression=expression, returnByValue=True)
-    if "exceptionDetails" in result:
-        raise SystemExit(result["exceptionDetails"]["exception"]["description"])
-    return result["result"]["value"]
-
-
 def _work_ms(page: Page) -> float:
     metrics = page.call("Performance.getMetrics")["metrics"]
     return 1000 * sum(m["value"] for m in metrics if m["name"] in WORK_METRICS)
@@ -89,7 +82,7 @@ def _timed(page: Page, start: Callable[[], float]) -> dict[str, float]:
     # The step's requests may not have started yet: settle waits QUIET_S anyway.
     page.last_activity = time.monotonic()
     page.settle()
-    return {**_evaluate(page, TIMINGS % since), "work": _work_ms(page) - work_before}
+    return {**page.evaluate(TIMINGS % since), "work": _work_ms(page) - work_before}
 
 
 def _load(page: Page, url: str) -> dict[str, float]:
@@ -104,7 +97,7 @@ def _load(page: Page, url: str) -> dict[str, float]:
 
 
 def _click(page: Page, text: str) -> dict[str, float]:
-    return _timed(page, lambda: _evaluate(page, CLICK % {"text": json.dumps(text)}))
+    return _timed(page, lambda: page.evaluate(CLICK % {"text": json.dumps(text)}))
 
 
 def main() -> None:

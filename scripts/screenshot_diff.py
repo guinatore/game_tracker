@@ -113,6 +113,16 @@ class Page(contextlib.ExitStack):
                 return message.get("result", {})
             self.on_event(message)
 
+    def evaluate(self, expression: str):
+        """The value of a JS expression in the page. Exits on a JS exception."""
+        result = self.call(
+            "Runtime.evaluate", expression=expression, returnByValue=True
+        )
+        if "exceptionDetails" in result:
+            raise SystemExit(result["exceptionDetails"]["exception"]["description"])
+        # No value when the expression is undefined.
+        return result["result"].get("value")
+
     def on_event(self, message: dict) -> None:
         method, params = message.get("method"), message.get("params", {})
         now = time.monotonic()
