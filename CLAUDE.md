@@ -134,7 +134,7 @@ One word per concept, in code, comments, docs and commit messages.
 - **`foreign_keys` is off**, so nothing cascades: a route that deletes rows also
   deletes the rows pointing to them, in one transaction (`delete_tag_group`). A
   migration that adds a reference updates those routes; `scripts/action_diff.py`
-  shows the rows a click leaves pointing to no row.
+  shows the rows left pointing to no row by a click.
 - **A backfill checks each way its rows are made**: which code writes them, and which
   columns it fills. Each source covers only some of them (migration 17: apps with no
   session, apps with no path;
@@ -211,8 +211,8 @@ One word per concept, in code, comments, docs and commit messages.
   `frontend/`: a bare `npx` downloads what it doesn't find.
 
 ## Comments, docstrings, docs
-- **Simple words, short sentences.** If a sentence needs rereading, rewrite it. Name the
-  thing ("the stream", "the poller's last poll") rather than "it".
+- **Simple words, simple sentences.** If a sentence needs rereading, rewrite it. Name
+  the thing ("the stream", "the poller's last poll") rather than "it".
 - **The noun, then what happens to it**: "the group shown in the list", "the apps kept
   by the filter", not "the group whose tags the list shows" or "the apps the filter
   keeps". A clause whose subject comes between the noun and its verb is read twice.

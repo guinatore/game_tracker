@@ -13,7 +13,7 @@ def single_instance_mutex_name(data_dir: str) -> str:
     Mutex names cannot contain backslashes past the namespace prefix, hence the
     hash. normcase() because Windows paths are case-insensitive: "C:\\Users" and
     "c:\\users" are the same folder and must give the same lock. "Local\\"
-    scopes the name to the logon session, which the startup task shares with
+    scopes the name to the logon session, which is shared by the startup task and
     a dev terminal.
     """
     key = os.path.normcase(os.path.abspath(data_dir)).encode("utf-8")

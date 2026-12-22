@@ -51,8 +51,8 @@ def get_schema_lines(con: sqlite3.Connection) -> list[str]:
 
 def get_tables(con: sqlite3.Connection) -> list[str]:
     """
-    The tables, but SQLite's own and schema_migration, which every migration adds a
-    row to.
+    The tables, but SQLite's own and schema_migration, which gets a row from every
+    migration.
     """
     return [
         name

@@ -40,8 +40,8 @@ class DatabaseGameSession(TypedDict):
 @dataclass(frozen=True)
 class OpenForegroundInterval:
     """
-    The game_session_foreground_interval row that the next update extends, and the
-    state it was opened in: only an update in that same state extends it.
+    The game_session_foreground_interval row to be extended by the next update, and
+    the state it was opened in: only an update in that same state extends it.
     """
 
     id: int
@@ -131,8 +131,8 @@ class GameSession:
         """
         One game_session_foreground_interval row per continuous stretch in the
         foreground, in one state. [start, end) is the time since the previous update.
-        Like the session's totals, all of it goes to the state this update sees, even
-        if the state changed in between.
+        Like the session's totals, all of it goes to the state seen by this update,
+        even if the state changed in between.
         """
         # Not in the foreground: the open row ends where it is, at the previous update.
         # Nothing to write.
