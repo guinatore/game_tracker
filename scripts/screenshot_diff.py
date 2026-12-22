@@ -13,8 +13,9 @@ the default size) chooses it before the page's screenshots and hovers.
 Drives a headless browser (headless_browser.py) and diffs with Pillow
 (requirements.txt). Prints, per page, how many pixels differ and their bounding box, and
 saves both screenshots and the diff (differing pixels in red over the second one) to
---out: a temp folder by default, with the same file names at each run, so a run replaces
-the previous one's.
+--out. By default, a temp folder per pair of ports (game-tracker-screenshots\5173-5175),
+with the same file names at each run: a run replaces the previous one's on the same
+ports, and runs on other ports don't touch them.
 
 Live data moves between the two screenshots: the running session's timer, today's
 totals and last spans, the cat. Differences there are expected.
@@ -83,8 +84,7 @@ def main() -> None:
     parser.add_argument(
         "--out",
         type=Path,
-        default=Path(tempfile.gettempdir()) / "game-tracker-screenshots",
-        help="Where the PNGs go. Default: a temp folder, overwritten at each run.",
+        help="Where the PNGs go. Default: a temp folder per pair of ports.",
     )
     parser.add_argument("--size", default="1400x1000", help="Viewport, WIDTHxHEIGHT.")
     parser.add_argument(
@@ -104,6 +104,11 @@ def main() -> None:
         )
     width, height = map(int, args.size.split("x"))
     hovers, clicks = _points_by_page(args.hover), _points_by_page(args.click)
+    args.out = args.out or (
+        Path(tempfile.gettempdir())
+        / "game-tracker-screenshots"
+        / f"{args.first_port}-{args.second_port}"
+    )
     args.out.mkdir(parents=True, exist_ok=True)
 
     with launched_browser(args.browser) as devtools_port:

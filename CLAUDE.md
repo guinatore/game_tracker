@@ -352,9 +352,9 @@ cd frontend; npm run inspect
 
 `screenshot_diff.py` is for you, not for the maintainer: run it before saying a
 frontend change "looks the same", and open the saved PNGs yourself (in
-`%TEMP%\game-tracker-screenshots`; leave `--out` to its default). Live
-data moves between the two screenshots (timers, today's totals, the cat): differences
-there are expected.
+`%TEMP%\game-tracker-screenshots\5173-5175`, one folder per pair of ports; leave
+`--out` to its default). Live data moves between the two screenshots (timers, today's
+totals, the cat): differences there are expected.
 
 After a deploy with a migration, check `<data folder>\logs\deploy.log`, `poller.log`
 and the `schema_migration` table of the prod DB.
