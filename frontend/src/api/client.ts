@@ -7,6 +7,7 @@ import type {
   PollerStatus,
   Tag,
   TagColor,
+  TagGroup,
   TimelineDay,
   Timeseries,
 } from './types'
@@ -78,6 +79,11 @@ export function fetchTags(): Promise<Tag[]> {
   return getJson<Tag[]>('/tags')
 }
 
+/* Every tag group with its tags, each with the ids of its apps. */
+export function fetchTagGroups(): Promise<TagGroup[]> {
+  return getJson<TagGroup[]>('/tag-groups')
+}
+
 /* The name a person chose for an app. null, a blank name or the default one removes it. */
 export function setAppDisplayName(
   appId: number,
@@ -86,6 +92,7 @@ export function setAppDisplayName(
   return requestJson(`/apps/${appId}/display-name`, { method: 'PUT', ...jsonBody({ display_name: displayName }) })
 }
 
+/* In place of the app's tag in the same group, if it has one. */
 export function addAppTag(appId: number, tagId: number): Promise<void> {
   return requestJson(`/apps/${appId}/tags/${tagId}`, { method: 'PUT' })
 }

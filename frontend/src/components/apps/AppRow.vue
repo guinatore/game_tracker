@@ -1,19 +1,20 @@
 <script setup lang="ts">
 /*
 An app's name, as text to edit. Saved when the field changes: Enter, or leaving it.
-A renamed app shows × in the field, to go back to its default name. Then its tags.
+A renamed app shows × in the field, to go back to its default name. Then its tag in each
+group.
 With the sources shown, where the default name comes from, and the exe path. A row of
 AppsView's grid: one cell per column.
 */
 import { computed } from 'vue'
 import { setAppDisplayName } from '@/api/client'
-import type { AppListItem, Tag } from '@/api/types'
+import type { AppListItem, TagGroup } from '@/api/types'
 import AppTags from '@/components/apps/AppTags.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { useWrite } from '@/composables/useWrite'
 import { DAY_FORMAT, TIME_FORMAT, fromBackendTimestamp } from '@/utils/datetime'
 
-const props = defineProps<{ app: AppListItem; tags: Tag[]; showSources: boolean }>()
+const props = defineProps<{ app: AppListItem; groups: TagGroup[]; showSources: boolean }>()
 
 const NAME_SOURCES: Record<AppListItem['default_name_source'], string> = {
   steam: 'Steam',
@@ -59,7 +60,13 @@ function save(displayName: string | null): void {
       </div>
       <span v-if="error" class="error">{{ error }}</span>
     </div>
-    <AppTags :app="app" :tags="tags" @changed="emit('changed')" />
+    <AppTags
+      v-for="group in groups"
+      :key="group.tag_group_id"
+      :app="app"
+      :group="group"
+      @changed="emit('changed')"
+    />
     <template v-if="showSources">
       <span class="muted app-row__source">{{ NAME_SOURCES[app.default_name_source] }}</span>
       <span class="muted app-row__path" :title="app.exe_path ?? undefined">{{ app.exe_path }}</span>

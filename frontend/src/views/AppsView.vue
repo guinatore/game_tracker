@@ -1,17 +1,17 @@
 <script setup lang="ts">
 /*
-Every app, to rename and tag it. Fetched once, after each change and on Refresh, not
+Every app, to rename it and give it a tag in each group, one column per group. Fetched once, after each change and on Refresh, not
 polled: a reload would reset a name being typed.
 */
 import { computed, onMounted, ref, shallowRef } from 'vue'
-import { fetchApps, fetchTags } from '@/api/client'
-import type { AppList, Tag } from '@/api/types'
+import { fetchApps, fetchTagGroups } from '@/api/client'
+import type { AppList, TagGroup } from '@/api/types'
 import AppRow from '@/components/apps/AppRow.vue'
 import PanelState from '@/components/ui/PanelState.vue'
 import { toError } from '@/utils/error'
 
 const apps = shallowRef<AppList>()
-const tags = shallowRef<Tag[]>([])
+const groups = shallowRef<TagGroup[]>([])
 const error = shallowRef<Error>()
 const showSources = ref(false)
 
@@ -26,9 +26,9 @@ const sections = computed(() =>
 
 async function load(): Promise<void> {
   try {
-    const [appList, tagList] = await Promise.all([fetchApps(), fetchTags()])
+    const [appList, groupList] = await Promise.all([fetchApps(), fetchTagGroups()])
     apps.value = appList
-    tags.value = tagList
+    groups.value = groupList
     error.value = undefined
   } catch (cause) {
     error.value = toError(cause)
@@ -61,11 +61,18 @@ onMounted(load)
     <section class="panel">
       <PanelState v-if="error" kind="error" message="Could not load the apps." :hint="error.message" />
       <PanelState v-else-if="!apps" kind="loading" message="Loading…" />
-      <div v-else class="apps__list" :class="{ 'apps__list--sources': showSources }">
+      <div
+        v-else
+        class="apps__list"
+        :class="{ 'apps__list--sources': showSources }"
+        :style="{ '--groups': groups.length }"
+      >
         <template v-for="section in sections" :key="section.title">
           <div class="section-title apps__header">
             <h2>{{ section.title }}</h2>
-            <span class="muted apps__column">Tags</span>
+            <span v-for="group in groups" :key="group.tag_group_id" class="muted apps__column">
+              {{ group.name }}
+            </span>
             <template v-if="showSources">
               <span class="muted apps__column">Name source</span>
               <span class="muted apps__column">Exe path</span>
@@ -76,7 +83,7 @@ onMounted(load)
             v-for="app in section.apps"
             :key="app.app_id"
             :app="app"
-            :tags="tags"
+            :groups="groups"
             :show-sources="showSources"
             @changed="load"
           />
@@ -92,17 +99,19 @@ onMounted(load)
 }
 
 /* One grid for both sections, so their columns line up: each header and AppRow is a
-subgrid of it. Columns: the name, the tags, then the source and the path, then last
-seen. On a narrow page the name shrinks before the path does, down to the path's
-minimum. */
+subgrid of it. Columns: the name, one per tag group (--groups, set by the template),
+then the source and the path, then last seen. On a narrow page the name shrinks before
+the path does, down to the path's minimum. */
 .apps__list {
   display: grid;
-  grid-template-columns: minmax(0, max-content) 1fr auto;
-  column-gap: var(--space-3);
+  grid-template-columns: minmax(0, max-content) repeat(var(--groups), max-content) 1fr;
+  column-gap: var(--space-4);
 }
 
 .apps__list--sources {
-  grid-template-columns: minmax(0, max-content) auto auto minmax(10em, 1fr) auto;
+  grid-template-columns:
+    minmax(0, max-content) repeat(var(--groups), max-content) auto minmax(10em, 1fr)
+    auto;
 }
 
 .apps__header {
