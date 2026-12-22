@@ -87,8 +87,8 @@ On 2026-12-20: tag groups, option 4.
 
 Measured on 2026-12-20. No chart query reads the tag tables: `/summary`,
 `/timeseries` and `/timeline` sum per app, and the Dashboard groups in the browser. The
-tag tables are read by `/api/tags`, `/api/apps` (each app's `tag_ids`), the tag routes,
-and the poller once per new app, never at each poll.
+tag tables are read by `/api/tag-groups`, `/api/apps` (each app's `tag_ids`), the tag
+routes, and the poller once per new app, never at each poll.
 
 The `/tags` query with one more join, on `tag_group`, 2000 runs each:
 
