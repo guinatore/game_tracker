@@ -106,12 +106,17 @@ if (-not $IsAppDirCopy) {
         Move-Item -Force $DeployLog "$DeployLog.1"
     }
     Start-Transcript -Append -Path $DeployLog | Out-Null
+    # The terminal's settings come back in the finally: the script runs in its session.
+    $ConsoleEncoding = [Console]::OutputEncoding
+    $NoColor = $env:NO_COLOR
     try {
-        # git writes a subject in UTF-8, PowerShell reads it in the console's code page
-        # (850 here, which garbles every non-ASCII character): git re-encodes it to that
-        # code page.
-        $SubjectEncoding = "--encoding=$([Console]::OutputEncoding.WebName)"
-        Write-Host "Checkout: $ProjectRoot at $(git -C $ProjectRoot log -1 $SubjectEncoding --format='%h %s')"
+        # git and vite write UTF-8, and PowerShell reads a program's output in the
+        # console's code page (850 here, which garbles every non-ASCII character).
+        [Console]::OutputEncoding = [Text.Encoding]::UTF8
+        # Vite colours its output on Windows even when it is piped: the colour codes would
+        # go in deploy.log as text.
+        $env:NO_COLOR = "1"
+        Write-Host "Checkout: $ProjectRoot at $(git -C $ProjectRoot log -1 --format='%h %s')"
         Invoke-Native { git -C $ProjectRoot fetch --quiet origin }
         if (-not (Test-Path $AppDir)) {
             Invoke-Native { git -C $ProjectRoot worktree add --quiet --detach $AppDir origin/main }
@@ -121,7 +126,7 @@ if (-not $IsAppDirCopy) {
             }
             Invoke-Native { git -C $AppDir checkout --quiet --detach origin/main }
         }
-        Write-Host "Deployed origin/main ($(git -C $AppDir log -1 $SubjectEncoding --format='%h %s')) to $AppDir."
+        Write-Host "Deployed origin/main ($(git -C $AppDir log -1 --format='%h %s')) to $AppDir."
         & (Join-Path $AppDir "scripts\install_startup.ps1") -DataDir $DataDir -AppDir $AppDir -ProjectRoot $ProjectRoot
     } catch {
         # Written while the transcript runs: PowerShell shows an uncaught error only once
@@ -129,6 +134,8 @@ if (-not $IsAppDirCopy) {
         Write-Host ($_ | Out-String)
         throw
     } finally {
+        [Console]::OutputEncoding = $ConsoleEncoding
+        $env:NO_COLOR = $NoColor
         Stop-Transcript | Out-Null
     }
     return
