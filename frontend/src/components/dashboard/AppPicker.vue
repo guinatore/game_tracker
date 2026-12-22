@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /*
- The Dashboard's app filter: a dropdown listing every app under its tag in the default
- group, ticked ones shown, none ticked shows all (docs/filters.md, "The picker"). The
- browser's popover closes it on a click outside or Esc, useDropdown on a scroll outside.
+ The Dashboard's app filter: a dropdown listing every app under its tag in one group,
+ ticked ones shown, none ticked shows all (docs/filters.md, "The picker"). A dropdown in
+ it shows another group. The browser's popover closes each on a click outside or Esc,
+ useDropdown on a scroll outside.
 */
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -10,7 +11,7 @@ import PanelState from '@/components/ui/PanelState.vue'
 import { fetchApps } from '@/api/client'
 import type { AppListItem, AppTotal, TagGroup } from '@/api/types'
 import { useDropdown } from '@/composables/useDropdown'
-import { NO_TAG_LABEL, useFilters } from '@/composables/useFilters'
+import { NO_TAG_LABEL, useFilters, type Breakdown } from '@/composables/useFilters'
 import { formatShort } from '@/utils/format'
 
 const props = defineProps<{
@@ -19,15 +20,27 @@ const props = defineProps<{
   groups: TagGroup[]
 }>()
 
-const { chosenAppIds, toggleApps, clearApps } = useFilters()
+const { chosenAppIds, toggleApps, clearApps, chosenBreakdownGroup } = useFilters()
 
 /* Every app, the ones with no time in the period too: read at mount, for the label, and
 at each opening. */
 const apps = ref<AppListItem[]>([])
 const error = ref<Error>()
 
-/* The group shown in the list: the default one, listed first by /api/tag-groups. */
-const shownGroup = computed(() => props.groups[0])
+const ALL_APPS_LABEL = 'All apps'
+
+/*
+The group shown in the list: the one picked here, else the Dashboard's grouping, else
+the default group, listed first by /api/tag-groups. 'app' is no group: the apps alone.
+*/
+const shownGroupId = ref<Breakdown>()
+const shownGroup = computed(() =>
+  shownGroupId.value === 'app'
+    ? undefined
+    : (props.groups.find((group) => group.tag_group_id === shownGroupId.value) ??
+      chosenBreakdownGroup(props.groups) ??
+      props.groups[0]),
+)
 
 /* The most time first. Equal times keep /api/apps' order, by name: sort() is stable. */
 const listed = computed<{ appId: number; name: string; seconds: number }[]>(() => {
@@ -39,7 +52,8 @@ const listed = computed<{ appId: number; name: string; seconds: number }[]>(() =
 
 /*
 Each tag of the shown group with its apps, then the apps with no tag in it (tagId null),
-which is not a tag. chosen: how many of the section's apps are ticked.
+which is not a tag: every app when no group is shown. chosen: how many of the section's
+apps are ticked.
 */
 const sections = computed(() => {
   const tags = shownGroup.value?.tags ?? []
@@ -53,7 +67,7 @@ const sections = computed(() => {
     })),
     {
       tagId: null,
-      name: NO_TAG_LABEL,
+      name: shownGroup.value ? NO_TAG_LABEL : ALL_APPS_LABEL,
       color: null,
       apps: listed.value.filter((app) => !tagged.has(app.appId)),
     },
@@ -66,8 +80,10 @@ const sections = computed(() => {
     }))
 })
 
-/* The choice: the tags of the shown group with all their apps ticked, as chips, then the
-other ticked apps. */
+/*
+The choice: the tags of the shown group with all their apps ticked, as chips, then the
+other ticked apps. Another group shown keeps the ticked apps and redraws this.
+*/
 const chosenTags = computed(() =>
   sections.value.filter((section) => section.tagId !== null && section.chosen === section.apps.length),
 )
@@ -86,6 +102,7 @@ const label = computed(() =>
 )
 
 const dropdown = useDropdown()
+const groupDropdown = useDropdown()
 
 async function loadApps(): Promise<void> {
   try {
@@ -113,7 +130,7 @@ function onToggle(event: ToggleEvent): void {
       :title="label"
       popovertarget="app-picker"
     >
-      <template v-if="chosenAppIds.length === 0">All apps</template>
+      <template v-if="chosenAppIds.length === 0">{{ ALL_APPS_LABEL }}</template>
       <span
         v-for="tag in chosenTags"
         :key="tag.name"
@@ -144,6 +161,34 @@ function onToggle(event: ToggleEvent): void {
     >
       × Reset filters
     </button>
+    <template v-if="groups.length > 0">
+      <div class="segmented app-picker__wide app-picker__groups">
+        <button type="button" class="segmented__option" popovertarget="app-picker-groups">
+          {{ shownGroup?.name ?? 'No grouping' }}
+        </button>
+      </div>
+      <!-- Inside the picker, so a click in it doesn't close the picker. -->
+      <div id="app-picker-groups" popover class="dropdown panel" @toggle="groupDropdown.onToggle">
+        <label class="dropdown__option">
+          <input
+            type="radio"
+            name="app-picker-groups"
+            :checked="!shownGroup"
+            @change="shownGroupId = 'app'"
+          />
+          No grouping
+        </label>
+        <label v-for="group in groups" :key="group.tag_group_id" class="dropdown__option">
+          <input
+            type="radio"
+            name="app-picker-groups"
+            :checked="group === shownGroup"
+            @change="shownGroupId = group.tag_group_id"
+          />
+          {{ group.name }}
+        </label>
+      </div>
+    </template>
     <template v-for="section in sections" :key="section.tagId ?? 'none'">
       <label class="app-picker__row app-picker__tag">
         <input
@@ -182,6 +227,11 @@ function onToggle(event: ToggleEvent): void {
 </template>
 
 <style scoped>
+.app-picker__groups {
+  justify-self: start;
+  margin-bottom: var(--space-1);
+}
+
 /* Chips and icons are not text: the label is cut at its edge, not with an ellipsis. */
 .app-picker__label {
   display: flex;
