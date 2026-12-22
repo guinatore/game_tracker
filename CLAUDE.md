@@ -131,6 +131,10 @@ One word per concept, in code, comments, docs and commit messages.
   copy: it prints the lines of the stored CREATE statements each migration removes and
   adds, the tables whose row count changes, and the rows left pointing to no row. A
   table rebuild shows only its intended change; its output goes in the reply.
+- **`foreign_keys` is off**, so nothing cascades: a route that deletes rows also
+  deletes the rows pointing to them, in one transaction (`delete_tag_group`). A
+  migration that adds a reference updates those routes; `scripts/action_diff.py`
+  shows the rows a click leaves pointing to no row.
 - **A backfill checks each way its rows are made**: which code writes them, and which
   columns it fills. Each source covers only some of them (migration 17: apps with no
   session, apps with no path;
