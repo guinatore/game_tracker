@@ -1,6 +1,6 @@
 """
-Generate a year of made-up sessions at prod's rate, to measure queries on realistic
-volumes. Same seed, same DB.
+Generate a year of made-up sessions at prod's rate, and tags, to measure queries on
+realistic volumes. Same seed, same DB.
 
 The DB goes in a data folder, by default %TEMP%\\game-tracker-simulated-year, replaced
 at each run. Another folder must have no DB. Point a server at it with --data-dir to
@@ -31,6 +31,12 @@ MEAN_SESSION_SECONDS = 15 * 60
 # docs/hourly-activity.md: 208,050 intervals for 6,935 sessions.
 INTERVALS_PER_SESSION = 30
 IDLE_INTERVAL_SHARE = 0.02
+# Prod on 2026-12-18: 42 apps of 64 have a tag, all in the default group, its only one.
+TAGGED_APP_SHARE = 2 / 3
+# Groups a person creates, beside the default one: the Apps page and the Dashboard
+# draw one column or one breakdown per group.
+CREATED_TAG_GROUP_COUNT = 2
+TAGS_PER_CREATED_GROUP = 3
 DAY_START_HOUR = 9
 MEAN_GAP_SECONDS = 10 * 60
 
@@ -48,6 +54,35 @@ def _insert_apps(con: sqlite3.Connection) -> list[int]:
         ],
     )
     return [app_id for (app_id,) in con.execute("select id from app order by id")]
+
+
+def _tag_apps(con: sqlite3.Connection, rng: random.Random, app_ids: list[int]) -> int:
+    """
+    CREATED_TAG_GROUP_COUNT groups beside the default one, TAGS_PER_CREATED_GROUP tags
+    each, then in each group a tag drawn for TAGGED_APP_SHARE of the apps. Returns how
+    many apps' tags it inserted.
+    """
+    for number in range(1, CREATED_TAG_GROUP_COUNT + 1):
+        group_id = con.execute(
+            "insert into tag_group (name) values (?)", (f"Group {number}",)
+        ).lastrowid
+        con.executemany(
+            "insert into tag (name, tag_group_id) values (?, ?)",
+            [(f"Tag {tag}", group_id) for tag in range(1, TAGS_PER_CREATED_GROUP + 1)],
+        )
+    tag_ids_per_group: dict[int, list[int]] = {}
+    for group_id, tag_id in con.execute("select tag_group_id, id from tag order by id"):
+        tag_ids_per_group.setdefault(group_id, []).append(tag_id)
+    rows = [
+        (app_id, group_id, rng.choice(tag_ids))
+        for group_id, tag_ids in tag_ids_per_group.items()
+        for app_id in app_ids
+        if rng.random() < TAGGED_APP_SHARE
+    ]
+    con.executemany(
+        "insert into app_tag (app_id, tag_group_id, tag_id) values (?, ?, ?)", rows
+    )
+    return len(rows)
 
 
 def _simulate_session(rng: random.Random, app_id: int, start: dt.datetime):
@@ -88,7 +123,7 @@ def simulate(con: sqlite3.Connection, seed: int) -> None:
     """
     DAYS days up to now, today included, SESSIONS_PER_DAY a day from DAY_START_HOUR,
     one after another. An app is drawn with a 1/rank weight: a few apps take most of
-    the time, as in prod.
+    the time, as in prod. Then the apps' tags (_tag_apps).
     """
     rng = random.Random(seed)
     app_ids = _insert_apps(con)
@@ -126,8 +161,12 @@ def simulate(con: sqlite3.Connection, seed: int) -> None:
         """,
         intervals,
     )
+    app_tag_count = _tag_apps(con, rng, app_ids)
     con.commit()
-    print(f"{len(app_ids)} apps, {len(sessions)} sessions, {len(intervals)} intervals")
+    print(
+        f"{len(app_ids)} apps, {len(sessions)} sessions, {len(intervals)} intervals,"
+        f" {app_tag_count} app tags"
+    )
 
 
 def main() -> None:
