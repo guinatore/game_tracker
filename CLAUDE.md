@@ -279,10 +279,11 @@ cd frontend; npm run typecheck
 # Optional, ~13 s, needs the backend: clicks through the pages in headless Edge
 cd frontend; npm run inspect
 
-# ~65 s, runs its own server: clicks through the tag features in headless Edge, on a copy
-# of a DB (default: the dev DB), and checks the rows each click writes and the Dashboard's
-# totals per tag. It serves frontend/dist: `npm run build` after a frontend change.
-.venv\Scripts\python.exe -m scripts.tag_clicks
+# A scenario (scripts/scenarios/, one per feature) clicks through a feature in headless
+# Edge, on a copy of a DB (default: the dev DB), and checks the rows each click writes
+# and what the page shows. It runs its own server, on frontend/dist: `npm run build`
+# after a frontend change. The tag features and the Dashboard's totals per tag, ~65 s:
+.venv\Scripts\python.exe -m scripts.scenarios.tags
 
 # Does a frontend change look the same? ~20 s. Run main's dev frontend and the branch's
 # side by side (`npx --no-install vite --port 5175` in the branch's checkout), then this

@@ -15,8 +15,8 @@ It doesn't check what a click reaches, nor the page's errors and warnings:
 frontend/scripts/inspect.mjs does, on any instance, without writing.
 
 Run from the project root:
-    python -m scripts.tag_clicks                    # a copy of the dev DB
-    python -m scripts.tag_clicks --data-dir %LOCALAPPDATA%\\GameTracker
+    python -m scripts.scenarios.tags                    # a copy of the dev DB
+    python -m scripts.scenarios.tags --data-dir %LOCALAPPDATA%\\GameTracker
 """
 
 import argparse

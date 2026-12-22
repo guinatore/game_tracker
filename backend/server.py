@@ -36,7 +36,10 @@ GRACEFUL_SHUTDOWN_SECONDS = 1
 
 
 def create_server(port: int) -> uvicorn.Server:
-    """The app's server, not started. scripts/tag_clicks.py runs it in a thread."""
+    """
+    The app's server, not started. The scenarios in scripts/scenarios/ run it in a
+    thread.
+    """
     # After setup_logging, so a missing frontend build is logged.
     from backend.main import app
 
