@@ -9,7 +9,8 @@ Decided:
 - **The poller suggests, then never touches.** When it first resolves an app, the poller
   gives it the tags its rules suggest. After that the tags are the user's: a removed tag
   stays removed.
-- **The user creates, renames and deletes tags** on the Tags page (2026-12-18). A default
+- **The user creates, renames and deletes tags** on the Tags page (2026-12-18), and the
+  tag groups, one panel each (2026-12-21). A default
   tag can be renamed, not deleted: the poller suggests it by its key. Whether to allow
   it is held (`todo.md`).
 - **Names are unique, case ignored** (2026-12-18): "Game" can't sit beside "game".

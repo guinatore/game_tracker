@@ -101,9 +101,23 @@ export function removeAppTag(appId: number, tagId: number): Promise<void> {
   return requestJson(`/apps/${appId}/tags/${tagId}`, { method: 'DELETE' })
 }
 
-/* A tag with no app. The name is trimmed; another tag's name, case ignored, is refused. */
-export function createTag(name: string): Promise<void> {
-  return requestJson('/tags', { method: 'POST', ...jsonBody({ name }) })
+/* A group with no tag. The name is trimmed; another group's name, case ignored, is refused. */
+export function createTagGroup(name: string): Promise<void> {
+  return requestJson('/tag-groups', { method: 'POST', ...jsonBody({ name }) })
+}
+
+export function renameTagGroup(tagGroupId: number, name: string): Promise<void> {
+  return requestJson(`/tag-groups/${tagGroupId}/name`, { method: 'PUT', ...jsonBody({ name }) })
+}
+
+/* Deletes the group and its tags, and takes them off their apps. */
+export function deleteTagGroup(tagGroupId: number): Promise<void> {
+  return requestJson(`/tag-groups/${tagGroupId}`, { method: 'DELETE' })
+}
+
+/* A tag with no app, in a group. The name is trimmed; the name of another tag of the group, case ignored, is refused. */
+export function createTag(tagGroupId: number, name: string): Promise<void> {
+  return requestJson(`/tag-groups/${tagGroupId}/tags`, { method: 'POST', ...jsonBody({ name }) })
 }
 
 export function renameTag(tagId: number, name: string): Promise<void> {
