@@ -95,7 +95,7 @@ def _calls() -> list[tuple[str, str, str, tuple]]:
         ("/timeline, today", "backend.api.timeline", "get_timeline", (today.date(),))
     )
     calls.append(("/apps", "backend.api.apps", "get_apps", ()))
-    calls.append(("/tags", "backend.api.tags", "get_tags", ()))
+    calls.append(("/tag-groups", "backend.api.tags", "get_tag_groups", ()))
     return calls
 
 
