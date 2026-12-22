@@ -347,7 +347,7 @@ After a deploy with a migration, check `<data folder>\logs\deploy.log`, `poller.
 and the `schema_migration` table of the prod DB.
 
 A script that drives a headless Edge closes it with `Browser.close` and loads its
-pages in the tab Edge opens at start, as `inspect.mjs` and `headless_edge.py`'s
-`headless_browser()` and `Page` do.
+pages in the tab Edge opens at start, as `inspect.mjs` and `headless_browser.py`'s
+`launched_browser()` and `Page` do.
 Otherwise each run leaves a "Game Tracker" entry in Alt+Tab until Explorer
 restarts.

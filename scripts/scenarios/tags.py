@@ -33,7 +33,7 @@ from backend.server import create_server
 from database.config import DATA_DIR_ENV_VAR, database_path
 from scripts.action_diff import get_table_changes, print_table_changes, read_tables
 from scripts.migration_diff import print_changes
-from scripts.headless_edge import Page, headless_browser
+from scripts.headless_browser import Page, launched_browser
 from scripts.time_endpoints import migrated_copy
 
 PORT = 8790
@@ -439,7 +439,7 @@ def main() -> None:
         parser.error(f"no DB at {source}")
     print(source)
 
-    with migrated_copy(source), _served(), headless_browser():
+    with migrated_copy(source), _served(), launched_browser():
         with ClickPage(1400, 1000, verbose=False) as page:
             checks = Checks(page)
             _click_through(page, checks)

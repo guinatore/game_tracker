@@ -1,6 +1,6 @@
 """
 A headless Edge (or Chrome), driven over the DevTools protocol with websockets (from
-uvicorn[standard]): headless_browser() starts and closes it, Page drives its start tab.
+uvicorn[standard]): launched_browser() starts and closes it, Page drives its start tab.
 """
 
 import base64
@@ -184,7 +184,7 @@ class Page(contextlib.ExitStack):
 
 
 @contextlib.contextmanager
-def headless_browser(executable: str | None = None) -> Iterator[None]:
+def launched_browser(executable: str | None = None) -> Iterator[None]:
     """
     A headless Edge (or Chrome) on DEBUG_PORT, with a profile deleted at exit.
 

@@ -10,11 +10,11 @@ main on :5173 against a branch's on :5175.
 --click comes first: the period isn't in the URL, so a click on "7 days" (450,53 at
 the default size) chooses it before the page's screenshots and hovers.
 
-Drives a headless Edge (headless_edge.py) and diffs with Pillow (requirements.txt).
-Prints, per page, how many pixels differ and their bounding box, and saves both
-screenshots and the diff (differing pixels in red over the second one) to --out: a temp
-folder by default, with the same file names at each run, so a run replaces the previous
-one's.
+Drives a headless browser (headless_browser.py) and diffs with Pillow
+(requirements.txt). Prints, per page, how many pixels differ and their bounding box, and
+saves both screenshots and the diff (differing pixels in red over the second one) to
+--out: a temp folder by default, with the same file names at each run, so a run replaces
+the previous one's.
 
 Live data moves between the two screenshots: the running session's timer, today's
 totals and last spans, the cat. Differences there are expected.
@@ -26,7 +26,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
-from scripts.headless_edge import PAGES, Page, headless_browser
+from scripts.headless_browser import PAGES, Page, launched_browser
 
 
 def diff(first: Path, second: Path, out: Path) -> str:
@@ -106,7 +106,7 @@ def main() -> None:
     hovers, clicks = _points_by_page(args.hover), _points_by_page(args.click)
     args.out.mkdir(parents=True, exist_ok=True)
 
-    with headless_browser(args.browser):
+    with launched_browser(args.browser):
         for name in args.pages:
             shots = [(name, None)] + [
                 (f"{name}_hover{i + 1}", point)
