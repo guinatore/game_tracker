@@ -126,13 +126,13 @@ export function useFilters() {
   }
 
   /* The group the charts are split by, undefined per app or when it was deleted. */
-  function breakdownGroup(groups: TagGroup[]): TagGroup | undefined {
+  function chosenBreakdownGroup(groups: TagGroup[]): TagGroup | undefined {
     return groups.find((group) => group.tag_group_id === breakdown.value)
   }
 
   /* The rows by what the charts show: one part per app, or per tag of the chosen group. */
   function splitRows<T extends { app_id: number; name: string }>(rows: T[], groups: TagGroup[]) {
-    const group = breakdownGroup(groups)
+    const group = chosenBreakdownGroup(groups)
     const parts = new Map<Entry['key'], { key: Entry['key']; name: string; rows: T[] }>()
     for (const row of rows) {
       const part = group ? tagOf(row.app_id, group) : { key: row.app_id, name: row.name }
@@ -154,7 +154,7 @@ export function useFilters() {
     keepChosenApps,
     emptyMessage,
     breakdown,
-    breakdownGroup,
+    chosenBreakdownGroup,
     splitRows,
   }
 }

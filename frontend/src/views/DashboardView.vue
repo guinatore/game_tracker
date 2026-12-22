@@ -12,7 +12,7 @@ import type { Entry } from '@/charts/slices'
 import { useFilters } from '@/composables/useFilters'
 import { usePolling } from '@/composables/usePolling'
 
-const { range, keepChosenApps, emptyMessage, breakdownGroup, splitRows } = useFilters()
+const { range, keepChosenApps, emptyMessage, chosenBreakdownGroup, splitRows } = useFilters()
 
 /* Refetch on the interval AND whenever the range changes. The groups split the charts. */
 const { data, error, initialLoading, reconciledAt } = usePolling(
@@ -62,7 +62,7 @@ const entries = computed<Entry[]>(() =>
 
       <section class="panel">
         <div class="section-title">
-          <h2>Time per {{ breakdownGroup(groups)?.name ?? 'app' }}</h2>
+          <h2>Time per {{ chosenBreakdownGroup(groups)?.name ?? 'app' }}</h2>
           <span class="muted">{{ range.label }}</span>
         </div>
         <DistributionPie :entries="entries" />

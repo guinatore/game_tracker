@@ -10,9 +10,9 @@ import { useFilters } from '@/composables/useFilters'
 
 const props = defineProps<{ groups: TagGroup[] }>()
 
-const { breakdown, breakdownGroup } = useFilters()
+const { breakdown, chosenBreakdownGroup } = useFilters()
 const { onToggle } = useDropdown()
-const group = computed(() => breakdownGroup(props.groups))
+const group = computed(() => chosenBreakdownGroup(props.groups))
 </script>
 
 <template>
