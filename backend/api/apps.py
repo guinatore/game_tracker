@@ -88,25 +88,6 @@ def get_last_seen_join():
     return join, params
 
 
-def get_tag_ids_join() -> str:
-    """
-    Joins `app` to tag_ids_per_app: tag_ids, the ids of the app's tags as a JSON
-    array. NULL for an app with no tag: read it with get_tag_ids_column().
-    """
-    return """
-        left join (
-            select app_id, json_group_array(tag_id) AS tag_ids
-            from app_tag
-            group by app_id
-        ) AS tag_ids_per_app on tag_ids_per_app.app_id = app.id
-    """
-
-
-def get_tag_ids_column() -> str:
-    """An app's tag ids from get_tag_ids_join(), [] when it has none."""
-    return "coalesce(tag_ids_per_app.tag_ids, '[]') AS tag_ids"
-
-
 def get_recently_opened_apps(connection: sqlite3.Connection) -> list[dict]:
     """
     The apps in the foreground in the last RECENT_APPS_DAYS days, the most
@@ -129,18 +110,16 @@ def get_recently_opened_apps(connection: sqlite3.Connection) -> list[dict]:
         select
             {get_app_list_columns()},
             last_seen_per_app.last_seen_at,
-            last_seen_per_app.is_open,
-            {get_tag_ids_column()}
+            last_seen_per_app.is_open
         from recent_foreground_per_app
         join app on app.id = recent_foreground_per_app.app_id
         {last_seen_join}
-        {get_tag_ids_join()}
         order by recent_foreground_per_app.duration desc
         ;
         """,
         merge_params({"since": datetime_to_naive_sqlite(since)}, last_seen_params),
     ).fetchall()
-    return dictify_rows(rows, bool_columns=("is_open",), json_columns=("tag_ids",))
+    return dictify_rows(rows, bool_columns=("is_open",))
 
 
 def get_all_apps(connection: sqlite3.Connection) -> list[dict]:
@@ -151,16 +130,14 @@ def get_all_apps(connection: sqlite3.Connection) -> list[dict]:
         select
             {get_app_list_columns()},
             last_seen_per_app.last_seen_at,
-            last_seen_per_app.is_open,
-            {get_tag_ids_column()}
+            last_seen_per_app.is_open
         from app
         {last_seen_join}
-        {get_tag_ids_join()}
         order by name collate nocase
         """,
         last_seen_params,
     ).fetchall()
-    return dictify_rows(rows, bool_columns=("is_open",), json_columns=("tag_ids",))
+    return dictify_rows(rows, bool_columns=("is_open",))
 
 
 @router.get("/apps")
