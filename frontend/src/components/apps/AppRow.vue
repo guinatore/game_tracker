@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /*
 An app's name, as text to edit. Saved when the field changes: Enter, or leaving it.
-A renamed app shows × in the field, to go back to its default name. Then its tag in each
-group.
-With the sources shown, where the default name comes from, and the exe path. A row of
-AppsView's grid: one cell per column.
+Enter also leaves it, to show the edit is done. A renamed app shows × in the field, to
+go back to its default name. Then its tag in each group. With the sources shown, where
+the default name comes from, and the exe path. A row of AppsView's grid: one cell per
+column.
 */
 import { computed } from 'vue'
 import { setAppDisplayName } from '@/api/client'
@@ -46,6 +46,7 @@ function save(displayName: string | null): void {
           :value="app.name"
           :aria-label="`Name of ${app.default_name}`"
           @change="save(($event.target as HTMLInputElement).value)"
+          @keydown.enter="($event.target as HTMLInputElement).blur()"
         />
         <button
           v-if="app.display_name !== null"
