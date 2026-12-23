@@ -350,7 +350,7 @@ cd frontend; npm run inspect
 # %TEMP%\game-tracker-build\GameTracker. Downloads Python (11 MB) at its first run.
 # -Iscc also builds the installer from it, next to it: GameTrackerSetup-<version>.exe.
 .\scripts\build_bundle.ps1
-.\scripts\build_bundle.ps1 -Iscc "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe"
+.\scripts\build_bundle.ps1 -Iscc "C:\Program Files\Inno Setup 7\ISCC.exe"
 
 # Import cost of a module
 .venv\Scripts\python.exe -X importtime -m poller --help
