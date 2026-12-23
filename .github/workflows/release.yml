@@ -19,6 +19,8 @@ env:
 jobs:
   release:
     runs-on: windows-2025
+    # The default is 6 hours: a step left waiting (a dialog, a prompt) would burn them.
+    timeout-minutes: 15
     defaults:
       run:
         shell: powershell
