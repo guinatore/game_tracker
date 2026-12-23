@@ -26,4 +26,4 @@
 
 # To do for deployment :
 
-- one-click install: the choices and the plan, one MR per step, in docs/install.md.
+- one-click install: the choices in docs/install.md.

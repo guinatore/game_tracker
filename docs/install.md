@@ -43,11 +43,11 @@ today. So the installed app runs the code exactly as dev does: same logs, same
 
 Its `._pth` file ignores the registry and the environment variables, and skips `site`
 unless the file lists `import site`. The build adds that line, so that `site-packages`
-and pywin32's `.pth` are found. Step 4 of the plan checks that it works.
+and pywin32's `.pth` are found. The bundle's first build checks that it works.
 
 The venv's `python.exe` is a launcher that starts the real Python: each task runs two
-processes today. The embeddable `pythonw.exe` should be one process per task. Step 4
-measures startup time and RAM against the venv.
+processes today. The embeddable `pythonw.exe` should be one process per task. The
+bundle's first build measures startup time and RAM against the venv.
 
 Left out:
 
@@ -60,15 +60,15 @@ Left out:
   which ships with it, has a series of antivirus false-positive reports
   (`docs/other-tools.md`): bad for two processes running all day.
 
-To check in step 4: whether the embeddable `python.exe` is signed by the Python Software
+To check on the bundle's first build: whether the embeddable `python.exe` is signed by the Python Software
 Foundation (`Get-AuthenticodeSignature`). A signed binary is less likely to be flagged.
 
 ## Installer: Inno Setup
 
 A build tool, like Vite: it runs only when an installer is built, never on the user's
 machine. One `.iss` script lists the files, where they go, and the commands to run
-after: Inno turns it into a single `setup.exe`. It also gives (from memory, checked in
-step 5):
+after: Inno turns it into a single `setup.exe`. It also gives (from memory, checked
+when the `.iss` is written):
 - an uninstaller in "Apps & features", which deletes only the files it installed;
 - replacing files that a running process has open;
 - a Start menu shortcut.
@@ -76,10 +76,6 @@ step 5):
 `PrivilegesRequired=lowest` installs it with no admin rights, as the tasks are today:
 "Setup will not request to be run with administrative privileges" (jrsoftware.org,
 "[Setup]: PrivilegesRequired"). Ollama's installer is set up the same way.
-
-Version: 7.1.1, the current stable one on 2026-12-23. GitHub's Windows runners come with
-6.7.1 (runner-images, windows-2022 and windows-2025 READMEs, read on 2026-12-23), so CI
-installs 7.1.1 itself: local builds and CI builds use the same version.
 
 The installer is unsigned, so Windows SmartScreen warns once ("More info", then "Run
 anyway"). A code-signing certificate costs money every year; with a few users, the
@@ -109,15 +105,26 @@ Left out:
   `winget install GameTracker` downloads that same `setup.exe` from a manifest sent to
   Microsoft's winget repo.
 
-## Where the installer comes from: GitHub Releases
+## Building the installer: on GitHub, and on the maintainer's PC
 
-Pushing a tag `vX.Y.Z` runs a GitHub Actions workflow on Windows:
+**A release is built by GitHub, never on the maintainer's PC.** Pushing a tag `vX.Y.Z`
+runs a GitHub Actions workflow on one of GitHub's Windows machines (a runner), a fresh
+one at each run:
 1. `npm ci` and `npm run build`;
 2. it downloads the embeddable Python and pip-installs the pinned runtime requirements
    into it;
 3. it copies the whitelist;
 4. it runs Inno Setup, and attaches `GameTrackerSetup-X.Y.Z.exe` to the release, with
    its SHA-256 checksum.
+
+Inno Setup version: 7.1.1, the current stable one on 2026-12-23. The runners come with
+6.7.1 (runner-images, windows-2022 and windows-2025 READMEs, read on 2026-12-23), so the
+workflow installs 7.1.1 on the runner at each run.
+
+**The maintainer installs Inno Setup 7.1.1 only to build an installer on their own PC**:
+while writing or changing the `.iss`, or to test an installer without pushing a tag. A
+release doesn't need it. Same version as the workflow, so both build the same installer.
+Download: https://jrsoftware.org/isdl.php ("innosetup-7.1.1-x64.exe").
 
 The repo stays private until the whole chain works. Until then:
 - the maintainer downloads the installer with `gh release download`;
@@ -189,9 +196,6 @@ would need a file to learn the port of the moment.
 | A newer migration on prod | The older code refuses to start, loudly (`MigrationMismatch` in `database/migrations.py`): tracking stops until a backup is restored. |
 | Two accounts logged in at once | The port is per machine: the second server can't bind 8765. |
 
-Before testing, the maintainer's prod DB and its backups were copied outside the data
-folder (`Documents\game_tracker_backup`, 2026-12-23).
-
 ## Moving an existing install to the installer
 
 1. `.\scripts\install_startup.ps1 -Uninstall`, from the checkout. It unregisters the
@@ -209,20 +213,3 @@ first release.
 - The installer ships the licence files of the Python and packages it bundles.
 - The emails in the git history become public: accepted on 2026-12-23. The history holds
   no DB, log or secret file, and no file over 500 KB (checked the same day).
-
-## The plan, one MR each
-
-1. Split and pin the requirements: runtime in `requirements.txt`, dev tools in
-   `requirements-dev.txt` (`todo.md`, "dev tools in the venv"). `fastapi[standard]`
-   pulls in `fastapi-cli` (and through it `fastapi-cloud-cli`, `sentry_sdk`, `rich`,
-   `typer`), `httpx`, `jinja2`, `email-validator`, `python-multipart`: none of them is
-   imported by the app (fastapi's metadata, 2026-12-23).
-2. A version number, which the poller logs instead of `git log`: users have no git.
-3. `install_startup.ps1` split in two: deploying origin/main to a worktree (the
-   maintainer's), and registering the two tasks (shared with the installer).
-4. `scripts/build_release.ps1` builds the bundle in a temp folder, tested next to prod.
-5. The Inno script and the CI workflow, tested in a second user account.
-6. "Check for updates" in the tray.
-7. The port chosen at install time.
-
-Then the repo goes public, and the tray's update check gets tested.
