@@ -8,10 +8,10 @@ import { usePalette } from '@/composables/usePalette'
 const { palette, selectPalette, reversed, setReversed } = usePalette()
 
 /*
-Made-up totals for the preview, in the dashboard's donut: 9 apps, so the 7 that
-get a colour (SERIES_COUNT) and "Other" all show.
+Made-up totals for the preview, in the dashboard's donut: 10 apps, the last under
+1% of the total, so "Other" shows too.
 */
-const PREVIEW_HOURS = [6, 4, 3, 2.2, 1.5, 1, 0.7, 0.4, 0.3]
+const PREVIEW_HOURS = [6, 4, 3, 2.2, 1.5, 1, 0.7, 0.4, 0.3, 0.1]
 const previewEntries: Entry[] = PREVIEW_HOURS.map((hours, index) => ({
   key: index + 1,
   name: `App ${index + 1}`,

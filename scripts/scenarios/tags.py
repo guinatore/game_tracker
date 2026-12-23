@@ -48,10 +48,10 @@ ESCAPE = ("Escape", 27, "")
 # too: a name is unique inside its group only.
 GROUP, RENAMED_GROUP = "Clicks group", "Clicks renamed"
 TAG_A, TAG_B, RENAMED_TAG = "clicks-a", "clicks-b", "clicks-renamed"
-# The legend: SERIES_COUNT tags (frontend/src/charts/palettes.ts), then "Other" and the
-# tags it sums (slices.ts), with the apps of no tag as "No tag"
+# The legend: the tags with at least NAMED_MIN_SHARE of the total, then "Other" and the
+# tags it sums (frontend/src/charts/slices.ts), with the apps of no tag as "No tag"
 # (composables/useFilters.ts). Its rows go on pages (DistributionPie.vue).
-SERIES_COUNT = 7
+NAMED_MIN_SHARE = 0.01
 OTHER_LABEL, NO_TAG_LABEL = "Other", "No tag"
 # The Dashboard's titles, and its app filter's button.
 TITLE = """[...document.querySelectorAll('h2')]
@@ -233,8 +233,10 @@ def _expected_legend(page: ClickPage, group_name: str) -> list[list[str]]:
         )
         seconds[tag] += total["duration"]
     ranked = seconds.most_common()
-    legend = [[name, _format_short(s)] for name, s in ranked[:SERIES_COUNT]]
-    if rest := ranked[SERIES_COUNT:]:
+    total = sum(seconds.values())
+    named = [(name, s) for name, s in ranked if s >= NAMED_MIN_SHARE * total]
+    legend = [[name, _format_short(s)] for name, s in named]
+    if rest := ranked[len(named) :]:
         legend.append([OTHER_LABEL, _format_short(sum(s for _, s in rest))])
         legend += [[name, _format_short(s)] for name, s in rest]
     return legend
