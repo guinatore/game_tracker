@@ -81,7 +81,14 @@ installs 7.1.1 itself: local builds and CI builds use the same version.
 
 The installer is unsigned, so Windows SmartScreen warns once ("More info", then "Run
 anyway"). A code-signing certificate costs money every year; with a few users, the
-warning is accepted.
+warning is accepted, and each release's notes say what to click, as timescope's and
+ActivityWatch's do.
+
+Smart App Control, on Windows 11, does worse: it blocks unsigned executables, with no
+"Run anyway" (ActivityWatch issue #1558, about v0.14.2). From memory, to check: it is
+on only on some fresh Windows 11 installs, and once turned off it stays off. The
+installer gets tested on a machine where it is on, if one can be found; otherwise the
+release notes say it.
 
 Left out:
 
@@ -108,7 +115,8 @@ Pushing a tag `vX.Y.Z` runs a GitHub Actions workflow on Windows:
 2. it downloads the embeddable Python and pip-installs the pinned runtime requirements
    into it;
 3. it copies the whitelist;
-4. it runs Inno Setup, and attaches `GameTrackerSetup-X.Y.Z.exe` to the release.
+4. it runs Inno Setup, and attaches `GameTrackerSetup-X.Y.Z.exe` to the release, with
+   its SHA-256 checksum.
 
 The repo stays private until the whole chain works. Until then:
 - the maintainer downloads the installer with `gh release download`;
@@ -126,8 +134,8 @@ the tool stays local and offline.
 2. On a click, the tray reads GitHub's `releases/latest` and compares its version with
    the running one. `urllib` is imported inside that handler only, so the poller pays
    nothing until the click.
-3. If a newer version exists, "Install vX.Y.Z" downloads the installer to a temp folder
-   and starts it detached with `/VERYSILENT`.
+3. If a newer version exists, "Install vX.Y.Z" downloads the installer to a temp folder,
+   checks it against the release's SHA-256, and starts it detached with `/VERYSILENT`.
 4. The installer stops both tasks, replaces the files and restarts the tasks.
 5. The migrations run at the next poller start, after its start backup
    (`database/snapshot.py`).
@@ -176,6 +184,31 @@ folder (`Documents\game_tracker_backup`, 2026-12-23).
 The order matters: run after the installer, `-Uninstall` would unregister the
 installer's tasks, which have the same names. The users get these two steps with the
 first release.
+
+## How other tools do it
+
+Read on 2026-12-23: each project's README, its packaging files and its docs. A blank
+cell: not found in what was read.
+
+| Project | Stack | Installer | Admin | Starts at logon with | Updates |
+|---|---|---|---|---|---|
+| timescope | Electron, SQLite, tray | NSIS (electron-builder), unsigned | No | A "Start with Windows" setting | A "Check for updates" button: it "never checks in the background" |
+| ActivityWatch | Python, web UI, tray | PyInstaller and Inno Setup, unsigned | No (`PrivilegesRequired=lowest`) | The Startup folder (installer), a `Run` registry key (tray) | None in the classic build; on winget |
+| Ollama | Go | Inno Setup, into `{localappdata}\Programs` | No | | Downloads its updates |
+| Syncthing's community installer | Go | Inno Setup | No, by default | A scheduled task | Syncthing's own, every 12 h, can be turned off |
+| PowerToys | C# | WiX (an EXE around an MSI) | Per user or all users | A "Run at startup" setting | In the background, on by default, can be turned off |
+| LocalSend | Flutter | EXE, MSIX or zip | | | None: "download the app either from an app store or from a package manager" |
+
+What it confirms:
+- Inno Setup, per user, in `%LOCALAPPDATA%\Programs`: Ollama's script does exactly that.
+  ActivityWatch's CI installs Inno itself (`choco install innosetup`), as planned here.
+- Updates on a click only: timescope made the same choice.
+- A scheduled task: Syncthing's installer does the same. The Startup folder and the
+  `Run` key start the app once; the tasks also relaunch it after a crash.
+- Leaving PyInstaller out: ActivityWatch, the closest to this project, has a series of
+  antivirus false-positive reports on its Windows builds (#140, #625, #791, #797, and
+  #181 "Submit false positives to antivirus vendors", open since 2018). Only their
+  titles were read: PyInstaller isn't proven to be the cause of each.
 
 ## Before the repo goes public
 
