@@ -39,11 +39,22 @@ const LINES_PER_PAGE = 8
 const rowsPerPage = computed(() =>
   rows.value.length <= LINES_PER_PAGE ? LINES_PER_PAGE : LINES_PER_PAGE - 1,
 )
-const pageCount = computed(() => Math.ceil(rows.value.length / rowsPerPage.value))
+/* The rows of each page. A page that starts with folded rows repeats their slice on top. */
+const pages = computed(() => {
+  const pages: (typeof rows.value)[] = []
+  let slice = rows.value[0]
+  for (const row of rows.value) {
+    if (!row.isFolded) slice = row
+    if (pages.length === 0 || pages[pages.length - 1].length === rowsPerPage.value) {
+      pages.push(row.isFolded ? [slice] : [])
+    }
+    pages[pages.length - 1].push(row)
+  }
+  return pages
+})
+const pageCount = computed(() => pages.value.length)
 const page = ref(0)
-const pageRows = computed(() =>
-  rows.value.slice(page.value * rowsPerPage.value, (page.value + 1) * rowsPerPage.value),
-)
+const pageRows = computed(() => pages.value[page.value])
 
 // Other entries (a period, a filter): back to the first page. Sorted, so a poll that
 // only reorders them keeps the page.
