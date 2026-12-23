@@ -8,6 +8,8 @@ Today a user needs git, Python 3.13, a venv, Node and `npm install`, then runs
 `install_startup.ps1`, which deploys a git worktree. None of this can be on the
 machine of a user who wants one click.
 
+How other trackers and tray tools do it: `docs/other-tools.md`.
+
 ## What the user gets
 
 **A build, never the repo.** The installer holds a whitelist, so the rest of the repo
@@ -54,9 +56,9 @@ Left out:
   (pyinstaller.org, "Operating mode", read on 2026-12-23). So: both processes would
   unpack at every logon and every watchdog relaunch.
 - **PyInstaller, one-folder mode.** No unpacking, but the code runs frozen (`sys.frozen`,
-  its own import system), so it behaves slightly differently from dev. Its launcher is
-  often flagged by antivirus tools, which is bad for two processes running all day. That
-  last point comes from memory: the PyInstaller page doesn't mention it.
+  its own import system), so it behaves slightly differently from dev. ActivityWatch,
+  which ships with it, has a series of antivirus false-positive reports
+  (`docs/other-tools.md`): bad for two processes running all day.
 
 To check in step 4: whether the embeddable `python.exe` is signed by the Python Software
 Foundation (`Get-AuthenticodeSignature`). A signed binary is less likely to be flagged.
@@ -73,7 +75,7 @@ step 5):
 
 `PrivilegesRequired=lowest` installs it with no admin rights, as the tasks are today:
 "Setup will not request to be run with administrative privileges" (jrsoftware.org,
-"[Setup]: PrivilegesRequired").
+"[Setup]: PrivilegesRequired"). Ollama's installer is set up the same way.
 
 Version: 7.1.1, the current stable one on 2026-12-23. GitHub's Windows runners come with
 6.7.1 (runner-images, windows-2022 and windows-2025 READMEs, read on 2026-12-23), so CI
@@ -81,8 +83,7 @@ installs 7.1.1 itself: local builds and CI builds use the same version.
 
 The installer is unsigned, so Windows SmartScreen warns once ("More info", then "Run
 anyway"). A code-signing certificate costs money every year; with a few users, the
-warning is accepted, and each release's notes say what to click, as timescope's and
-ActivityWatch's do.
+warning is accepted, and each release's notes say what to click.
 
 Smart App Control, on Windows 11, does worse: it blocks unsigned executables, with no
 "Run anyway" (ActivityWatch issue #1558, about v0.14.2). From memory, to check: it is
@@ -129,7 +130,7 @@ minutes of a Windows runner at $0.010 a minute. Public repos are free (docs.gith
 ## Updates: one click, only when the user asks
 
 There is no background check. Nothing contacts the network unless the user clicks, so
-the tool stays local and offline.
+the tool stays local and offline. timescope made the same choice.
 1. The tray has a "Check for updates" item.
 2. On a click, the tray reads GitHub's `releases/latest` and compares its version with
    the running one. `urllib` is imported inside that handler only, so the poller pays
@@ -145,20 +146,19 @@ request a day is cheap, but the tool would then contact GitHub without the user 
 
 ## The dashboard: in the browser
 
-The tray opens `http://localhost:<port>` in the default browser, as today. ActivityWatch
-(`localhost:5600`, its default edition) and Syncthing (`localhost:8384`) do the same. A
-closed dashboard costs nothing: a tab costs 40 to 65 MiB, and only while it is open
-(`docs/cost.md`). It needs no other runtime, and it can be bookmarked.
+The tray opens `http://localhost:<port>` in the default browser, as today, and as
+ActivityWatch and Syncthing do. A closed dashboard costs nothing: a tab costs 40 to
+65 MiB, and only while it is open (`docs/cost.md`). It needs no other runtime, and it
+can be bookmarked.
 
-Left out, for now: **a window of its own**. Both projects got one later, around the
-same web UI: aw-tauri, a Tauri window "navigated to http://localhost:{port}/", still
-experimental; SyncTrayzor, made by the community, with "a built-in web browser". From
-Python, the cheapest way is pywebview: a new dependency, not measured yet, which renders
-with WebView2 on Windows. The WebView2 runtime "will be included as part of the Windows
-11 operating system", but Microsoft says to check that it is there (learn.microsoft.com,
-"Distribute your app and the WebView2 Runtime", read on 2026-12-23). The tray would open
-the window, and closing it would free its memory. It changes neither the server nor the
-installer, so it can come after the first release.
+Left out, for now: **a window of its own**. ActivityWatch and Syncthing both got one
+later, around the same web UI. From Python, the cheapest way is pywebview: a new
+dependency, not measured yet, which renders with WebView2 on Windows. The WebView2
+runtime "will be included as part of the Windows 11 operating system", but Microsoft
+says to check that it is there (learn.microsoft.com, "Distribute your app and the
+WebView2 Runtime", read on 2026-12-23). The tray would open the window, and closing it
+would free its memory. It changes neither the server nor the installer, so it can come
+after the first release.
 
 ## The server's port: chosen at install time
 
@@ -201,31 +201,6 @@ folder (`Documents\game_tracker_backup`, 2026-12-23).
 The order matters: run after the installer, `-Uninstall` would unregister the
 installer's tasks, which have the same names. The users get these two steps with the
 first release.
-
-## How other tools do it
-
-Read on 2026-12-23: each project's README, its packaging files and its docs. A blank
-cell: not found in what was read.
-
-| Project | Stack | Installer | Admin | Starts at logon with | Updates |
-|---|---|---|---|---|---|
-| timescope | Electron, SQLite, tray | NSIS (electron-builder), unsigned | No | A "Start with Windows" setting | A "Check for updates" button: it "never checks in the background" |
-| ActivityWatch | Python, web UI, tray | PyInstaller and Inno Setup, unsigned | No (`PrivilegesRequired=lowest`) | The Startup folder (installer), a `Run` registry key (tray) | None in the classic build; on winget |
-| Ollama | Go | Inno Setup, into `{localappdata}\Programs` | No | | Downloads its updates |
-| Syncthing's community installer | Go | Inno Setup | No, by default | A scheduled task | Syncthing's own, every 12 h, can be turned off |
-| PowerToys | C# | WiX (an EXE around an MSI) | Per user or all users | A "Run at startup" setting | In the background, on by default, can be turned off |
-| LocalSend | Flutter | EXE, MSIX or zip | | | None: "download the app either from an app store or from a package manager" |
-
-What it confirms:
-- Inno Setup, per user, in `%LOCALAPPDATA%\Programs`: Ollama's script does exactly that.
-  ActivityWatch's CI installs Inno itself (`choco install innosetup`), as planned here.
-- Updates on a click only: timescope made the same choice.
-- A scheduled task: Syncthing's installer does the same. The Startup folder and the
-  `Run` key start the app once; the tasks also relaunch it after a crash.
-- Leaving PyInstaller out: ActivityWatch, the closest to this project, has a series of
-  antivirus false-positive reports on its Windows builds (#140, #625, #791, #797, and
-  #181 "Submit false positives to antivirus vendors", open since 2018). Only their
-  titles were read: PyInstaller isn't proven to be the cause of each.
 
 ## Before the repo goes public
 
