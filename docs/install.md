@@ -77,15 +77,7 @@ when the `.iss` is written):
 "Setup will not request to be run with administrative privileges" (jrsoftware.org,
 "[Setup]: PrivilegesRequired"). Ollama's installer is set up the same way.
 
-The installer is unsigned, so Windows SmartScreen warns once ("More info", then "Run
-anyway"). A code-signing certificate costs money every year; with a few users, the
-warning is accepted, and each release's notes say what to click.
-
-Smart App Control, on Windows 11, does worse: it blocks unsigned executables, with no
-"Run anyway" (ActivityWatch issue #1558, about v0.14.2). From memory, to check: it is
-on only on some fresh Windows 11 installs, and once turned off it stays off. The
-installer gets tested on a machine where it is on, if one can be found; otherwise the
-release notes say it.
+The first releases are unsigned: see "Signing".
 
 Left out:
 
@@ -114,8 +106,7 @@ one at each run:
 2. it downloads the embeddable Python and pip-installs the pinned runtime requirements
    into it;
 3. it copies the whitelist;
-4. it runs Inno Setup, and attaches `GameTrackerSetup-X.Y.Z.exe` to the release, with
-   its SHA-256 checksum.
+4. it runs Inno Setup, and attaches `GameTrackerSetup-X.Y.Z.exe` to the release.
 
 Inno Setup version: 7.1.1, the current stable one on 2026-12-23. The runners come with
 6.7.1 (runner-images, windows-2022 and windows-2025 READMEs, read on 2026-12-23), so the
@@ -134,6 +125,73 @@ The cost on a private repo: $12 of compute a month on the free plan, about 1,200
 minutes of a Windows runner at $0.010 a minute. Public repos are free (docs.github.com,
 "GitHub Actions billing", read on 2026-12-23).
 
+## Signing
+
+The first releases are unsigned. Two protections of Windows react to that:
+- **SmartScreen** warns once: "More info", then "Run anyway". Each release's notes say
+  what to click. Signing doesn't remove the warning: a signed file still warns until its
+  publisher has a reputation, which "can take several weeks and hundreds of clean
+  installs from a wide audience" (learn.microsoft.com, "SmartScreen reputation"). With a
+  few users, the warning would likely stay.
+- **Smart App Control**, on Windows 11, blocks unsigned executables, with no "Run
+  anyway". "There is currently no way to bypass Smart App Control protection for
+  individual apps": the user can only turn it off for the whole machine. A valid
+  signature lets the app run: "If the app has a valid signature, Smart App Control will
+  let it run" (support.microsoft.com, "Smart App Control Frequently Asked Questions").
+  It starts in an evaluation mode and turns itself off for the users it would get in the
+  way of; how many machines enforce it isn't published. It is off on the maintainer's
+  PC (`VerifiedAndReputablePolicyState` = 0 in the registry, 2026-12-23). ActivityWatch
+  is blocked by it: `docs/other-tools.md`.
+
+So signing is mostly for Smart App Control. It comes after the repo goes public: both
+routes kept need a public project.
+
+| Route | Cost | Publisher shown | Catch |
+|---|---|---|---|
+| SignPath Foundation | Free for open source | "SignPath Foundation" | A public repo, an OSI licence, a release that already exists, a manual approval per release, a code signing policy page, MFA for each member. "We're under no obligation to accept your project" |
+| Certum Open Source Code Signing (fallback) | €49 (cloud) or €69 (smart card and reader), the first year | The maintainer's name, after "Open Source Developer" | ID documents |
+
+Left out:
+- **Microsoft Artifact Signing** (formerly Trusted Signing, about $9.99 a month):
+  "Individuals: USA and Canada only".
+- **An OV or IV certificate**: $129 a year and up, plus a hardware key or a cloud
+  subscription.
+- **An EV certificate**: $400 a year and up, and since 2024 it no longer skips the
+  SmartScreen reputation.
+
+A certificate issued since 1 March 2026 lasts at most 460 days (CA/Browser Forum), so a
+paid route renews about once a year. Prices and conditions read on 2026-12-23 on
+signpath.org, shop.certum.eu, ssl.com and learn.microsoft.com ("Code signing options").
+
+Open question: does Smart App Control also check the DLLs that a signed program loads?
+`pythonw.exe`, `python313.dll` and the standard library's DLLs are signed by the Python
+Software Foundation (checked on the python.org install, 2026-12-23). The packages'
+compiled files are not: `PIL\_imaging.pyd`, `psutil`, `pydantic_core`, pywin32's DLLs.
+If it does, those files need our signature too, and SignPath may refuse files that
+weren't "built from source code in a verifiable way". Testing it needs a machine where
+Smart App Control enforces: the setting covers the whole machine, so a second user
+account can't test it.
+
+## What protects users from a malicious release
+
+A checksum next to the installer doesn't. It comes from the same release, so whoever can
+replace the installer replaces the checksum too. It only catches a damaged download,
+which Inno already refuses ("The setup files are corrupted", from memory).
+
+What does:
+1. Two-factor authentication on the maintainer's GitHub account.
+2. The requirements pinned with their hashes (`pip install --require-hashes`): the build
+   refuses a package file whose hash differs.
+3. The GitHub Actions pinned to a commit SHA, not to a tag (`@v4`): a tag can be moved
+   to other code.
+4. Once the installer is signed, the updater checks its signer before running it: a
+   valid signature, from the publisher pinned in the code (Windows' `WinVerifyTrust`,
+   through ctypes: no new dependency). A release replaced by someone without the
+   signing key fails the check.
+
+Until the installer is signed, an update relies on HTTPS and Inno's own check: it isn't
+protected against a compromised release.
+
 ## Updates: one click, only when the user asks
 
 There is no background check. Nothing contacts the network unless the user clicks, so
@@ -143,7 +201,8 @@ the tool stays local and offline. timescope made the same choice.
    the running one. `urllib` is imported inside that handler only, so the poller pays
    nothing until the click.
 3. If a newer version exists, "Install vX.Y.Z" downloads the installer to a temp folder,
-   checks it against the release's SHA-256, and starts it detached with `/VERYSILENT`.
+   checks its signer once the releases are signed (above), and starts it detached with
+   `/VERYSILENT`.
 4. The installer stops both tasks, replaces the files and restarts the tasks.
 5. The migrations run at the next poller start, after its start backup
    (`database/snapshot.py`).
