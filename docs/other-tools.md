@@ -71,7 +71,7 @@ records until the next logon. A Quit most likely does the same; no page read say
 This project differs: the poller is its own startup task, apart from the server, the
 browser and the tray's menu. Closing the dashboard changes nothing, a crash of the
 server doesn't stop the recording, and a crashed poller is relaunched within 5 minutes
-by its task (`scripts/install_startup.ps1`). Its tray has Pause and no Quit: the task
+by its task (`installer/startup_tasks.ps1`). Its tray has Pause and no Quit: the task
 would relaunch a poller that quit, and Pause already stops the recording.
 
 ## Not found
