@@ -243,11 +243,14 @@ def _expected_legend(page: ClickPage, group_name: str) -> list[list[str]]:
 
 
 def _legend(page: ClickPage) -> list[list[str]]:
-    """The rows of the Dashboard's legend, page after page."""
+    """
+    The rows of the Dashboard's legend, page after page, without the "Other" row that a
+    page repeats on top.
+    """
     rows = page.evaluate(LEGEND)
     while page.evaluate(HAS_NEXT_PAGE):
         page.click_on(NEXT_PAGE)
-        rows += page.evaluate(LEGEND)
+        rows += [row for row in page.evaluate(LEGEND) if row not in rows]
     return rows
 
 
