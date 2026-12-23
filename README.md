@@ -67,7 +67,7 @@ by `--data-dir` or the `GAME_TRACKER_DATA_DIR` env variable (poller and server).
   logs to its terminal), info level and above. The per-poll debug output only shows
   in a terminal. `deploy.log`: every run of `install_startup.ps1`, the checkout it ran
   from, the commit it deployed, the backup and the error that stopped it. The poller logs
-  the commit it runs at each start.
+  its version (`VERSION`) at each start, and the commit when it runs from a git checkout.
 
 - A dev server on realistic data: the simulated year
   (`python -m backend.server --dev --data-dir %TEMP%\game-tracker-simulated-year`, see

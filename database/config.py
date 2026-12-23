@@ -10,6 +10,8 @@ INSTALLED_DATA_DIR = os.path.join(os.environ.get("LOCALAPPDATA", ""), "GameTrack
 SERVER_PORT = 8765
 # The dev server's port (backend.server --dev), which the Vite dev server proxies to.
 DEV_SERVER_PORT = 8000
+# The code's version, X.Y.Z. A release is tagged vX.Y.Z (docs/install.md).
+VERSION_FILE = os.path.join(PROJECT_ROOT, "VERSION")
 
 
 def data_dir() -> str:
@@ -28,3 +30,8 @@ def database_path() -> str:
 
 def log_dir() -> str:
     return os.path.join(data_dir(), "logs")
+
+
+def app_version() -> str:
+    with open(VERSION_FILE, encoding="utf-8") as file:
+        return file.read().strip()
