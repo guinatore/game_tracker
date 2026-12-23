@@ -26,9 +26,4 @@
 
 # To do for deployment :
 
-Idea : localhosted webapp ran on a bundled executable. Poller ran on startup, dashboard can be opened from system tray.
-
-- Bundle everything in an exe
-- db stored wherever the app is installed.
-- Need to automatically setup the application files , startup, tray.
-- Provide the installer? the app? The installation is automatic on first startup?
+- one-click install: the choices and the plan, one MR per step, in docs/install.md.
