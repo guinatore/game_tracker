@@ -251,7 +251,7 @@ One word per concept, in code, comments, docs and commit messages.
   (`%LOCALAPPDATA%\GameTracker\app`).
 
 ## Formatting
-`black`, default settings (88 columns), installed by hand in `.venv`. `pyproject.toml`
+`black`, default settings (88 columns), from `requirements-dev.txt`. `pyproject.toml`
 is empty for now: black reformats 5 committed files at 88, and that formatting commit
 is pending (`todo.md`, "dev tools in the venv"). Until then, format only what you touch.
 

@@ -1,6 +1,22 @@
+# What the poller and the server import: the release bundles exactly this list.
+# Dev tools: requirements-dev.txt.
 psutil==7.2.2 # List PID
 pywin32==312 # Windows API : Active window.
 pystray==0.19.5 # Poller tray icon (--tray)
 Pillow==13.0.0 # Tray icon image. Also required by pystray.
-fastapi[standard]
-uvicorn[standard]
+fastapi==0.141.1 # The server's API
+uvicorn==0.53.0 # The server
+
+# Their dependencies, pinned too: every install gets the versions tested together.
+annotated-doc==0.0.5 # via fastapi
+annotated-types==0.8.0 # via pydantic
+anyio==4.15.1 # via starlette
+click==8.5.0 # via uvicorn
+h11==0.16.0 # via uvicorn
+idna==3.20 # via anyio
+pydantic==2.13.5 # via fastapi
+pydantic_core==2.46.5 # via pydantic
+six==1.17.0 # via pystray
+starlette==1.6.0 # via fastapi
+typing-inspection==0.4.4 # via fastapi, pydantic
+typing_extensions==4.16.0 # via anyio, fastapi, pydantic, pydantic_core, typing-inspection
