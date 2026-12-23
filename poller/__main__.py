@@ -101,7 +101,7 @@ def start_tray(tracking: TrackingEvent):
         # Imported here so that without --tray, pystray and Pillow are not needed.
         from poller.tray import PollerTrayIcon
 
-        tray = PollerTrayIcon(tracking)
+        tray = PollerTrayIcon(tracking, args.server_port)
         tray.start()
         return tray
     except Exception:

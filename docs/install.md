@@ -249,8 +249,8 @@ after the first release.
 
 ## The server's port: chosen at install time
 
-Today the port is 8765, hard-coded in `database/config.py` and in the task command lines.
-When another program holds it:
+`scripts/install_startup.ps1`'s deploy uses 8765, hard-coded. When another program
+holds it:
 - the server can't bind it and exits;
 - the poller sends its events to that other program;
 - the tray opens that other program's page.
@@ -258,10 +258,21 @@ When another program holds it:
 AnkiConnect, an add-on of the flashcard app Anki, listens on 127.0.0.1:8765 by default
 (its README, read on 2026-12-23).
 
-The plan: the installer picks the first free port from 8765 upward, once, and writes it to
-a settings file in the data folder. The server, the poller and the tray read it from
-there, which replaces today's two copies. If another program takes the port later, the
-server fails loudly, as now.
+The installer chooses the port at its first install: the first one from 8765 that no
+program listens on, on any address (`installer/game_tracker.iss`, `FreePort`). Checking
+only that 127.0.0.1 can be bound isn't enough: a program listening on 0.0.0.0 or `::`
+lets the server bind 127.0.0.1, but a browser's `localhost` can resolve to `::1` and reach
+that program. Tested on 2026-12-24 with sockets held on the three addresses: a bind on
+127.0.0.1 succeeded next to the last two, and the listener table showed all three.
+
+The port goes in the two task command lines (`--port`, `--server-port`), and the tray
+opens the port its poller notifies. Inno saves it with the install (`SetPreviousData`), and
+the next install reads it back, so an update keeps it and bookmarks still work. If another
+program takes the port later, the server fails loudly, as now.
+
+Left out: **a settings file in the data folder**, read by the server, the poller and the
+tray. The command lines already carry the port, and Inno already remembers a value from
+one install to the next.
 
 Left out: **a free port at each start**. Bookmarks would break, and the three processes
 would need a file to learn the port of the moment.
@@ -274,7 +285,7 @@ would need a file to learn the port of the moment.
 | The bundle | Run by hand, with `--data-dir %TEMP%\…` and another port, without registering tasks. One poller per data folder, so it runs next to prod as a dev poller does. |
 | A bundle run without `--data-dir` | Its data folder is then the bundle's own folder, never prod's. |
 | A newer migration on prod | The older code refuses to start, loudly (`MigrationMismatch` in `database/migrations.py`): tracking stops until a backup is restored. |
-| Two accounts logged in at once | The port is per machine: the second server can't bind 8765. |
+| Two accounts logged in at once | The port is per machine. The second account's installer skips the first one's port if its server runs at that time, else the second server can't bind it. |
 
 ## Moving an existing install to the installer
 
