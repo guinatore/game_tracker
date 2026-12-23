@@ -77,7 +77,8 @@ class BackgroundIcon(pystray.Icon):
 
 class PollerTrayIcon:
     """
-    Notification area icon: shows whether tracking runs, pauses and resumes it.
+    Notification area icon: shows whether tracking runs, pauses and resumes it,
+    and installs a newer release.
 
     Pausing only clears `tracking`. The poll loop closes the open sessions itself:
     menu actions run on the icon's thread, and the sqlite
@@ -87,6 +88,8 @@ class PollerTrayIcon:
 
     def __init__(self, tracking: TrackingEvent):
         self.tracking = tracking
+        # The newer release found by the last check, which the next click installs.
+        self._release = None
         self._icon = self.make_tray_icon()
         self._refresh()
 
@@ -100,6 +103,14 @@ class PollerTrayIcon:
                 pystray.MenuItem(
                     lambda item: "Pause" if self.tracking.is_set() else "Resume",
                     self.toggle_pause,
+                ),
+                pystray.MenuItem(
+                    lambda item: (
+                        f"Install {self._release.version}"
+                        if self._release
+                        else "Check for updates"
+                    ),
+                    self.update,
                 ),
                 pystray.MenuItem("Open log", self.open_log),
             ),
@@ -132,6 +143,36 @@ class PollerTrayIcon:
     def open_log(self):
         # The default app for .log files, Notepad unless changed.
         os.startfile(os.path.join(log_dir(), "poller.log"))
+
+    def update(self):
+        # Reading GitHub can take seconds, and the menu waits for its action.
+        threading.Thread(target=self.__update, name="update", daemon=True).start()
+
+    def __update(self):
+        """Check for a newer release, or install the one the last check found."""
+        # Imported here: the poller pays for urllib only once the user clicks.
+        from poller import update
+
+        try:
+            if self._release is None:
+                self._release = update.newer_release()
+                if self._release is None:
+                    self.__notify("Game Tracker is up to date")
+                else:
+                    logger.info("Version %s is available", self._release.version)
+                    self.__notify(f"Version {self._release.version} is available")
+                    self._icon.update_menu()
+            else:
+                logger.info("Installing version %s", self._release.version)
+                self.__notify(f"Installing version {self._release.version}")
+                update.install(self._release)
+        except Exception:
+            logger.exception("Update failed")
+            self.__notify("Update failed, see the log")
+
+    def __notify(self, message: str):
+        # Without a title, pystray shows the icon's tooltip, data folder included.
+        self._icon.notify(message, "Game Tracker")
 
     def start(self):
         self._icon.start()
