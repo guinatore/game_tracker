@@ -172,26 +172,6 @@ weren't "built from source code in a verifiable way". Testing it needs a machine
 Smart App Control enforces: the setting covers the whole machine, so a second user
 account can't test it.
 
-## What protects users from a malicious release
-
-A checksum next to the installer doesn't. It comes from the same release, so whoever can
-replace the installer replaces the checksum too. It only catches a damaged download,
-which Inno already refuses ("The setup files are corrupted", from memory).
-
-What does:
-1. Two-factor authentication on the maintainer's GitHub account.
-2. The requirements pinned with their hashes (`pip install --require-hashes`): the build
-   refuses a package file whose hash differs.
-3. The GitHub Actions pinned to a commit SHA, not to a tag (`@v4`): a tag can be moved
-   to other code.
-4. Once the installer is signed, the updater checks its signer before running it: a
-   valid signature, from the publisher pinned in the code (Windows' `WinVerifyTrust`,
-   through ctypes: no new dependency). A release replaced by someone without the
-   signing key fails the check.
-
-Until the installer is signed, an update relies on HTTPS and Inno's own check: it isn't
-protected against a compromised release.
-
 ## Updates: one click, only when the user asks
 
 There is no background check. Nothing contacts the network unless the user clicks, so
