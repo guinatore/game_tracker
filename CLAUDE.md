@@ -269,7 +269,9 @@ one still runs and still covers what it is for. Which change touches which scrip
 - a page, or a control on one: inspect.mjs's `STEPS`, and for a page `PAGES`
   (screenshot_diff, time_page);
 - the UI of a feature a scenario covers: the scenario, run before the MR;
-- a startup task: `installer/startup_tasks.ps1`; a step the deploy needs: `install_startup.ps1`.
+- a startup task: `installer/startup_tasks.ps1`; a step the deploy needs: `install_startup.ps1`;
+- a file or a folder the app needs at runtime: `build_release.ps1`'s `$AppFiles`, the
+  release's whitelist; a runtime package: `requirements.txt`, with its dependencies.
 
 `action_diff` and `migration_diff` read every table, so a new one needs nothing.
 
@@ -342,6 +344,11 @@ cd frontend; npm run inspect
 # Exits 1 when one fails or can't be read. Run it after changing a --tag-* token, a
 # --surface-2, or a theme.
 .venv\Scripts\python.exe -m scripts.tag_colors
+
+# The release bundle (docs/install.md), ~15 s: the embeddable Python with the runtime
+# requirements, the app's tracked files and its built frontend, in
+# %TEMP%\game-tracker-build\GameTracker. Downloads Python (11 MB) at its first run.
+.\scripts\build_release.ps1
 
 # Import cost of a module
 .venv\Scripts\python.exe -X importtime -m poller --help

@@ -42,12 +42,24 @@ today. So the installed app runs the code exactly as dev does: same logs, same
 `-X importtime`.
 
 Its `._pth` file ignores the registry and the environment variables, and skips `site`
-unless the file lists `import site`. The build adds that line, so that `site-packages`
-and pywin32's `.pth` are found. The bundle's first build checks that it works.
+unless the file lists `import site`. The build (`scripts/build_release.ps1`) adds that
+line, so that `site-packages` and pywin32's `.pth` are found, and `..`, the bundle's root,
+where the app's packages are.
 
 The venv's `python.exe` is a launcher that starts the real Python: each task runs two
-processes today. The embeddable `pythonw.exe` should be one process per task. The
-bundle's first build measures startup time and RAM against the venv.
+processes today; the bundle's, one. Measured on 2026-12-24, the bundle against the venv,
+each on an empty data folder, medians of 3 alternating runs:
+
+| | venv | bundle |
+|---|---|---|
+| The server answers after | 0.52 s | 0.52 s (1.04 s at the very first start, which compiles the app's code) |
+| The poller's first poll ends after | 0.27 s | 0.27 s |
+| The server's memory (private bytes) | 45.0 MiB | 42.4 MiB |
+| The poller's memory | 24.6 MiB | 23.8 MiB |
+| Processes per task | 2 | 1 |
+
+The bundle weighs 73 MB: Python 21.6 MB, the packages 50.8 MB (Pillow 15.4 MB; their
+`.pyc`, 11.5 MB, spare the first start a compilation), the app 0.6 MB.
 
 Left out:
 
@@ -60,8 +72,9 @@ Left out:
   which ships with it, has a series of antivirus false-positive reports
   (`docs/other-tools.md`): bad for two processes running all day.
 
-To check on the bundle's first build: whether the embeddable `python.exe` is signed by the Python Software
-Foundation (`Get-AuthenticodeSignature`). A signed binary is less likely to be flagged.
+The embeddable `python.exe`, `pythonw.exe`, `python313.dll` and the standard library's
+compiled modules are signed by the Python Software Foundation (`Get-AuthenticodeSignature`,
+3.13.17, 2026-12-24). A signed binary is less likely to be flagged.
 
 ## Installer: Inno Setup
 
