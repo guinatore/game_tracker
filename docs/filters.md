@@ -14,8 +14,9 @@ can't be seen today. Later, the same for a group of apps: the games, the browser
 - **Where**: the Dashboard (top apps, the doughnut, Activity over time). Not Live, not
   the Timeline: no use case.
 - **In the frontend.** The endpoints keep sending every app. The Dashboard drops the
-  rows of the apps not chosen, before ranking the rest into 7 apps and "Other". A tag
-  becomes its apps through `/api/tag-groups`: each tag lists its `app_ids`.
+  rows of the apps not chosen, before ranking the rest into named apps and "Other"
+  (`docs/charts.md`). A tag becomes its apps through `/api/tag-groups`: each tag lists
+  its `app_ids`.
 - **A list of apps.** The filter keeps the chosen apps. A tag only ticks or unticks its
   apps: an app that gets the tag later isn't chosen. "Every game but this one" is the
   tag ticked, then that game unticked.

@@ -20,8 +20,10 @@ const reversed = ref(readStorage(REVERSED_STORAGE_KEY) === 'true')
 // A stored id that no longer exists (a palette removed since) falls back to the default.
 const palette = computed(() => findPalette(paletteId.value) ?? findPalette(DEFAULT_PALETTE_ID)!)
 
-/* Reading it inside a computed makes that computed follow palette changes. */
-export const currentSeriesColors = computed(() => seriesColors(palette.value, reversed.value))
+/* Called inside a computed, it makes that computed follow palette changes. */
+export function currentSeriesColors(count?: number): string[] {
+  return seriesColors(palette.value, reversed.value, count)
+}
 
 export function usePalette() {
   function selectPalette(id: string): void {

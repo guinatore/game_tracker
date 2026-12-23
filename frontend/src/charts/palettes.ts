@@ -1,12 +1,12 @@
 /*
 The chart palettes: the colours given to apps by rank, in every chart and on the
 top apps tiles. The app ranked first gets the first colour, or the last one
-when the order is reversed on the Settings page. Apps past
-SERIES_COUNT are folded into "Other", which keeps its own neutral colour
+when the order is reversed on the Settings page. Apps under 1% of the total
+(slices.ts) are folded into "Other", which keeps its own neutral colour
 (--series-other in tokens.css).
 */
 
-/* One colour per named app: the charts fold the rest into "Other". */
+/* How many colours the Settings page shows for each palette. */
 export const SERIES_COUNT = 7
 
 /* The headings the Settings page lists the palettes under, in this order. */
@@ -136,16 +136,17 @@ export function findPalette(id: string): Palette | undefined {
 }
 
 /*
-The SERIES_COUNT colours a palette gives, first app first. Reversed, the last
-app's colour goes to the first app: on a gradient, the dark end first.
+The `count` colours a palette gives, first app first. A categorical palette starts
+over after its last colour; a gradient is sampled at `count` evenly spaced points.
+Reversed, the last app's colour goes to the first app: on a gradient, the dark end
+first.
 */
-export function seriesColors(palette: Palette, reversed = false): string[] {
-  const colors =
+export function seriesColors(palette: Palette, reversed = false, count = SERIES_COUNT): string[] {
+  const colors = Array.from({ length: count }, (_, index) =>
     palette.kind === 'categorical'
-      ? palette.colors.slice(0, SERIES_COUNT)
-      : Array.from({ length: SERIES_COUNT }, (_, index) =>
-          colorAt(palette.colors, index / (SERIES_COUNT - 1)),
-        )
+      ? palette.colors[index % palette.colors.length]
+      : colorAt(palette.colors, count > 1 ? index / (count - 1) : 0),
+  )
   return reversed ? colors.reverse() : colors
 }
 

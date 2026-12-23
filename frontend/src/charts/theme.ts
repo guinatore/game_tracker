@@ -13,8 +13,8 @@ function token(name: string): string {
 The series colours of the palette picked in the Settings page (charts/palettes.ts).
 Reactive: a computed that calls this is computed again when the palette changes.
 */
-export function seriesPalette(): string[] {
-  return currentSeriesColors.value
+export function seriesPalette(count?: number): string[] {
+  return currentSeriesColors(count)
 }
 
 /*
