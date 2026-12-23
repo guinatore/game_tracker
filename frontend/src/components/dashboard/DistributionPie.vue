@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Doughnut } from 'vue-chartjs'
 import type { ChartData, ChartOptions, TooltipItem } from 'chart.js'
 import { FADED_ALPHA, withAlpha } from '@/charts/color'
@@ -22,6 +22,37 @@ The slice under the mouse, on the chart or as a legend row: the other slices fad
 and its row is highlighted.
 */
 const hoveredSlice = ref<number>()
+
+/*
+The legend's rows: each slice, then the entries "Other" sums, under it with no colour.
+Each row highlights its slice.
+*/
+const rows = computed(() =>
+  slices.value.flatMap((slice, sliceIndex) => [
+    { ...slice, sliceIndex, isFolded: false },
+    ...(slice.folded ?? []).map((entry) => ({ ...entry, color: undefined, sliceIndex, isFolded: true })),
+  ]),
+)
+
+/* The lines that fit beside the chart. With more rows, one of them is the pager. */
+const LINES_PER_PAGE = 8
+const rowsPerPage = computed(() =>
+  rows.value.length <= LINES_PER_PAGE ? LINES_PER_PAGE : LINES_PER_PAGE - 1,
+)
+const pageCount = computed(() => Math.ceil(rows.value.length / rowsPerPage.value))
+const page = ref(0)
+const pageRows = computed(() =>
+  rows.value.slice(page.value * rowsPerPage.value, (page.value + 1) * rowsPerPage.value),
+)
+
+// Other entries (a period, a filter): back to the first page. Sorted, so a poll that
+// only reorders them keeps the page.
+watch(
+  () => props.entries.map((entry) => entry.key).sort().join(),
+  () => {
+    page.value = 0
+  },
+)
 
 const chartData = computed<ChartData<'doughnut'>>(() => ({
   labels: slices.value.map((slice) => slice.name),
@@ -87,25 +118,46 @@ function share(seconds: number): string {
     <!-- Doubles as the table view: every slice carries its own value, so the
          chart never relies on color alone. -->
     <!-- Cleared on leaving the list, not a row: the gap between two rows keeps the last. -->
-    <ul class="distribution__legend" @mouseleave="hoveredSlice = undefined">
-      <li
-        v-for="(slice, index) in slices"
-        :key="slice.key ?? OTHER_LABEL"
-        class="distribution__item"
-        :class="{ 'distribution__item--hovered': hoveredSlice === index }"
-        @mouseenter="hoveredSlice = index"
-      >
-        <span class="distribution__swatch" :style="{ background: slice.color }" aria-hidden="true" />
-        <span class="distribution__name" :title="slice.name">{{ slice.name }}</span>
-        <span class="distribution__value">{{ formatShort(slice.seconds) }}</span>
-        <span class="distribution__share">{{ share(slice.seconds) }}</span>
-      </li>
-    </ul>
+    <div class="distribution__legend" :class="{ 'distribution__legend--paged': pageCount > 1 }">
+      <ul class="distribution__rows" @mouseleave="hoveredSlice = undefined">
+        <li
+          v-for="row in pageRows"
+          :key="row.key ?? OTHER_LABEL"
+          class="distribution__item"
+          :class="{
+            'distribution__item--hovered': hoveredSlice === row.sliceIndex && !row.isFolded,
+            'distribution__item--folded': row.isFolded,
+          }"
+          @mouseenter="hoveredSlice = row.sliceIndex"
+        >
+          <span class="distribution__swatch" :style="{ background: row.color }" aria-hidden="true" />
+          <span class="distribution__name" :title="row.name">{{ row.name }}</span>
+          <span class="distribution__value">{{ formatShort(row.seconds) }}</span>
+          <span class="distribution__share">{{ share(row.seconds) }}</span>
+        </li>
+      </ul>
+
+      <div v-if="pageCount > 1" class="distribution__pager">
+        <button type="button" class="icon-button" aria-label="Previous page" :disabled="page === 0" @click="page--">‹</button>
+        {{ page + 1 }} / {{ pageCount }}
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Next page"
+          :disabled="page === pageCount - 1"
+          @click="page++"
+        >
+          ›
+        </button>
+      </div>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .distribution {
+  /* The chart's height, which the legend keeps: its rows go on pages instead. */
+  --distribution-height: 240px;
   display: grid;
   grid-template-columns: minmax(200px, 260px) minmax(220px, 1fr);
   gap: var(--space-5);
@@ -120,7 +172,7 @@ function share(seconds: number): string {
 
 .distribution__chart {
   position: relative;
-  height: 240px;
+  height: var(--distribution-height);
 }
 
 .distribution__chart canvas {
@@ -152,7 +204,14 @@ function share(seconds: number): string {
   color: var(--text-muted);
 }
 
-.distribution__legend {
+/* Paged, the legend keeps its height on the last page too: the pager stays put. */
+.distribution__legend--paged {
+  display: flex;
+  flex-direction: column;
+  height: var(--distribution-height);
+}
+
+.distribution__rows {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -171,7 +230,8 @@ function share(seconds: number): string {
   font-size: 13px;
 }
 
-.distribution__item--hovered {
+.distribution__item--hovered,
+.distribution__item--folded:hover {
   background: var(--surface-hover);
 }
 
@@ -188,6 +248,10 @@ function share(seconds: number): string {
   text-overflow: ellipsis;
 }
 
+.distribution__item--folded .distribution__name {
+  padding-left: var(--space-3);
+}
+
 .distribution__value {
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
@@ -197,5 +261,20 @@ function share(seconds: number): string {
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
   text-align: right;
+}
+
+.distribution__pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: auto;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.distribution__pager .icon-button:disabled {
+  opacity: 0.4;
 }
 </style>

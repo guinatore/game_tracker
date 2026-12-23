@@ -48,8 +48,9 @@ ESCAPE = ("Escape", 27, "")
 # too: a name is unique inside its group only.
 GROUP, RENAMED_GROUP = "Clicks group", "Clicks renamed"
 TAG_A, TAG_B, RENAMED_TAG = "clicks-a", "clicks-b", "clicks-renamed"
-# The legend: SERIES_COUNT tags (frontend/src/charts/palettes.ts), then "Other"
-# (slices.ts), with the apps of no tag as "No tag" (composables/useFilters.ts).
+# The legend: SERIES_COUNT tags (frontend/src/charts/palettes.ts), then "Other" and the
+# tags it sums (slices.ts), with the apps of no tag as "No tag"
+# (composables/useFilters.ts). Its rows go on pages (DistributionPie.vue).
 SERIES_COUNT = 7
 OTHER_LABEL, NO_TAG_LABEL = "Other", "No tag"
 # The Dashboard's titles, and its app filter's button.
@@ -58,6 +59,8 @@ TITLE = """[...document.querySelectorAll('h2')]
   .find((t) => t.startsWith('Time per'))"""
 APP_FILTER = """document.querySelector('.app-picker__label')
   .textContent.replace(/\\s+/g, ' ').trim()"""
+NEXT_PAGE = 'button[aria-label="Next page"]'
+HAS_NEXT_PAGE = f"document.querySelector('{NEXT_PAGE}')?.disabled === false"
 LEGEND = """[...document.querySelectorAll('.distribution__item')].map((item) => [
   item.querySelector('.distribution__name').textContent.trim(),
   item.querySelector('.distribution__value').textContent.trim(),
@@ -233,7 +236,17 @@ def _expected_legend(page: ClickPage, group_name: str) -> list[list[str]]:
     legend = [[name, _format_short(s)] for name, s in ranked[:SERIES_COUNT]]
     if rest := ranked[SERIES_COUNT:]:
         legend.append([OTHER_LABEL, _format_short(sum(s for _, s in rest))])
+        legend += [[name, _format_short(s)] for name, s in rest]
     return legend
+
+
+def _legend(page: ClickPage) -> list[list[str]]:
+    """The rows of the Dashboard's legend, page after page."""
+    rows = page.evaluate(LEGEND)
+    while page.evaluate(HAS_NEXT_PAGE):
+        page.click_on(NEXT_PAGE)
+        rows += page.evaluate(LEGEND)
+    return rows
 
 
 @contextmanager
@@ -375,14 +388,14 @@ def _click_through(page: ClickPage, checks: Checks) -> None:
         f"Dashboard: per {group}, the legend sums the apps per tag",
         lambda: page.pick('button[popovertarget="breakdown"]', f"Per {group}"),
         shown=lambda: (
-            (page.evaluate(TITLE), page.evaluate(LEGEND)),
+            (page.evaluate(TITLE), _legend(page)),
             (f"Time per {group}", _expected_legend(page, group)),
         ),
     )
     step(
         f"Dashboard: per {RENAMED_GROUP}",
         lambda: page.pick('button[popovertarget="breakdown"]', f"Per {RENAMED_GROUP}"),
-        shown=lambda: (page.evaluate(LEGEND), _expected_legend(page, RENAMED_GROUP)),
+        shown=lambda: (_legend(page), _expected_legend(page, RENAMED_GROUP)),
     )
     step(
         f"Dashboard: the app filter's tag {tagged['name']!r} ({group})",
