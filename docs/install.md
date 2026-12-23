@@ -143,6 +143,23 @@ the tool stays local and offline.
 Left out: **a daily check in the background**, with a banner in the dashboard. One HTTPS
 request a day is cheap, but the tool would then contact GitHub without the user asking.
 
+## The dashboard: in the browser
+
+The tray opens `http://localhost:<port>` in the default browser, as today. ActivityWatch
+(`localhost:5600`, its default edition) and Syncthing (`localhost:8384`) do the same. A
+closed dashboard costs nothing: a tab costs 40 to 65 MiB, and only while it is open
+(`docs/cost.md`). It needs no other runtime, and it can be bookmarked.
+
+Left out, for now: **a window of its own**. Both projects got one later, around the
+same web UI: aw-tauri, a Tauri window "navigated to http://localhost:{port}/", still
+experimental; SyncTrayzor, made by the community, with "a built-in web browser". From
+Python, the cheapest way is pywebview: a new dependency, not measured yet, which renders
+with WebView2 on Windows. The WebView2 runtime "will be included as part of the Windows
+11 operating system", but Microsoft says to check that it is there (learn.microsoft.com,
+"Distribute your app and the WebView2 Runtime", read on 2026-12-23). The tray would open
+the window, and closing it would free its memory. It changes neither the server nor the
+installer, so it can come after the first release.
+
 ## The server's port: chosen at install time
 
 Today the port is 8765, hard-coded in `database/config.py` and in the task command lines.
