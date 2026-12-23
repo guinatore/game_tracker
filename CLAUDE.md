@@ -348,7 +348,9 @@ cd frontend; npm run inspect
 # The release bundle (docs/install.md), ~15 s: the embeddable Python with the runtime
 # requirements, the app's tracked files and its built frontend, in
 # %TEMP%\game-tracker-build\GameTracker. Downloads Python (11 MB) at its first run.
+# -Iscc also builds the installer from it, next to it: GameTrackerSetup-<version>.exe.
 .\scripts\build_bundle.ps1
+.\scripts\build_bundle.ps1 -Iscc "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe"
 
 # Import cost of a module
 .venv\Scripts\python.exe -X importtime -m poller --help

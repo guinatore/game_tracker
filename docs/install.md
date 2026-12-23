@@ -79,12 +79,15 @@ compiled modules are signed by the Python Software Foundation (`Get-Authenticode
 ## Installer: Inno Setup
 
 A build tool, like Vite: it runs only when an installer is built, never on the user's
-machine. One `.iss` script lists the files, where they go, and the commands to run
-after: Inno turns it into a single `setup.exe`. It also gives (from memory, checked
-when the `.iss` is written):
-- an uninstaller in "Apps & features", which deletes only the files it installed;
-- replacing files that a running process has open;
-- a Start menu shortcut.
+machine. One `.iss` script (`installer/game_tracker.iss`) lists the files, where they go,
+and the steps to run: Inno turns it into a single `setup.exe`, with an uninstaller in
+"Apps & features", which deletes only the files it installed.
+
+The tasks run the files of the install folder, so an update stops and removes them before
+it copies the new files, then registers them again and starts them
+(`installer/startup_tasks.ps1`, both times). The uninstaller removes them first. A failed
+step shows the script's output and stops the install. Python writes nothing in the
+install folder: the build compiles the app's bytecode in advance.
 
 `PrivilegesRequired=lowest` installs it with no admin rights, as the tasks are today:
 "Setup will not request to be run with administrative privileges" (jrsoftware.org,
@@ -119,10 +122,14 @@ one at each run:
    into it;
 2. it copies the whitelist;
 3. it builds the frontend into the bundle (`npm run build`);
-4. it runs Inno Setup, and attaches `GameTrackerSetup-X.Y.Z.exe` to the release.
+4. it runs Inno Setup, and attaches `GameTrackerSetup-X.Y.Z.exe` to the release, with
+   `installer/release_notes.md` as its text.
 
-Before step 1, the workflow makes a venv, for its pip, and runs `npm ci`, which installs
-the frontend's packages as `package-lock.json` pins them.
+Steps 1 to 4 are `scripts/build_bundle.ps1 -Iscc <ISCC.exe>`, the same on both machines.
+`.github/workflows/release.yml` adds the release, and the runner's tools before step 1: a
+venv, for its pip, and `npm ci`, which installs the frontend's packages as
+`package-lock.json` pins them. A release: a commit sets `VERSION` to X.Y.Z, then the tag
+vX.Y.Z is pushed on it. The workflow refuses a tag that doesn't match `VERSION`.
 
 A build on the maintainer's PC uses the checkout's own setup instead: the venv's pip and
 its Python version (3.13), not its packages; and `frontend\node_modules` as it is, so
