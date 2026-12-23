@@ -108,7 +108,7 @@ function share(seconds: number): string {
           :aria-expanded="isOtherOpen"
           @click="isOtherOpen = !isOtherOpen"
         >
-          {{ slice.name }} {{ isOtherOpen ? '▾' : '▸' }}
+          {{ slice.name }}
         </button>
         <span v-else class="distribution__name" :title="slice.name">{{ slice.name }}</span>
         <span class="distribution__value">{{ formatShort(slice.seconds) }}</span>
@@ -234,6 +234,15 @@ function share(seconds: number): string {
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+/* Drawn here, out of the row's text: aria-expanded already says it. */
+.distribution__toggle::after {
+  content: ' ▸';
+}
+
+.distribution__toggle[aria-expanded='true']::after {
+  content: ' ▾';
 }
 
 .distribution__item--folded .distribution__name {
