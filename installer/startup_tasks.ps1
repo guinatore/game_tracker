@@ -32,6 +32,26 @@ param(
 $ErrorActionPreference = "Stop"
 $PollerTaskName = "GameTrackerPoller"  # Must match STARTUP_TASK_NAME in poller/__main__.py
 $ServerTaskName = "GameTrackerServer"  # Must match STARTUP_TASK_NAME in backend/server.py
+# The poller and the server exit about 2.5 s after Stop-ScheduledTask (2026-12-24).
+$StopTimeoutSeconds = 10
+
+function Stop-StartupTask([string]$TaskName) {
+    <#
+    Stop the task, and return once its process has exited. Stop-ScheduledTask returns at
+    once, while the process still holds the poller's lock, the server's port and the
+    code's files: the installer would find them in use.
+    #>
+    # The task's running instances, with the ID of their process (EnginePID), e.g. 12756.
+    $Service = New-Object -ComObject Schedule.Service
+    $Service.Connect()
+    $ProcessIds = @($Service.GetRunningTasks(0)) | Where-Object Name -eq $TaskName |
+        ForEach-Object EnginePID
+    Stop-ScheduledTask -TaskName $TaskName
+    if ($ProcessIds) {
+        Get-Process -Id $ProcessIds -ErrorAction SilentlyContinue |
+            Wait-Process -Timeout $StopTimeoutSeconds
+    }
+}
 
 if ($Remove) {
     foreach ($TaskName in $PollerTaskName, $ServerTaskName) {
@@ -40,7 +60,7 @@ if ($Remove) {
             Write-Host "Task $TaskName is not registered."
             continue
         }
-        Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+        Stop-StartupTask $TaskName
         Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
         Write-Host "Removed task $TaskName."
     }
@@ -92,10 +112,8 @@ foreach ($Task in @(
     Write-Host "Registered task $($Task.Name)."
 }
 
-# Restart on the new code. Wait in between: a poller started while the old one
-# still holds the lock exits at once.
-Stop-ScheduledTask -TaskName $PollerTaskName
-Stop-ScheduledTask -TaskName $ServerTaskName
-Start-Sleep -Seconds 3
+# Restart on the new code.
+Stop-StartupTask $PollerTaskName
+Stop-StartupTask $ServerTaskName
 Start-ScheduledTask -TaskName $PollerTaskName
 Start-ScheduledTask -TaskName $ServerTaskName
