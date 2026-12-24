@@ -301,8 +301,10 @@ the first release.
 
 ## Before the repo goes public
 
-- A `LICENSE` file. With none, public code is "all rights reserved": it can be read, not
-  reused.
-- The installer ships the licence files of the Python and packages it bundles.
+- A `LICENSE` file: MIT, chosen on 2026-12-24. With none, public code is "all rights
+  reserved": it can be read, not reused. The installer ships it with the app.
+- The installer ships the licence files of the Python and packages it bundles: Python's
+  `python\LICENSE.txt`, and each package's, in its `dist-info` folder, where pip puts
+  them (checked on 2026-12-24).
 - The emails in the git history become public: accepted on 2026-12-23. The history holds
   no DB, log or secret file, and no file over 500 KB (checked the same day).
