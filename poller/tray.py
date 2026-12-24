@@ -90,6 +90,8 @@ class PollerTrayIcon:
         self.tracking = tracking
         # The newer release found by the last check, which the next click installs.
         self._release = None
+        # Held while a check or an install runs: a second click meanwhile does nothing.
+        self.__updating = threading.Lock()
         self._icon = self.make_tray_icon()
         self._refresh()
 
@@ -150,6 +152,8 @@ class PollerTrayIcon:
 
     def __update(self):
         """Check for a newer release, or install the one the last check found."""
+        if not self.__updating.acquire(blocking=False):
+            return
         # Imported here: the poller pays for urllib only once the user clicks.
         from poller import update
 
@@ -172,9 +176,13 @@ class PollerTrayIcon:
                     "then comes back in a few seconds."
                 )
                 update.install(self._release)
+                # Still held: the installer stops this poller, and a second download
+                # would write over the file the installer runs from.
+                return
         except Exception:
             logger.exception("Update failed")
             self.__notify("Update failed, see the log")
+        self.__updating.release()
 
     def __notify(self, message: str):
         # Without a title, pystray shows the icon's tooltip, data folder included.
