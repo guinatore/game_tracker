@@ -99,6 +99,13 @@ try { Invoke-Native { npm run build --silent -- --outDir (Join-Path $Bundle $Fro
 # then leaves empty.
 Invoke-Native { & (Join-Path $Python "python.exe") -m compileall -q (Join-Path $Bundle "poller") (Join-Path $Bundle "backend") (Join-Path $Bundle "database") }
 
+# The icon of the installer and of the uninstall entry: the tray's green disc, drawn by
+# poller/tray.py, so that its colour is defined there only.
+Invoke-Native {
+    & (Join-Path $Python "python.exe") -c "import sys; from poller.tray import RUNNING_COLOUR, status_image; status_image(RUNNING_COLOUR).save(sys.argv[1], sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])" `
+        (Join-Path $Bundle "installer\game_tracker.ico")
+}
+
 $Version = Get-Content (Join-Path $Bundle "VERSION")
 $Files = Get-ChildItem $Bundle -Recurse -File
 "Built {0}: {1} files, {2:N1} MB, version {3}" -f $Bundle, $Files.Count,

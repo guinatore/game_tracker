@@ -85,9 +85,11 @@ and the steps to run: Inno turns it into a single `setup.exe`, with an uninstall
 
 The tasks run the files of the install folder, so an update stops and removes them before
 it copies the new files, then registers them again and starts them
-(`installer/startup_tasks.ps1`, both times). The uninstaller removes them first. A failed
-step shows the script's output and stops the install. Python writes nothing in the
-install folder: the build compiles the app's bytecode in advance.
+(`installer/startup_tasks.ps1`, both times). The uninstaller removes them first, and ends
+with a message saying where the data folder stays. A failed step shows the script's
+output and stops the install. Python writes nothing in the install folder: the build
+compiles the app's bytecode in advance. The installer and its entry in "Apps & features"
+show the tray's green disc, which the build saves as an `.ico`.
 
 `PrivilegesRequired=lowest` installs it with no admin rights, as the tasks are today:
 "Setup will not request to be run with administrative privileges" (jrsoftware.org,

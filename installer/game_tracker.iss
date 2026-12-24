@@ -30,6 +30,9 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName=Game Tracker
+; The tray's green disc, made by scripts/build_release.ps1.
+SetupIconFile={#BundleDir}\installer\game_tracker.ico
+UninstallDisplayIcon={app}\installer\game_tracker.ico
 
 [Files]
 Source: "{#BundleDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
@@ -102,4 +105,8 @@ begin
       Abort;
     end;
   end;
+  // The data folder is outside the install folder, so the uninstall leaves it: say where.
+  if (CurUninstallStep = usPostUninstall) and not UninstallSilent then
+    MsgBox('Game Tracker''s database and logs stay in ' + ExpandConstant('{#DataDir}')
+      + '. To remove them too, delete that folder.', mbInformation, MB_OK);
 end;
