@@ -70,12 +70,15 @@ end;
 
 // Before the files are copied. An update: the running tasks use the files about to be
 // replaced, so the installed version's script stops and removes them. A message
-// returned here stops the install.
+// returned here stops the install. A silent install, as the tray's update, shows no
+// page: the message box shows it there, as /SUPPRESSMSGBOXES hides only Inno's own.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
   if FileExists(ExpandConstant('{app}\installer\startup_tasks.ps1')) then
     Result := RunStartupTasks('-Remove');
+  if (Result <> '') and WizardSilent then
+    MsgBox('Game Tracker could not be updated. ' + Result, mbCriticalError, MB_OK);
 end;
 
 // After the files are copied: registers the tasks on the new files, and starts them.
@@ -87,8 +90,11 @@ begin
     Error := RunStartupTasks('-Pythonw "' + ExpandConstant('{app}\python\pythonw.exe')
       + '" -AppDir "' + ExpandConstant('{app}') + '" -DataDir "'
       + ExpandConstant('{#DataDir}') + '" -ServerPort {#ServerPort}');
+    // A message box, not an exception: after the files are copied, an exception lets the
+    // install end as a success, silently in the tray's update (tested 2026-12-24).
     if Error <> '' then
-      RaiseException(Error);
+      MsgBox('Game Tracker is installed, but it doesn''t run: its startup tasks could not '
+        + 'be registered. Run the installer again. ' + Error, mbCriticalError, MB_OK);
   end;
 end;
 
