@@ -38,26 +38,31 @@ Source: "{#BundleDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdi
 Filename: "http://localhost:{#ServerPort}"; Description: "Open the dashboard"; Flags: shellexec postinstall skipifsilent nowait
 
 [Code]
-// Runs the install folder's installer\startup_tasks.ps1, hidden. Returns '' when it
-// succeeds, else its output, which goes to a file in {tmp} meanwhile.
-function RunStartupTasks(Parameters: String): String;
+// Runs Windows PowerShell, hidden, by its full path: the PATH can lack its folder, as on
+// a user's PC (2026-12-24). Returns '' when it exits with 0, else what went wrong.
+function RunPowerShell(Parameters: String; var Output: TExecOutput): String;
 var
-  Log: String;
-  Output: AnsiString;
   ResultCode: Integer;
 begin
-  Log := ExpandConstant('{tmp}\startup_tasks.log');
-  if Exec(ExpandConstant('{cmd}'),
-      '/C powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'
-      + ExpandConstant('{app}\installer\startup_tasks.ps1') + '" ' + Parameters
-      + ' > "' + Log + '" 2>&1',
-      '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0) then
-    Result := ''
-  else begin
-    LoadStringFromFile(Log, Output);
-    Result := 'installer\startup_tasks.ps1 failed (exit code ' + IntToStr(ResultCode)
-      + '):' + #13#10 + String(Output);
-  end;
+  Result := '';
+  if not ExecAndCaptureOutput(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+      '-NoProfile -NonInteractive ' + Parameters, '', SW_HIDE, ewWaitUntilTerminated,
+      ResultCode, Output) then
+    Result := 'Windows PowerShell could not start: ' + SysErrorMessage(ResultCode)
+  else if ResultCode <> 0 then
+    Result := 'Windows PowerShell exited with code ' + IntToStr(ResultCode) + ':' + #13#10
+      + StringJoin(#13#10, Output.StdOut) + #13#10 + StringJoin(#13#10, Output.StdErr);
+end;
+
+// Runs the install folder's installer\startup_tasks.ps1. Returns '' when it succeeds.
+function RunStartupTasks(Parameters: String): String;
+var
+  Output: TExecOutput;
+begin
+  Result := RunPowerShell('-ExecutionPolicy Bypass -File "'
+    + ExpandConstant('{app}\installer\startup_tasks.ps1') + '" ' + Parameters, Output);
+  if Result <> '' then
+    Result := 'installer\startup_tasks.ps1 failed. ' + Result;
 end;
 
 // Before the files are copied. An update: the running tasks use the files about to be
