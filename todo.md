@@ -25,3 +25,4 @@
 # To do for deployment :
 
 - one-click install: the choices in docs/install.md.
+- the tray's update runs the installer it downloads without checking it (`poller/update.py`): once the releases are signed, check the installer's signer first (docs/install.md, "Updates").
