@@ -359,6 +359,13 @@ cd frontend; npm run inspect
 cd $env:TEMP\game-tracker-build\GameTracker
 python\pythonw.exe -m poller --data-dir $env:TEMP\game-tracker-tray-test --tray --server-port 8799
 
+# A change to installer/startup_tasks.ps1, ~13 s, on the bundle (build it first): runs a
+# copy of it on dummy tasks (GameTrackerTest*), and checks that an update stops the old
+# processes before it starts the new ones, that -Remove leaves none, and that the real
+# tasks keep their processes. Never test that script on the real task names, nor with
+# stand-in functions over them: the script's docstring says why.
+.\scripts\test_startup_tasks.ps1
+
 # Import cost of a module
 .venv\Scripts\python.exe -X importtime -m poller --help
 
