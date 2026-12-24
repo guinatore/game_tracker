@@ -44,8 +44,16 @@ if (-not (Test-Path $Zip)) {
 $ZipSha256 = (Get-FileHash $Zip -Algorithm SHA256).Hash
 if ($ZipSha256 -ne $PythonZipSha256) { throw "$Zip has the SHA-256 $ZipSha256, not $PythonZipSha256" }
 
-# The previous run's bundle: a folder this script made.
-if (Test-Path $Bundle) { Remove-Item -Recurse -Force $Bundle }
+# The previous run's bundle, deleted only when this script made it, as its marker says:
+# an -OutDir such as %LOCALAPPDATA% holds the data folder, GameTracker\ too. The marker
+# sits next to the bundle, so that the installer doesn't ship it.
+$Marker = "$Bundle.made-by-build-release"
+if (Test-Path $Bundle) {
+    if (-not (Test-Path $Marker)) { throw "$Bundle wasn't made by this script: choose another -OutDir" }
+    Remove-Item -Recurse -Force $Bundle
+}
+New-Item -ItemType Directory $Bundle | Out-Null
+New-Item -ItemType File -Force $Marker | Out-Null
 Expand-Archive $Zip $Python
 
 # The ._pth file is Python's whole path, read instead of the environment and the registry:
