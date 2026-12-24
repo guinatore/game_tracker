@@ -286,6 +286,7 @@ would need a file to learn the port of the moment.
 | A bundle run without `--data-dir` | Its data folder is then the bundle's own folder, never prod's. |
 | A newer migration on prod | The older code refuses to start, loudly (`MigrationMismatch` in `database/migrations.py`): tracking stops until a backup is restored. |
 | Two accounts logged in at once | The port is per machine. The second account's installer skips the first one's port if its server runs at that time, else the second server can't bind it. |
+| Two accounts that both install it | Not supported for now: task names are per machine, not per account, so the second install fails or takes the first one's tasks (not tested, 2026-12-24). A fix: the user's name in the task names. |
 
 ## Moving an existing install to the installer
 
