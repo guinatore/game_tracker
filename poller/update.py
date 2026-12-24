@@ -3,6 +3,7 @@ The tray's update, only when the user clicks (docs/install.md, "Updates"): the l
 GitHub release, then its installer, run without a window.
 """
 
+import hashlib
 import json
 import os
 import shutil
@@ -29,6 +30,8 @@ DETACHED = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
 class Release:
     version: str  # "0.2.0"
     installer_url: str
+    # The installer's SHA-256, computed by GitHub at its upload, e.g. "sha256:8a5a…".
+    installer_digest: str
 
 
 def _open(url: str):
@@ -54,15 +57,22 @@ def newer_release() -> Release | None:
     installer_name = f"GameTrackerSetup-{version}.exe"
     for asset in release["assets"]:
         if asset["name"] == installer_name:
-            return Release(version, asset["browser_download_url"])
+            return Release(version, asset["browser_download_url"], asset["digest"])
     raise ValueError(f"Release {release['tag_name']} has no {installer_name}")
 
 
 def install(release: Release):
     """
-    Download the release's installer and start it. It stops this poller, replaces the
-    files, then starts the new version's tasks.
+    Download the release's installer, check it against GitHub's SHA-256, and start it.
+    It stops this poller, replaces the files, then starts the new version's tasks.
     """
     with _open(release.installer_url) as response, open(INSTALLER_PATH, "wb") as file:
         shutil.copyfileobj(response, file)
+    # A damaged download, or a file changed on its way (docs/install.md, "Updates").
+    with open(INSTALLER_PATH, "rb") as file:
+        digest = "sha256:" + hashlib.file_digest(file, "sha256").hexdigest()
+    if digest != release.installer_digest:
+        raise ValueError(
+            f"The installer's {digest} isn't GitHub's {release.installer_digest}"
+        )
     subprocess.Popen([INSTALLER_PATH, *INSTALLER_ARGS], creationflags=DETACHED)
