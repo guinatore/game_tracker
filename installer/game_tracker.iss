@@ -73,10 +73,21 @@ end;
 // returned here stops the install. A silent install, as the tray's update, shows no
 // page: the message box shows it there, as /SUPPRESSMSGBOXES hides only Inno's own.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Output: TExecOutput;
 begin
   Result := '';
   if FileExists(ExpandConstant('{app}\installer\startup_tasks.ps1')) then
-    Result := RunStartupTasks('-Remove');
+    Result := RunStartupTasks('-Remove')
+  // Not installed, yet the tasks exist: they run a git checkout (install_startup.ps1).
+  // Taking them over would choose another port while that checkout's server holds its
+  // own. The task names must match installer/startup_tasks.ps1.
+  else
+    Result := RunPowerShell('-Command "'
+      + 'if (Get-ScheduledTask -TaskName GameTrackerPoller, GameTrackerServer -ErrorAction SilentlyContinue) '
+      + '{ Write-Output ''Game Tracker already runs from a git checkout: run '
+      + 'scripts\install_startup.ps1 -Uninstall in it first, then this installer again.''; exit 1 }"',
+      Output);
   if (Result <> '') and WizardSilent then
     MsgBox('Game Tracker could not be updated. ' + Result, mbCriticalError, MB_OK);
 end;

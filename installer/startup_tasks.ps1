@@ -30,8 +30,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$PollerTaskName = "GameTrackerPoller"  # Must match STARTUP_TASK_NAME in poller/__main__.py
-$ServerTaskName = "GameTrackerServer"  # Must match STARTUP_TASK_NAME in backend/server.py
+$PollerTaskName = "GameTrackerPoller"  # Must match STARTUP_TASK_NAME in poller/__main__.py, and installer/game_tracker.iss
+$ServerTaskName = "GameTrackerServer"  # Must match STARTUP_TASK_NAME in backend/server.py, and installer/game_tracker.iss
 # The poller and the server exit about 2.5 s after Stop-ScheduledTask (2026-12-24).
 $StopTimeoutSeconds = 10
 

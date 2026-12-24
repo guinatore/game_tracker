@@ -271,8 +271,9 @@ would need a file to learn the port of the moment.
 2. Run the installer. It uses the same data folder: the DB and its backups carry over.
 
 The order matters: run after the installer, `-Uninstall` would unregister the
-installer's tasks, which have the same names. The users get these two steps with the
-first release.
+installer's tasks, which have the same names. Without step 1, the installer refuses: it
+finds the tasks with nothing of its own installed. The users get these two steps with
+the first release.
 
 ## Before the repo goes public
 
