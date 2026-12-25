@@ -26,6 +26,22 @@ signed yet. Click "More info", then "Run anyway" to bypass it. With Smart App Co
 To update, right-click the tray icon, then "Check for updates". Uninstall it from Windows
 Settings (Apps, Installed apps). Your data will stay in `%LOCALAPPDATA%\GameTracker`.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
+[SignPath Foundation](https://signpath.org/).
+
+- Authors: [guinatore](https://github.com/guinatore)
+- Reviewers: [guinatore](https://github.com/guinatore), who reviews every pull request
+  from outside the team before it is merged
+- Approvers: [guinatore](https://github.com/guinatore), who approves every signing of a
+  release
+
+Privacy: this program will not transfer any information to other networked systems
+unless specifically requested by the user or the person installing or operating it. It
+contacts GitHub only when you click "Check for updates", to read the latest release and
+download its installer.
+
 ## Vision of this project
 Lightweight utilitary to track and report on app usage. 
 - [x] Record app sessions in a local db 
