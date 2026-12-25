@@ -9,7 +9,13 @@ import os
 import subprocess
 import sys
 
-from database.config import DATA_DIR_ENV_VAR, DEV_SERVER_PORT, PROJECT_ROOT, data_dir
+from database.config import (
+    DATA_DIR_ENV_VAR,
+    DEV_SERVER_PORT,
+    PROJECT_ROOT,
+    app_version,
+    data_dir,
+)
 from database.logging_setup import setup_logging
 from poller.lock import acquire_single_instance_lock
 from poller.notify import ServerNotifier
@@ -60,14 +66,20 @@ def acquire_lock_or_exit():
     return lock
 
 
-def _code_commit() -> str:
+def _code_version() -> str:
     """
-    The commit of the code run by this poller: its hash and subject, as given by git:
-    "55857b0 feat(scripts) : Deploy script runs its latest version (#188)". In prod, the
-    origin/main checked out by the last deploy (scripts/install_startup.ps1).
+    The version of the code run by this poller: "0.1.0". From a git checkout, also its
+    commit, as given by git: "0.1.0, 55857b0 feat(scripts) : Deploy script runs its
+    latest version (#188)". The maintainer's deploy is one: the origin/main checked out
+    by scripts/install_startup.ps1.
     """
+    version = app_version()
+    # A release has no .git (a folder in a clone, a file in a worktree): its version
+    # names its code.
+    if not os.path.exists(os.path.join(PROJECT_ROOT, ".git")):
+        return version
     try:
-        return subprocess.run(
+        commit = subprocess.run(
             ["git", "-C", PROJECT_ROOT, "log", "-1", "--format=%h %s"],
             capture_output=True,
             # git writes a subject in UTF-8; Python's default here is cp1252.
@@ -79,7 +91,8 @@ def _code_commit() -> str:
     # Logged, not raised: an unknown commit isn't worth stopping the tracking.
     except (OSError, subprocess.CalledProcessError) as error:
         logger.error(f"Could not read the code's commit: {error}")
-        return "unknown"
+        commit = "commit unknown"
+    return f"{version}, {commit}"
 
 
 def start_tray(tracking: TrackingEvent):
@@ -106,7 +119,7 @@ def main():
     logger.info(f"Attempting to start poller, data folder: {data_dir()}")
 
     lock = acquire_lock_or_exit()  # Held until main() returns.
-    logger.info(f"Starting poller, code at {_code_commit()}")
+    logger.info(f"Starting poller, version {_code_version()}")
     prepare_database()
     # Set while tracking runs; the tray's Pause clears it. The server reads it.
     tracking = TrackingEvent(data_dir())
