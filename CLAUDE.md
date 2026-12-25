@@ -251,9 +251,9 @@ One word per concept, in code, comments, docs and commit messages.
   (`%LOCALAPPDATA%\GameTracker\app`).
 
 ## Formatting
-`black`, default settings (88 columns), from `requirements-dev.txt`. `pyproject.toml`
-is empty for now: black reformats 5 committed files at 88, and that formatting commit
-is pending (`todo.md`, "dev tools in the venv"). Until then, format only what you touch.
+`black`, default settings (88 columns), and `isort`, with black's profile
+(`pyproject.toml`): both from `requirements-dev.txt`. Some committed files aren't
+formatted yet, so format only what you touch.
 
 ## Verifying changes
 **A script you write to investigate is worth committing**: querying the DB, logging the

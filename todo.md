@@ -18,7 +18,6 @@
 - Apps page: each app's total time.
 - custom period: a from/to date picker next to the period presets, on the Dashboard. Maybe on the Timeline too, with longer buckets and a time picker, to see a night's sessions. Also, the "today" view gets wiped when going from 11:59pm to midnight.
 - linux compatibility?
-- dev tools in the venv: isort in requirements-dev.txt (VS Code's isort.path points to .venv, not installed). Then one formatting commit: at 88, black reformats 5 committed files.
 - number of sessions
 - custom per-app metadata (easy plugin implementation)
 - rewrite with states, but first decide what our states are. just idle and active?
