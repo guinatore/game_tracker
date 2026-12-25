@@ -11,7 +11,7 @@ Lightweight utilitary to track and report on app usage.
 - [x] Monitor the top apps
 - [x] Dynamic dashboard filters
 - [x] Automatically launches on startup
-- [ ] One-click install
+- [x] One-click install
 
 ## Installation
 
@@ -41,6 +41,14 @@ Then build the frontend from the `frontend/` folder (requires Node 20+, `winget 
 ### Production
 - Deploy poller & backend as scheduled startup tasks : `.\scripts\install_startup.ps1`
 - Visit `localhost:8765`
+
+### Release bundle and installer
+- Build the bundle (Python, the packages, the app and its frontend) : `.\scripts\build_bundle.ps1`,
+  in `%TEMP%\game-tracker-build\GameTracker`
+- To build the installer too, install Inno Setup 7.1.1 (https://jrsoftware.org/isdl.php,
+  "innosetup-7.1.1-x64.exe"), then
+  `.\scripts\build_bundle.ps1 -Iscc "C:\Program Files\Inno Setup 7\ISCC.exe"`
+- Releases are built by GitHub from a tag: see `docs/install.md`
 
 
 ## Database
@@ -115,6 +123,12 @@ the dashboard (http://localhost:8765, served by the server task). Right-click it
 
 `frontend/` — Vue 3 + Vite + TypeScript, served at `/`. Needs a one-off
 `npm install && npm run build` (see `frontend/README.md`).
+
+## Installer
+
+`installer/` — Inno Setup, on the bundle built by `scripts/build_bundle.ps1` (the
+embeddable Python, the pinned packages, the code and the built frontend), released by
+GitHub Actions on a `vX.Y.Z` tag (`.github/workflows/release.yml`). See `docs/install.md`.
 
 
 ## Architecture notes

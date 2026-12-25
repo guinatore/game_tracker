@@ -7,14 +7,18 @@
 .DESCRIPTION
     Writes to -OutDir (default %TEMP%\game-tracker-build): the bundle in GameTracker\,
     replaced at each run, and the downloaded Python zip next to it, reused while its
-    SHA-256 matches.
+    SHA-256 matches. With -Iscc (Inno Setup's compiler, ISCC.exe), also the installer
+    made from the bundle (installer/game_tracker.iss): GameTrackerSetup-<version>.exe.
 
     Needs the dev venv: its pip, as the embeddable Python has none, and its Python
     version (3.13), for which pip picks the packages; not its packages. And
     frontend\node_modules, used as it is: after a change to package-lock.json, npm ci
     first.
 #>
-param([string]$OutDir = (Join-Path $env:TEMP "game-tracker-build"))
+param(
+    [string]$OutDir = (Join-Path $env:TEMP "game-tracker-build"),
+    [string]$Iscc
+)
 
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "invoke_native.ps1")
@@ -90,6 +94,28 @@ foreach ($File in $Tracked) {
 Push-Location (Join-Path $ProjectRoot "frontend")
 try { Invoke-Native { npm run build --silent -- --outDir (Join-Path $Bundle $Frontend) } } finally { Pop-Location }
 
+# The app's bytecode, compiled now by the bundle's Python: the first start is as fast as
+# the next ones, and Python writes nothing in the install folder, which the uninstaller
+# then leaves empty.
+Invoke-Native { & (Join-Path $Python "python.exe") -m compileall -q (Join-Path $Bundle "poller") (Join-Path $Bundle "backend") (Join-Path $Bundle "database") }
+
+# The icon of the installer and of the uninstall entry: the tray's green disc, drawn by
+# poller/tray.py, so that its colour is defined there only.
+Invoke-Native {
+    & (Join-Path $Python "python.exe") -c "import sys; from poller.tray import RUNNING_COLOUR, status_image; status_image(RUNNING_COLOUR).save(sys.argv[1], sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])" `
+        (Join-Path $Bundle "installer\game_tracker.ico")
+}
+
+$Version = Get-Content (Join-Path $Bundle "VERSION")
 $Files = Get-ChildItem $Bundle -Recurse -File
 "Built {0}: {1} files, {2:N1} MB, version {3}" -f $Bundle, $Files.Count,
-    (($Files | Measure-Object Length -Sum).Sum / 1MB), (Get-Content (Join-Path $Bundle "VERSION"))
+    (($Files | Measure-Object Length -Sum).Sum / 1MB), $Version
+
+if ($Iscc) {
+    Invoke-Native {
+        & $Iscc /Q "/DBundleDir=$Bundle" "/DAppVersion=$Version" "/DOutputDir=$OutDir" `
+            (Join-Path $ProjectRoot "installer\game_tracker.iss")
+    }
+    $Installer = Get-Item (Join-Path $OutDir "GameTrackerSetup-$Version.exe")
+    "Built {0}: {1:N1} MB" -f $Installer.FullName, ($Installer.Length / 1MB)
+}

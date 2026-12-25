@@ -348,7 +348,16 @@ cd frontend; npm run inspect
 # The release bundle (docs/install.md), ~15 s: the embeddable Python with the runtime
 # requirements, the app's tracked files and its built frontend, in
 # %TEMP%\game-tracker-build\GameTracker. Downloads Python (11 MB) at its first run.
+# -Iscc also builds the installer from it, next to it: GameTrackerSetup-<version>.exe.
 .\scripts\build_bundle.ps1
+.\scripts\build_bundle.ps1 -Iscc "C:\Program Files\Inno Setup 7\ISCC.exe"
+
+# A change to how the poller or the server starts (its arguments, the tray, the task):
+# start the bundle as the task does, from the bundle's folder, on a temp data folder and
+# an unused port, then read its log. Building a class on its own once missed a NameError
+# in start_tray().
+cd $env:TEMP\game-tracker-build\GameTracker
+python\pythonw.exe -m poller --data-dir $env:TEMP\game-tracker-tray-test --tray --server-port 8799
 
 # Import cost of a module
 .venv\Scripts\python.exe -X importtime -m poller --help

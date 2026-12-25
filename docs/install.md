@@ -79,12 +79,17 @@ compiled modules are signed by the Python Software Foundation (`Get-Authenticode
 ## Installer: Inno Setup
 
 A build tool, like Vite: it runs only when an installer is built, never on the user's
-machine. One `.iss` script lists the files, where they go, and the commands to run
-after: Inno turns it into a single `setup.exe`. It also gives (from memory, checked
-when the `.iss` is written):
-- an uninstaller in "Apps & features", which deletes only the files it installed;
-- replacing files that a running process has open;
-- a Start menu shortcut.
+machine. One `.iss` script (`installer/game_tracker.iss`) lists the files, where they go,
+and the steps to run: Inno turns it into a single `setup.exe`, with an uninstaller in
+"Apps & features", which deletes only the files it installed.
+
+The tasks run the files of the install folder, so an update stops and removes them before
+it copies the new files, then registers them again and starts them
+(`installer/startup_tasks.ps1`, both times). The uninstaller removes them first, and ends
+with a message saying where the data folder stays. A failed step shows the script's
+output and stops the install. Python writes nothing in the install folder: the build
+compiles the app's bytecode in advance. The installer and its entry in "Apps & features"
+show the tray's green disc, which the build saves as an `.ico`.
 
 `PrivilegesRequired=lowest` installs it with no admin rights, as the tasks are today:
 "Setup will not request to be run with administrative privileges" (jrsoftware.org,
@@ -119,10 +124,19 @@ one at each run:
    into it;
 2. it copies the whitelist;
 3. it builds the frontend into the bundle (`npm run build`);
-4. it runs Inno Setup, and attaches `GameTrackerSetup-X.Y.Z.exe` to the release.
+4. it runs Inno Setup, and attaches `GameTrackerSetup-X.Y.Z.exe` to the release, with
+   `installer/release_notes.md` as its text.
 
-Before step 1, the workflow makes a venv, for its pip, and runs `npm ci`, which installs
-the frontend's packages as `package-lock.json` pins them.
+Steps 1 to 4 are `scripts/build_bundle.ps1 -Iscc <ISCC.exe>`, the same on both machines.
+`.github/workflows/release.yml` adds the release, and the runner's tools before step 1: a
+venv, for its pip, and `npm ci`, which installs the frontend's packages as
+`package-lock.json` pins them. A release: a commit sets `VERSION` to X.Y.Z, then the tag
+vX.Y.Z is pushed on it. The workflow refuses a tag that doesn't match `VERSION`.
+
+The app doesn't depend on where the installer is built: the tray's update reads whatever
+installer the release holds. Building on GitHub makes each release from the tagged commit alone, on a fresh
+machine, and free signing needs it (SignPath: "a valid, automated build resulting from
+the source code", signpath.org/terms, read on 2026-12-25).
 
 A build on the maintainer's PC uses the checkout's own setup instead: the venv's pip and
 its Python version (3.13), not its packages; and `frontend\node_modules` as it is, so
@@ -135,7 +149,7 @@ workflow installs 7.1.1 on the runner at each run.
 **The maintainer installs Inno Setup 7.1.1 only to build an installer on their own PC**:
 while writing or changing the `.iss`, or to test an installer without pushing a tag. A
 release doesn't need it. Same version as the workflow, so both build the same installer.
-Download: https://jrsoftware.org/isdl.php ("innosetup-7.1.1-x64.exe").
+Where to download it, and the command: `README.md`, "Release bundle and installer".
 
 The repo stays private until the whole chain works. Until then:
 - the maintainer downloads the installer with `gh release download`;
@@ -262,8 +276,9 @@ would need a file to learn the port of the moment.
 2. Run the installer. It uses the same data folder: the DB and its backups carry over.
 
 The order matters: run after the installer, `-Uninstall` would unregister the
-installer's tasks, which have the same names. The users get these two steps with the
-first release.
+installer's tasks, which have the same names. Without step 1, the installer refuses: it
+finds the tasks with nothing of its own installed. The users get these two steps with
+the first release.
 
 ## Before the repo goes public
 
