@@ -24,4 +24,4 @@
 
 # To do for deployment :
 
-- one-click install: the choices in docs/install.md.
+- the tray's update checks the installer's SHA-256 against GitHub's, not who signed it (`poller/update.py`): once the releases are signed, check the installer's signer too (docs/install.md, "Updates").

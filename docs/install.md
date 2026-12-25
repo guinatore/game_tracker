@@ -212,11 +212,18 @@ There is no background check. Nothing contacts the network unless the user click
 the tool stays local and offline. timescope made the same choice.
 1. The tray has a "Check for updates" item.
 2. On a click, the tray reads GitHub's `releases/latest` and compares its version with
-   the running one. `urllib` is imported inside that handler only, so the poller pays
-   nothing until the click.
-3. If a newer version exists, "Install vX.Y.Z" downloads the installer to a temp folder,
-   checks its signer once the releases are signed (above), and starts it detached with
-   `/VERYSILENT`.
+   the running one (`poller/update.py`). That module is imported at the first click
+   only: 18 ms and 2.7 MiB, mostly `ssl`, which the poller keeps from then on
+   (2026-12-24).
+3. If a newer version exists, the item becomes "Install 0.2.0". It downloads the
+   installer to `%TEMP%\GameTrackerSetup.exe`, checks it against the SHA-256 that GitHub
+   computed at its upload (the asset's `digest`, in the same answer as its link), checks
+   its signer once the releases are signed (above), and starts it detached with
+   `/VERYSILENT`. The SHA-256 catches a damaged download or a file changed on its way, not
+   a file replaced on GitHub: GitHub then computes the new file's. The installer stops the
+   poller's task, and Task Scheduler ends the processes of a stopped task, but not a
+   detached child: a test on a task running the bundle's `pythonw` showed the child
+   still running after the stop (2026-12-24).
 4. The installer stops both tasks, replaces the files and restarts the tasks.
 5. The migrations run at the next poller start, after its start backup
    (`database/snapshot.py`).

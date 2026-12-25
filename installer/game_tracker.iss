@@ -25,6 +25,8 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
+; Must match INSTALLER_NAME in poller/update.py, which finds the installer by this name.
+; Every installed version looks for it: renaming it breaks their update.
 OutputBaseFilename=GameTrackerSetup-{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
