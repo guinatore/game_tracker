@@ -33,9 +33,6 @@ $Bundle = Join-Path $OutDir "GameTracker"
 $Python = Join-Path $Bundle "python"
 $SitePackages = Join-Path $Python "Lib\site-packages"
 
-Push-Location (Join-Path $ProjectRoot "frontend")
-try { Invoke-Native { npm run build --silent } } finally { Pop-Location }
-
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 if (-not (Test-Path $Zip)) {
     Invoke-WebRequest -UseBasicParsing -OutFile $Zip `
@@ -86,8 +83,9 @@ foreach ($File in $Tracked) {
     New-Item -ItemType Directory -Force (Split-Path $Target) | Out-Null
     Copy-Item (Join-Path $ProjectRoot $File) $Target
 }
-New-Item -ItemType Directory -Force (Split-Path (Join-Path $Bundle $Frontend)) | Out-Null
-Copy-Item -Recurse (Join-Path $ProjectRoot $Frontend) (Join-Path $Bundle $Frontend)
+# Built into the bundle: the checkout's own frontend\dist, which a dev server serves, stays.
+Push-Location (Join-Path $ProjectRoot "frontend")
+try { Invoke-Native { npm run build --silent -- --outDir (Join-Path $Bundle $Frontend) } } finally { Pop-Location }
 
 $Files = Get-ChildItem $Bundle -Recurse -File
 "Built {0}: {1} files, {2:N1} MB, version {3}" -f $Bundle, $Files.Count,
