@@ -9,8 +9,10 @@
     replaced at each run, and the downloaded Python zip next to it, reused while its
     SHA-256 matches.
 
-    Needs the dev venv (its pip installs the requirements: the embeddable Python has no
-    pip) and frontend\node_modules (npm run build).
+    Needs the dev venv: its pip, as the embeddable Python has none, and its Python
+    version (3.13), for which pip picks the packages; not its packages. And
+    frontend\node_modules, used as it is: after a change to package-lock.json, npm ci
+    first.
 #>
 param([string]$OutDir = (Join-Path $env:TEMP "game-tracker-build"))
 
@@ -63,7 +65,8 @@ Invoke-Native {
     & $VenvPython -m pip install --quiet --disable-pip-version-check --only-binary=:all: `
         --target $SitePackages -r $Requirements
 }
-# pip's console scripts (uvicorn.exe...) point to the venv's Python: the bundle runs -m.
+# pip writes a launcher per command (bin\uvicorn.exe...), holding the path of the Python
+# that ran pip: the venv's, absent on a user's PC. The tasks run -m instead.
 Remove-Item -Recurse -Force (Join-Path $SitePackages "bin")
 
 # requirements.txt pins every dependency: pip adding one means the list misses it.

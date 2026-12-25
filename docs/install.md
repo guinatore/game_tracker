@@ -115,11 +115,18 @@ Left out:
 **A release is built by GitHub, never on the maintainer's PC.** Pushing a tag `vX.Y.Z`
 runs a GitHub Actions workflow on one of GitHub's Windows machines (a runner), a fresh
 one at each run:
-1. `npm ci` and `npm run build`;
-2. it downloads the embeddable Python and pip-installs the pinned runtime requirements
+1. it downloads the embeddable Python and pip-installs the pinned runtime requirements
    into it;
-3. it copies the whitelist;
+2. it copies the whitelist;
+3. it builds the frontend into the bundle (`npm run build`);
 4. it runs Inno Setup, and attaches `GameTrackerSetup-X.Y.Z.exe` to the release.
+
+Before step 1, the workflow makes a venv, for its pip, and runs `npm ci`, which installs
+the frontend's packages as `package-lock.json` pins them.
+
+A build on the maintainer's PC uses the checkout's own setup instead: the venv's pip and
+its Python version (3.13), not its packages; and `frontend\node_modules` as it is, so
+after a change to `package-lock.json`, `npm ci` first.
 
 Inno Setup version: 7.1.1, the current stable one on 2026-12-23. The runners come with
 6.7.1 (runner-images, windows-2022 and windows-2025 READMEs, read on 2026-12-23), so the
