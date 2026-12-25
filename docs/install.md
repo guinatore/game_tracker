@@ -133,6 +133,11 @@ venv, for its pip, and `npm ci`, which installs the frontend's packages as
 `package-lock.json` pins them. A release: a commit sets `VERSION` to X.Y.Z, then the tag
 vX.Y.Z is pushed on it. The workflow refuses a tag that doesn't match `VERSION`.
 
+The app doesn't depend on where the installer is built: the tray's update reads whatever
+installer the release holds. Building on GitHub makes each release from the tagged commit alone, on a fresh
+machine, and free signing needs it (SignPath: "a valid, automated build resulting from
+the source code", signpath.org/terms, read on 2026-12-25).
+
 A build on the maintainer's PC uses the checkout's own setup instead: the venv's pip and
 its Python version (3.13), not its packages; and `frontend\node_modules` as it is, so
 after a change to `package-lock.json`, `npm ci` first.
@@ -144,7 +149,7 @@ workflow installs 7.1.1 on the runner at each run.
 **The maintainer installs Inno Setup 7.1.1 only to build an installer on their own PC**:
 while writing or changing the `.iss`, or to test an installer without pushing a tag. A
 release doesn't need it. Same version as the workflow, so both build the same installer.
-Download: https://jrsoftware.org/isdl.php ("innosetup-7.1.1-x64.exe").
+Where to download it, and the command: `README.md`, "Release bundle and installer".
 
 The repo stays private until the whole chain works. Until then:
 - the maintainer downloads the installer with `gh release download`;

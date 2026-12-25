@@ -42,6 +42,14 @@ Then build the frontend from the `frontend/` folder (requires Node 20+, `winget 
 - Deploy poller & backend as scheduled startup tasks : `.\scripts\install_startup.ps1`
 - Visit `localhost:8765`
 
+### Release bundle and installer
+- Build the bundle (Python, the packages, the app and its frontend) : `.\scripts\build_bundle.ps1`,
+  in `%TEMP%\game-tracker-build\GameTracker`
+- To build the installer too, install Inno Setup 7.1.1 (https://jrsoftware.org/isdl.php,
+  "innosetup-7.1.1-x64.exe"), then
+  `.\scripts\build_bundle.ps1 -Iscc "C:\Program Files\Inno Setup 7\ISCC.exe"`
+- Releases are built by GitHub from a tag: see `docs/install.md`
+
 
 ## Database
 
