@@ -67,7 +67,7 @@ by `--data-dir` or the `GAME_TRACKER_DATA_DIR` env variable (poller and server).
   `python -m database.snapshot` backs up the installed DB to
   `<data folder>\database\backups` (the 10 newest are kept; `--data-dir .` for the dev
   DB), and `--to-dev` replaces the dev DB with a copy of it. Run it from the project root.
-- Backups: `<data folder>\database\backups`. One per deploy, the 10 newest kept, and
+- Backups: `<data folder>\database\backups`. One per deploy or update, the 10 newest kept, and
   `last_start.db` and `previous_start.db`, the DB at the last two poller starts, before
   their migrations. A copy that fails SQLite's `quick_check` is deleted, so a corrupted
   DB never replaces a healthy backup (`database/snapshot.py`).

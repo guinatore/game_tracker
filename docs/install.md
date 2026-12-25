@@ -224,7 +224,9 @@ the tool stays local and offline. timescope made the same choice.
    poller's task, and Task Scheduler ends the processes of a stopped task, but not a
    detached child: a test on a task running the bundle's `pythonw` showed the child
    still running after the stop (2026-12-24).
-4. The installer stops both tasks, replaces the files and restarts the tasks.
+4. The installer backs the DB up with the installed version (`database.snapshot`, as a
+   deploy does), stops both tasks, replaces the files and restarts the tasks. A failed
+   backup stops the update before it changes anything.
 5. The migrations run at the next poller start, after its start backup
    (`database/snapshot.py`).
 
