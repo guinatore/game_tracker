@@ -18,7 +18,8 @@ Lightweight utilitary to track and report on app usage.
 First install the python setup from the root (tested with *python 3.13*) : 
 - Setup a venv `python -m venv .venv`
 - Activate it `source .venv/bin/activate` (Mac/Linux) `.venv\Scripts\activate` (Windows)
-- Setup packages `pip install -r requirements.txt`
+- Setup packages `pip install -r requirements.txt`, or `pip install -r requirements-dev.txt`
+  to work on the project (adds the dev tools)
 
 Then build the frontend from the `frontend/` folder (requires Node 20+, `winget install OpenJS.NodeJS.LTS`) :
 - `npm install && npm run build`
