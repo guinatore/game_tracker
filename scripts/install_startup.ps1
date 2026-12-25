@@ -6,16 +6,19 @@
 .DESCRIPTION
     The tasks themselves, and why they are tasks: installer/startup_tasks.ps1.
 
-    This is the real instance: it writes to -DataDir, not to the project folder,
-    so a dev poller run from a terminal can record to its own DB at the same time.
+    The tasks record to their own data folder, -DataDir, not to the project folder.
+    A dev poller run from a terminal records to its own DB at the same time.
 
-    It also runs its own code: -AppDir, a git worktree of this repo checked out
-    at origin/main. Checking out a branch in the project folder never changes
-    what the tasks run. Each run of this script moves -AppDir to the latest
-    origin/main, then runs -AppDir's copy of this script, which backs up the DB,
-    builds its frontend and restarts both tasks: the deploy steps are always the
-    ones of the code they deploy, whatever this checkout's version. -AppDir
-    borrows this project's .venv and frontend\node_modules.
+    The tasks run their own copy of the code, -AppDir: a git worktree of this repo,
+    at origin/main. Checking out a branch in the project folder never changes what
+    they run. -AppDir borrows this project's .venv and frontend\node_modules.
+
+    A run has two steps:
+      1. This checkout's copy of the script moves -AppDir to the latest origin/main.
+      2. -AppDir's copy of the script backs up the DB, installs the requirements,
+         builds the frontend and restarts both tasks.
+    So the deploy steps always come from the code they deploy, whatever this
+    checkout's version.
 #>
 param(
     [string]$DataDir = (Join-Path $env:LOCALAPPDATA "GameTracker"),
