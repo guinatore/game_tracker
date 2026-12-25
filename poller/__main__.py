@@ -95,13 +95,13 @@ def _code_version() -> str:
     return f"{version}, {commit}"
 
 
-def start_tray(tracking: TrackingEvent):
+def start_tray(tracking: TrackingEvent, server_port: int):
     """Show the tray icon and return it, or None if it fails: the icon is optional."""
     try:
         # Imported here so that without --tray, pystray and Pillow are not needed.
         from poller.tray import PollerTrayIcon
 
-        tray = PollerTrayIcon(tracking)
+        tray = PollerTrayIcon(tracking, server_port)
         tray.start()
         return tray
     except Exception:
@@ -126,7 +126,7 @@ def main():
     tracking.set()
     # The poll loop keeps the main thread: only there do its exceptions and
     # Ctrl+C reach the handlers below. The icon gets a thread of its own.
-    tray = start_tray(tracking) if args.tray else None
+    tray = start_tray(tracking, args.server_port) if args.tray else None
     try:
         poll_and_register_windows(tracking, ServerNotifier(args.server_port))
     finally:

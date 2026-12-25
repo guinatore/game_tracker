@@ -6,7 +6,7 @@ import webbrowser
 import pystray
 from PIL import Image, ImageDraw
 
-from database.config import SERVER_PORT, data_dir, log_dir
+from database.config import data_dir, log_dir
 from poller.tracking import TrackingEvent
 
 logger = logging.getLogger(__name__)
@@ -86,8 +86,9 @@ class PollerTrayIcon:
     connection from another thread).
     """
 
-    def __init__(self, tracking: TrackingEvent):
+    def __init__(self, tracking: TrackingEvent, server_port: int):
         self.tracking = tracking
+        self._server_port = server_port
         # The newer release found by the last check, which the next click installs.
         self._release = None
         # Held while a check or an install runs: a second click meanwhile does nothing.
@@ -139,8 +140,8 @@ class PollerTrayIcon:
         self._refresh()
 
     def open_dashboard(self):
-        # The startup server task's dashboard, whichever data folder this poller uses.
-        webbrowser.open(f"http://localhost:{SERVER_PORT}")
+        # The dashboard of the server this poller notifies.
+        webbrowser.open(f"http://localhost:{self._server_port}")
 
     def open_log(self):
         # The default app for .log files, Notepad unless changed.

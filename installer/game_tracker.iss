@@ -6,9 +6,12 @@
   #error Build it with scripts/build_bundle.ps1 -Iscc
 #endif
 
-; Must match INSTALLED_DATA_DIR and SERVER_PORT in database/config.py.
+; Must match INSTALLED_DATA_DIR in database/config.py.
 #define DataDir "{localappdata}\GameTracker"
-#define ServerPort "8765"
+; The server's port is the first one from FirstServerPort that no program listens on,
+; chosen at the first install and kept by the next ones (docs/install.md).
+#define FirstServerPort "8765"
+#define ServerPortCount "100"
 
 [Setup]
 ; The installer's identity: installing a version replaces the install with the same AppId.
@@ -40,9 +43,18 @@ UninstallDisplayIcon={app}\installer\game_tracker.ico
 Source: "{#BundleDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Run]
-Filename: "http://localhost:{#ServerPort}"; Description: "Open the dashboard"; Flags: shellexec postinstall skipifsilent nowait
+Filename: "http://localhost:{code:ServerPort}"; Description: "Open the dashboard"; Flags: shellexec postinstall skipifsilent nowait
 
 [Code]
+var
+  Port: String;
+
+// {code:ServerPort} in [Run].
+function ServerPort(Param: String): String;
+begin
+  Result := Port;
+end;
+
 // Runs Windows PowerShell, hidden, by its full path: the PATH can lack its folder, as on
 // a user's PC (2026-12-24). Returns '' when it exits with 0, else what went wrong.
 function RunPowerShell(Parameters: String; var Output: TExecOutput): String;
@@ -57,6 +69,30 @@ begin
   else if ResultCode <> 0 then
     Result := 'Windows PowerShell exited with code ' + IntToStr(ResultCode) + ':' + #13#10
       + StringJoin(#13#10, Output.StdOut) + #13#10 + StringJoin(#13#10, Output.StdErr);
+end;
+
+// The first port from FirstServerPort with no listener, on any address (docs/install.md,
+// "The server's port"). Reads the listener table, ~140 ms.
+function FreePort(): String;
+var
+  Output: TExecOutput;
+  Error: String;
+begin
+  Error := RunPowerShell('-Command "'
+    + '$used = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port; '
+    + 'for ($p = {#FirstServerPort}; $p -lt {#FirstServerPort} + {#ServerPortCount}; $p++) '
+    + '{ if ($used -notcontains $p) { $p; exit 0 } }; '
+    + 'Write-Output ''No free port from {#FirstServerPort} in the next {#ServerPortCount}''; exit 1"',
+    Output);
+  if Error <> '' then
+    RaiseException('Choosing the server''s port failed. ' + Error);
+  Result := Output.StdOut[0];
+end;
+
+// Saved with the install, for GetPreviousData at the next one.
+procedure RegisterPreviousData(PreviousDataKey: Integer);
+begin
+  SetPreviousData(PreviousDataKey, 'ServerPort', Port);
 end;
 
 // Runs the install folder's installer\startup_tasks.ps1. Returns '' when it succeeds.
@@ -94,15 +130,21 @@ begin
     MsgBox('Game Tracker could not be updated. ' + Result, mbCriticalError, MB_OK);
 end;
 
-// After the files are copied: registers the tasks on the new files, and starts them.
+// Before the files are copied, the port: an update keeps it, so bookmarks still work.
+// After, the tasks: registered on the new files, and started.
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Error: String;
 begin
+  if CurStep = ssInstall then begin
+    Port := GetPreviousData('ServerPort', '');
+    if Port = '' then
+      Port := FreePort();
+  end;
   if CurStep = ssPostInstall then begin
     Error := RunStartupTasks('-Pythonw "' + ExpandConstant('{app}\python\pythonw.exe')
       + '" -AppDir "' + ExpandConstant('{app}') + '" -DataDir "'
-      + ExpandConstant('{#DataDir}') + '" -ServerPort {#ServerPort}');
+      + ExpandConstant('{#DataDir}') + '" -ServerPort ' + Port);
     // A message box, not an exception: after the files are copied, an exception lets the
     // install end as a success, silently in the tray's update (tested 2026-12-24).
     if Error <> '' then
