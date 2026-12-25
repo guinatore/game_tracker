@@ -30,7 +30,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName=Game Tracker
-; The tray's green disc, made by scripts/build_release.ps1.
+; The tray's green disc, made by scripts/build_bundle.ps1.
 SetupIconFile={#BundleDir}\installer\game_tracker.ico
 UninstallDisplayIcon={app}\installer\game_tracker.ico
 
