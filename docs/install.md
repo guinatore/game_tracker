@@ -42,7 +42,7 @@ today. So the installed app runs the code exactly as dev does: same logs, same
 `-X importtime`.
 
 Its `._pth` file ignores the registry and the environment variables, and skips `site`
-unless the file lists `import site`. The build (`scripts/build_release.ps1`) adds that
+unless the file lists `import site`. The build (`scripts/build_bundle.ps1`) adds that
 line, so that `site-packages` and pywin32's `.pth` are found, and `..`, the bundle's root,
 where the app's packages are.
 

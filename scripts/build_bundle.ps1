@@ -46,7 +46,7 @@ if ($ZipSha256 -ne $PythonZipSha256) { throw "$Zip has the SHA-256 $ZipSha256, n
 # The previous run's bundle, deleted only when this script made it, as its marker says:
 # an -OutDir such as %LOCALAPPDATA% holds the data folder, GameTracker\ too. The marker
 # sits next to the bundle, so that the installer doesn't ship it.
-$Marker = "$Bundle.made-by-build-release"
+$Marker = "$Bundle.made-by-build-bundle"
 if (Test-Path $Bundle) {
     if (-not (Test-Path $Marker)) { throw "$Bundle wasn't made by this script: choose another -OutDir" }
     Remove-Item -Recurse -Force $Bundle
