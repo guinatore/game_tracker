@@ -10,16 +10,21 @@ Game Tracker records how long each app is open, in the foreground and idle, and 
 on a dashboard in your browser. Your data is strictly local: the app goes online only when
 you click "Check for updates".
 
-## One-click Install
+## One-click install
 
 1. Download `GameTrackerSetup-<version>.exe` from the
    [latest release](https://github.com/guinatore/game_tracker/releases/latest).
-2. Run it: one click, no admin rights needed. 
-3. Game Tracker starts right away, and re-starts every time you log in. You can pause the tracking and open the dashboard at any time by clicking the tray icon in the taskbar.
+2. Run it: one click, no admin rights needed.
+3. Game Tracker starts right away, and restarts every time you log in. Click its tray
+   icon, in the notification area (maybe behind the ^ arrow), to open the dashboard;
+   right-click it to pause the tracking.
 
-Windows' Smart Screen could display **"Windows protected your PC"**, since the installer isn't signed yet. Click "More info", then "Run anyway" to bypass it.
+Windows SmartScreen may show **"Windows protected your PC"**, since the installer isn't
+signed yet. Click "More info", then "Run anyway" to bypass it. With Smart App Control on
+(Windows 11), Windows blocks it without that choice.
 
-To update, right-click the tray icon, then "Check for updates". Uninstall from the settings. Your data will stay in `%LOCALAPPDATA%\GameTracker`.
+To update, right-click the tray icon, then "Check for updates". Uninstall it from Windows
+Settings (Apps, Installed apps). Your data will stay in `%LOCALAPPDATA%\GameTracker`.
 
 ## Vision of this project
 Lightweight utilitary to track and report on app usage. 
