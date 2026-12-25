@@ -116,7 +116,7 @@ One word per concept, in code, comments, docs and commit messages.
   table rebuild and its backfill are two). A temp table is fine in a migration.
 - **Tell the maintainer about every migration** (they review it; it runs by itself at the
   next start) and every changed install step, which they pass on to users. Run it on the
-  dev DB before merging; the deploy backs prod up first.
+  dev DB before merging; an update backs prod up first.
 - Names say the concept: `exe_name`, not `key`. Booleans `is_*` (stored 0/1, `CHECK`
   constrained); durations `*_duration_seconds`; timestamps `*_at`, naive local text.
 - **A choice from a fixed list** (a tag's colour) is checked by the route that writes it
@@ -247,8 +247,9 @@ One word per concept, in code, comments, docs and commit messages.
   changing code. Challenge a choice when you disagree.
 - **Ask before installing or downloading anything**, with its size. Don't disturb running
   processes: check what runs (process command lines) before saying so, and build failure
-  cases in isolation, not by moving real files. Never touch the prod deploy worktree
-  (`%LOCALAPPDATA%\GameTracker\app`).
+  cases in isolation, not by moving real files. Never touch the prod install
+  (`%LOCALAPPDATA%\Programs\GameTracker`), and never run an installer on the
+  maintainer's account: it updates prod.
 
 ## Formatting
 `black`, default settings (88 columns), and `isort`, with black's profile
@@ -269,7 +270,8 @@ one still runs and still covers what it is for. Which change touches which scrip
 - a page, or a control on one: inspect.mjs's `STEPS`, and for a page `PAGES`
   (screenshot_diff, time_page);
 - the UI of a feature a scenario covers: the scenario, run before the MR;
-- a startup task: `installer/startup_tasks.ps1`; a step the deploy needs: `install_startup.ps1`;
+- a startup task: `installer/startup_tasks.ps1`; a step an install or an update needs:
+  `installer/game_tracker.iss`;
 - a file or a folder the app needs at runtime: `build_bundle.ps1`'s `$AppFiles`, the
   release's whitelist; a runtime package: `requirements.txt`, with its dependencies.
 
@@ -322,7 +324,7 @@ cd frontend; npm run inspect
 .venv\Scripts\python.exe -m scripts.time_page dashboard 8011 8012 --click "12 months" --click Day
 
 # What each pending migration changes in the schema and the row counts, on a copy (the
-# DB is only read). Default: the dev DB. Pass prod's path to check before the deploy.
+# DB is only read). Default: the dev DB. Pass prod's path to check before an update.
 .venv\Scripts\python.exe -m scripts.migration_diff %LOCALAPPDATA%\GameTracker\database\game_tracker.db
 
 # What an action (a click in the dev dashboard, a poller run) changes: the rows it adds,
@@ -369,8 +371,9 @@ python\pythonw.exe -m poller --data-dir $env:TEMP\game-tracker-tray-test --tray 
 # Import cost of a module
 .venv\Scripts\python.exe -X importtime -m poller --help
 
-# Prod deploy, after a merge: backs up the DB, migrates, restarts both tasks
-.\scripts\install_startup.ps1
+# Prod update, the maintainer's: the installer built above (-Iscc), run over the install.
+# It backs up the DB and restarts both tasks; the poller migrates at its start.
+& "$env:TEMP\game-tracker-build\GameTrackerSetup-<version>.exe"
 ```
 
 `screenshot_diff.py` is for you, not for the maintainer: run it before saying a
@@ -379,8 +382,9 @@ frontend change "looks the same", and open the saved PNGs yourself (in
 `--out` to its default). Live data moves between the two screenshots (timers, today's
 totals, the cat): differences there are expected.
 
-After a deploy with a migration, check `<data folder>\logs\deploy.log`, `poller.log`
-and the `schema_migration` table of the prod DB.
+After an update with a migration, check `<data folder>\logs\poller.log`, the newest
+backup in `<data folder>\database\backups` and the `schema_migration` table of the prod
+DB.
 
 A script that drives a headless Edge closes it with `Browser.close` and loads its
 pages in the tab Edge opens at start, as `inspect.mjs` and `headless_browser.py`'s

@@ -92,5 +92,6 @@ the measurements. Each endpoint's JSON is compared with a committed snapshot.
 
 ## Open questions
 
-- Should `install_startup.ps1` run the check before deploying, or is it run by hand?
+- Should `build_bundle.ps1` run the check before building an installer, or is it run by
+  hand?
 - Should the results go anywhere other than the terminal?

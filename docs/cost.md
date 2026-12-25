@@ -199,7 +199,7 @@ The `-wal` is the one that must stay with the DB: "If a database file is separat
 WAL file, then transactions that were previously committed to the database might be lost, or
 the database file might become corrupted."
 
-- The poller is killed at every shutdown (docs/power-states.md) and by every deploy
+- The poller is killed at every shutdown (docs/power-states.md) and by every update
   (`Stop-ScheduledTask`): in prod, a `-wal` is nearly always there. Copy the three files
   together, or use the backup API. Never delete the `-wal`.
 - The todo's prod-to-dev copy uses SQLite's backup API, which handles the WAL.

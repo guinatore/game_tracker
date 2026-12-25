@@ -39,8 +39,9 @@ Then build the frontend from the `frontend/` folder (requires Node 20+, `winget 
   - Visit `localhost:5173`
 
 ### Production
-- Deploy poller & backend as scheduled startup tasks : `.\scripts\install_startup.ps1`
-- Visit `localhost:8765`
+- Run `GameTrackerSetup-<version>.exe`, from the latest release or built below: it
+  registers the poller & backend as startup tasks
+- Click the tray icon to open the dashboard
 
 ### Release bundle and installer
 - Build the bundle (Python, the packages, the app and its frontend) : `.\scripts\build_bundle.ps1`,
@@ -67,14 +68,13 @@ by `--data-dir` or the `GAME_TRACKER_DATA_DIR` env variable (poller and server).
   `python -m database.snapshot` backs up the installed DB to
   `<data folder>\database\backups` (the 10 newest are kept; `--data-dir .` for the dev
   DB), and `--to-dev` replaces the dev DB with a copy of it. Run it from the project root.
-- Backups: `<data folder>\database\backups`. One per deploy or update, the 10 newest kept, and
+- Backups: `<data folder>\database\backups`. One per update, the 10 newest kept, and
   `last_start.db` and `previous_start.db`, the DB at the last two poller starts, before
   their migrations. A copy that fails SQLite's `quick_check` is deleted, so a corrupted
   DB never replaces a healthy backup (`database/snapshot.py`).
 - Logs: `<data folder>\logs\poller.log` and `server.log` (prod server only, the dev server
   logs to its terminal), info level and above. The per-poll debug output only shows
-  in a terminal. `deploy.log`: every run of `install_startup.ps1`, the checkout it ran
-  from, the commit it deployed, the backup and the error that stopped it. The poller logs
+  in a terminal. The poller logs
   its version (`VERSION`) at each start, and the commit when it runs from a git checkout.
 
 - A dev server on realistic data: the simulated year
@@ -84,35 +84,31 @@ by `--data-dir` or the `GAME_TRACKER_DATA_DIR` env variable (poller and server).
 
 ## The poller and backend are startup tasks
 
-`.\scripts\install_startup.ps1` registers two Task Scheduler tasks that run with no
+The installer (`docs/install.md`) registers two Task Scheduler tasks that run with no
 console window, at every logon:
 
 - `GameTrackerPoller`: the poller.
-- `GameTrackerServer`: the prod server. The dashboard is at `localhost:8765`, reachable
-  from this machine only.
+- `GameTrackerServer`: the prod server. The dashboard is at `localhost:<port>`, reachable
+  from this machine only: the first free port from 8765, chosen at the first install.
 
-They run their own copy of the code: `%LOCALAPPDATA%\GameTracker\app` (`-AppDir` to
-change), a git worktree of this repo at `origin/main`. Checking out a branch here never
-changes what they run. Each run of the script deploys: it moves that worktree to the
-latest `origin/main`, then runs that worktree's copy of the script, which backs up the DB
-(`database.snapshot`), installs `requirements.txt`, builds its frontend and restarts both
-tasks. So the deploy steps are main's, even from an old checkout. It borrows this
-checkout's `.venv` and `frontend/node_modules`.
+They run the installed code, in `%LOCALAPPDATA%\Programs\GameTracker`, with its own
+Python: checking out a branch never changes what they run. An update is the installer
+run over the install: it backs up the DB (`database.snapshot`), stops both tasks,
+replaces the code and restarts them. To run main before a release, build the installer
+(above) and run it.
 
 Each task is re-triggered every 5 minutes, which relaunches its process if it crashed.
-No admin rights needed. Re-run the script after a merge, or after moving the project,
-`-Uninstall` to remove both tasks and the worktree. `git pull` this checkout first: the
-script's first part, which starts `deploy.log`, and the frontend's packages come from it.
+No admin rights needed. Uninstalling Game Tracker (Windows' installed apps) removes both
+tasks and the code.
 
-This is the real instance: its data folder is `%LOCALAPPDATA%\GameTracker`
-(`-DataDir` to change, applies to both tasks), so a dev poller and dev server run
-from a terminal use the project folder at the same time.
+This is the real instance: its data folder is `%LOCALAPPDATA%\GameTracker`, so a dev
+poller and dev server run from a terminal use the project folder at the same time.
 
 ## The poller has a tray icon
 
 The poller task passes `--tray`, which shows a dot in the notification area: green while
 tracking, grey while paused. Hover it for the status and data folder. Left-click it to open
-the dashboard (http://localhost:8765, served by the server task). Right-click it for:
+the dashboard (served by the server task). Right-click it for:
 
 - Game Tracker: opens the dashboard, as the left click;
 - Pause / Resume: pausing closes the open sessions and stops tracking, the process
