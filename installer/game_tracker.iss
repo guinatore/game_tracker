@@ -140,10 +140,10 @@ begin
       Result := RunStartupTasks('-Remove');
   end
   // Not installed, yet the tasks exist: they run a git checkout, set up by
-  // scripts\install_startup.ps1 (v0.1.0 and before). Taking them over would choose another port while that
-  // checkout's server holds its own. The task names must match
-  // installer/startup_tasks.ps1. Temporary: removed by the todo.md item "the installer's
-  // git-checkout guard".
+  // scripts\install_startup.ps1 (v0.1.0 and before). Taking them over would choose
+  // another port while that checkout's server holds its own. The task names must match
+  // installer/startup_tasks.ps1. Temporary: removed by the todo.md item "the
+  // installer's git-checkout guard".
   else
     Result := RunPowerShell('-Command "'
       + 'if (Get-ScheduledTask -TaskName GameTrackerPoller, GameTrackerServer -ErrorAction SilentlyContinue) '
