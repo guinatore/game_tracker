@@ -55,20 +55,38 @@ begin
   Result := Port;
 end;
 
-// Runs Windows PowerShell, hidden, by its full path: the PATH can lack its folder, as on
-// a user's PC (2026-12-24). Returns '' when it exits with 0, else what went wrong.
-function RunPowerShell(Parameters: String; var Output: TExecOutput): String;
+// Runs a program, hidden. Returns '' when it exits with 0, else what went wrong.
+function RunHidden(Filename, Parameters: String; var Output: TExecOutput): String;
 var
   ResultCode: Integer;
 begin
   Result := '';
-  if not ExecAndCaptureOutput(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-      '-NoProfile -NonInteractive ' + Parameters, '', SW_HIDE, ewWaitUntilTerminated,
+  if not ExecAndCaptureOutput(Filename, Parameters, '', SW_HIDE, ewWaitUntilTerminated,
       ResultCode, Output) then
-    Result := 'Windows PowerShell could not start: ' + SysErrorMessage(ResultCode)
+    Result := Filename + ' could not start: ' + SysErrorMessage(ResultCode)
   else if ResultCode <> 0 then
-    Result := 'Windows PowerShell exited with code ' + IntToStr(ResultCode) + ':' + #13#10
+    Result := Filename + ' exited with code ' + IntToStr(ResultCode) + ':' + #13#10
       + StringJoin(#13#10, Output.StdOut) + #13#10 + StringJoin(#13#10, Output.StdErr);
+end;
+
+// Runs Windows PowerShell by its full path: the PATH can lack its folder, as on a user's
+// PC (2026-12-24).
+function RunPowerShell(Parameters: String; var Output: TExecOutput): String;
+begin
+  Result := RunHidden(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -NonInteractive ' + Parameters, Output);
+end;
+
+// Backs up the DB with the installed version's Python and database.snapshot, before the
+// new code can migrate it. Returns '' when it succeeds.
+function BackUpDatabase(): String;
+var
+  Output: TExecOutput;
+begin
+  Result := RunHidden(ExpandConstant('{app}\python\python.exe'),
+    '-m database.snapshot --data-dir "' + ExpandConstant('{#DataDir}') + '"', Output);
+  if Result <> '' then
+    Result := 'The database could not be backed up, so nothing was changed. ' + Result;
 end;
 
 // The first port from FirstServerPort with no listener, on any address (docs/install.md,
@@ -106,17 +124,21 @@ begin
     Result := 'installer\startup_tasks.ps1 failed. ' + Result;
 end;
 
-// Before the files are copied. An update: the running tasks use the files about to be
-// replaced, so the installed version's script stops and removes them. A message
-// returned here stops the install. A silent install, as the tray's update, shows no
-// page: the message box shows it there, as /SUPPRESSMSGBOXES hides only Inno's own.
+// Before the files are copied. An update: the DB is backed up, as a deploy does; then,
+// as the running tasks use the files about to be replaced, the installed version's
+// script stops and removes them. A message returned here stops the install. A silent
+// install, as the tray's update, shows no page: the message box shows it there, as
+// /SUPPRESSMSGBOXES hides only Inno's own.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Output: TExecOutput;
 begin
   Result := '';
-  if FileExists(ExpandConstant('{app}\installer\startup_tasks.ps1')) then
-    Result := RunStartupTasks('-Remove')
+  if FileExists(ExpandConstant('{app}\installer\startup_tasks.ps1')) then begin
+    Result := BackUpDatabase();
+    if Result = '' then
+      Result := RunStartupTasks('-Remove');
+  end
   // Not installed, yet the tasks exist: they run a git checkout (install_startup.ps1).
   // Taking them over would choose another port while that checkout's server holds its
   // own. The task names must match installer/startup_tasks.ps1.

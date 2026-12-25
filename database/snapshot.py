@@ -8,7 +8,8 @@ Run from the project root:
 
 Two kinds of backups, in <data folder>\\database\\backups:
 - game_tracker_<date>_<time>.db: one per run of this module. install_startup.ps1 runs it
-  at each deploy, before the new code migrates the DB: the deploys are what can break it.
+  at each deploy, and the installer at each update, before the new code migrates the DB:
+  the updates are what can break it.
   The newest KEEP_BACKUPS are kept.
 - last_start.db and previous_start.db: the DB as the last two poller starts found it
   (back_up_at_start), for a DB that gets corrupted or wrongly edited between deploys.
