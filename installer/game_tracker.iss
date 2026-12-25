@@ -18,6 +18,9 @@
 AppId={{9BE2AAE6-4D94-44F3-8275-9B34C9833BD8}
 AppName=Game Tracker
 AppVersion={#AppVersion}
+; The installer's file version (its Properties, Details tab), empty otherwise: Inno
+; fills only its product name and version, from AppName and AppVersion.
+VersionInfoVersion={#AppVersion}
 ; The code only: the data folder stays out of it, so an update or an uninstall never
 ; touches the DB.
 DefaultDirName={localappdata}\Programs\GameTracker
