@@ -179,3 +179,18 @@ The complexity is in the poller that reads system data to infer sessions.
 Pros : No need to bother with sqlalchemy, alembic, sqlmodel. 
 Cons : Hand-written migrations, doesn't scale well.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
+[SignPath Foundation](https://signpath.org/).
+
+- Authors: [guinatore](https://github.com/guinatore)
+- Reviewers: [guinatore](https://github.com/guinatore), who reviews every pull request
+  from outside the team before it is merged
+- Approvers: [guinatore](https://github.com/guinatore), who approves every signing of a
+  release
+
+Privacy: this program will not transfer any information to other networked systems
+unless specifically requested by the user or the person installing or operating it. It
+contacts GitHub only when you click "Check for updates", to read the latest release and
+download its installer.
