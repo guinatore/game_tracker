@@ -44,6 +44,12 @@ def main() -> None:
     )
     parser.add_argument("port", type=int, help="Port of the server to screenshot.")
     parser.add_argument(
+        "shots",
+        nargs="*",
+        default=list(SHOTS),
+        help=f"Among {', '.join(SHOTS)}. Default: all.",
+    )
+    parser.add_argument(
         "--out",
         type=Path,
         default=Path(tempfile.gettempdir()) / "game-tracker-readme-screenshots",
@@ -54,6 +60,8 @@ def main() -> None:
     parser.add_argument("--size", default="1280x1030", help="Viewport, WIDTHxHEIGHT.")
     args = parser.parse_args()
 
+    if unknown := set(args.shots) - set(SHOTS):
+        parser.error(f"unknown shots {sorted(unknown)}, choose among {', '.join(SHOTS)}")
     width, height = map(int, args.size.split("x"))
     args.out.mkdir(parents=True, exist_ok=True)
     with launched_browser(lang=LOCALE) as devtools_port:
@@ -66,7 +74,8 @@ def main() -> None:
             )
             page.call("Page.reload")
             page.settle()
-        for name, (page_name, clicks) in SHOTS.items():
+        for name in args.shots:
+            page_name, clicks = SHOTS[name]
             with Page(devtools_port, width, height, verbose=False) as page:
                 page.open(f"http://localhost:{args.port}/{PAGES[page_name]}")
                 for text in clicks:
