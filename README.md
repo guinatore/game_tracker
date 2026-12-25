@@ -1,5 +1,28 @@
-# game_tracker
-Check how much you've played your games per day - What steam and windows won't tell you natively
+# Game Tracker
+Check how much you've played your games per day - What Steam and Windows won't tell you natively
+
+<img src="docs/images/readme/dashboard-today.png" width="49%" alt="The Dashboard: today, per app">
+<img src="docs/images/readme/dashboard-7-days-per-category.png" width="49%" alt="The Dashboard: the last 7 days, per category">
+<img src="docs/images/readme/timeline.png" width="49%" alt="The Timeline: the apps over a day">
+<img src="docs/images/readme/live.png" width="49%" alt="Live: the apps open now">
+
+Game Tracker records how long each app is open, in the foreground and idle, and shows it
+on a dashboard in your browser. Your data stays on your PC: the app goes online only when
+you click "Check for updates".
+
+## Install
+
+1. Download `GameTrackerSetup-<version>.exe` from the
+   [latest release](https://github.com/guinatore/game_tracker/releases/latest).
+2. Run it: one click, no admin rights needed. Game Tracker starts at once, then at every
+   logon. Click its tray icon to open the dashboard.
+
+**"Windows protected your PC"**: the installer isn't signed yet. Click "More info", then
+"Run anyway". With Smart App Control on (Windows 11), Windows blocks it without that
+choice.
+
+To update, right-click the tray icon, then "Check for updates": your data stays. To
+uninstall, use Windows' installed apps: your data stays in `%LOCALAPPDATA%\GameTracker`.
 
 ## Vision of this project
 Lightweight utilitary to track and report on app usage. 
@@ -13,7 +36,7 @@ Lightweight utilitary to track and report on app usage.
 - [x] Automatically launches on startup
 - [x] One-click install
 
-## Installation
+## Developer setup
 
 First install the python setup from the root (tested with *python 3.13*) : 
 - Setup a venv `python -m venv .venv`
