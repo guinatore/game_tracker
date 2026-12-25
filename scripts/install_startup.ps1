@@ -4,25 +4,21 @@
     Re-run to deploy the latest origin/main, -Uninstall to remove.
 
 .DESCRIPTION
-    Not a Windows service on purpose: services run in session 0, which has no
-    access to the user's desktop, so EnumWindows would never see the user's apps.
-    A logon task with an Interactive principal runs inside the user's session.
+    The tasks themselves, and why they are tasks: installer/startup_tasks.ps1.
 
-    Two tasks rather than one process doing both: each one is restarted on its
-    own, and a server crash never stops the recording.
+    The tasks record to their own data folder, -DataDir, not to the project folder.
+    A dev poller run from a terminal records to its own DB at the same time.
 
-    Registers tasks for the current user only: no admin rights needed.
+    The tasks run their own copy of the code, -AppDir: a git worktree of this repo,
+    at origin/main. Checking out a branch in the project folder never changes what
+    they run. -AppDir borrows this project's .venv and frontend\node_modules.
 
-    This is the real instance: it writes to -DataDir, not to the project folder,
-    so a dev poller run from a terminal can record to its own DB at the same time.
-
-    It also runs its own code: -AppDir, a git worktree of this repo checked out
-    at origin/main. Checking out a branch in the project folder never changes
-    what the tasks run. Each run of this script moves -AppDir to the latest
-    origin/main, then runs -AppDir's copy of this script, which backs up the DB,
-    builds its frontend and restarts both tasks: the deploy steps are always the
-    ones of the code they deploy, whatever this checkout's version. -AppDir
-    borrows this project's .venv and frontend\node_modules.
+    A run has two steps:
+      1. This checkout's copy of the script moves -AppDir to the latest origin/main.
+      2. -AppDir's copy of the script backs up the DB, installs the requirements,
+         builds the frontend and restarts both tasks.
+    So the deploy steps always come from the code they deploy, whatever this
+    checkout's version.
 #>
 param(
     [string]$DataDir = (Join-Path $env:LOCALAPPDATA "GameTracker"),
@@ -33,8 +29,6 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$PollerTaskName = "GameTrackerPoller"  # Must match STARTUP_TASK_NAME in poller/__main__.py
-$ServerTaskName = "GameTrackerServer"  # Must match STARTUP_TASK_NAME in backend/server.py
 # Passed explicitly so the task's command line shows it. Must match SERVER_PORT
 # in database/config.py, which a terminal run and the tray's Game Tracker item use.
 $ServerPort = 8765
@@ -43,8 +37,7 @@ $DeployLogMaxBytes = 1000000  # As the poller's and the server's (database/loggi
 $IsAppDirCopy = [bool]$ProjectRoot
 if (-not $IsAppDirCopy) { $ProjectRoot = Split-Path -Parent $PSScriptRoot }
 $AppDir = [IO.Path]::GetFullPath($AppDir).TrimEnd('\')
-# Absolute, and no trailing backslash: in a Windows command line `\"` is an
-# escaped quote, so "D:\data\" would swallow the closing quote of --data-dir.
+# Absolute, and no trailing backslash, as installer/startup_tasks.ps1 needs.
 $DataDir = [IO.Path]::GetFullPath($DataDir).TrimEnd('\')
 $AppNodeModules = Join-Path $AppDir "frontend\node_modules"
 
@@ -65,16 +58,7 @@ function Invoke-Native([scriptblock]$Command) {
 }
 
 if ($Uninstall) {
-    foreach ($TaskName in $PollerTaskName, $ServerTaskName) {
-        # Tolerate a missing task: an install from before the server task has only the poller.
-        if (-not (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue)) {
-            Write-Host "Task $TaskName is not registered."
-            continue
-        }
-        Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
-        Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
-        Write-Host "Removed task $TaskName."
-    }
+    & (Join-Path $ProjectRoot "installer\startup_tasks.ps1") -Remove
     if (Test-Path $AppDir) {
         # The junction first, on its own: removing the worktree must not follow it
         # into this project's node_modules.
@@ -156,58 +140,8 @@ if (-not (Test-Path $AppNodeModules)) {
 Push-Location (Join-Path $AppDir "frontend")
 try { Invoke-Native { npm run build --silent } } finally { Pop-Location }
 
-$User = "$env:USERDOMAIN\$env:USERNAME"
-
-# `-m <module>` resolves the package from the working directory: -AppDir runs
-# its own code. Task Scheduler defaults to C:\Windows\System32 otherwise.
-# --tray: with no console window, the tray icon is the only sign the poller runs.
-$PollerAction = New-ScheduledTaskAction -Execute $Pythonw `
-    -Argument "-m poller --data-dir `"$DataDir`" --tray --server-port $ServerPort" -WorkingDirectory $AppDir
-# Same data folder: the server reads the DB the poller writes, and logs next to it.
-$ServerAction = New-ScheduledTaskAction -Execute $Pythonw `
-    -Argument "-m backend.server --data-dir `"$DataDir`" --port $ServerPort" -WorkingDirectory $AppDir
-
-$LogonTrigger = New-ScheduledTaskTrigger -AtLogOn -User $User
-# Crash recovery. Task Scheduler's RestartCount only covers a failed launch, not
-# a process exiting with an error, so instead the task is re-triggered every few
-# minutes. MultipleInstances=IgnoreNew (the default) makes that a no-op while
-# the process runs. When it is not the task's own instance that is running, the
-# poller's mutex and the server's port bind make it exit at once.
-# No duration = repeats forever. Only fires while you are logged on.
-$WatchdogTrigger = New-ScheduledTaskTrigger -Once -At (Get-Date) `
-    -RepetitionInterval (New-TimeSpan -Minutes 5)
-$Principal = New-ScheduledTaskPrincipal -UserId $User -LogonType Interactive -RunLevel Limited
-
-# The defaults are built for short jobs and would silently stop a long-running process:
-#   ExecutionTimeLimit 72h        -> killed after 3 days of uptime
-#   DisallowStartIfOnBatteries    -> never starts on an unplugged laptop
-#   StopIfGoingOnBatteries        -> killed when the laptop is unplugged
-# RestartCount retries a launch that failed outright (e.g. venv mid-rebuild).
-$Settings = New-ScheduledTaskSettingsSet `
-    -ExecutionTimeLimit ([TimeSpan]::Zero) `
-    -AllowStartIfOnBatteries `
-    -DontStopIfGoingOnBatteries `
-    -MultipleInstances IgnoreNew `
-    -RestartCount 3 `
-    -RestartInterval (New-TimeSpan -Minutes 1)
-
-foreach ($Task in @(
-        @{ Name = $PollerTaskName; Action = $PollerAction },
-        @{ Name = $ServerTaskName; Action = $ServerAction }
-    )) {
-    Register-ScheduledTask -TaskName $Task.Name -Action $Task.Action `
-        -Trigger $LogonTrigger, $WatchdogTrigger `
-        -Principal $Principal -Settings $Settings -Force | Out-Null
-    Write-Host "Registered task $($Task.Name)."
-}
-
-# Restart on the new code. Wait in between: a poller started while the old one
-# still holds the lock exits at once.
-Stop-ScheduledTask -TaskName $PollerTaskName
-Stop-ScheduledTask -TaskName $ServerTaskName
-Start-Sleep -Seconds 3
-Start-ScheduledTask -TaskName $PollerTaskName
-Start-ScheduledTask -TaskName $ServerTaskName
+& (Join-Path $AppDir "installer\startup_tasks.ps1") -Pythonw $Pythonw -AppDir $AppDir `
+    -DataDir $DataDir -ServerPort $ServerPort
 
 Write-Host "Both restarted, and start at every logon."
 Write-Host "Dashboard:      http://localhost:$ServerPort"

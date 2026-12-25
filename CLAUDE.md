@@ -269,7 +269,7 @@ one still runs and still covers what it is for. Which change touches which scrip
 - a page, or a control on one: inspect.mjs's `STEPS`, and for a page `PAGES`
   (screenshot_diff, time_page);
 - the UI of a feature a scenario covers: the scenario, run before the MR;
-- a startup task, or a step the deploy needs: `install_startup.ps1`.
+- a startup task: `installer/startup_tasks.ps1`; a step the deploy needs: `install_startup.ps1`.
 
 `action_diff` and `migration_diff` read every table, so a new one needs nothing.
 

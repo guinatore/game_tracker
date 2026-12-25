@@ -24,7 +24,7 @@ from poller.tracking import TrackingEvent
 
 logger = logging.getLogger(__name__)
 
-STARTUP_TASK_NAME = "GameTrackerPoller"  # Must match scripts/install_startup.ps1
+STARTUP_TASK_NAME = "GameTrackerPoller"  # Must match installer/startup_tasks.ps1
 
 
 def build_parser() -> argparse.ArgumentParser:

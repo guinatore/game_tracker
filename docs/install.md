@@ -31,7 +31,7 @@ Pillow (checked on 2026-12-23 with a grep of the imports of `poller/`, `backend/
 - Data: `%LOCALAPPDATA%\GameTracker`, as today, so an update or an uninstall never
   touches the DB.
 - Startup: the two logon tasks of today, same names. Why tasks and not services: the
-  docstring of `install_startup.ps1`.
+  docstring of `installer/startup_tasks.ps1`.
 
 ## Python: the embeddable package
 

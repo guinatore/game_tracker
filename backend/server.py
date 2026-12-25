@@ -25,7 +25,7 @@ from database.logging_setup import setup_logging
 
 logger = logging.getLogger(__name__)
 
-STARTUP_TASK_NAME = "GameTrackerServer"  # Must match scripts/install_startup.ps1
+STARTUP_TASK_NAME = "GameTrackerServer"  # Must match installer/startup_tasks.ps1
 HOST = "127.0.0.1"
 APP = "backend.main:app"
 # uvicorn waits for every open response before stopping, with no limit by
