@@ -11,7 +11,7 @@ Lightweight utilitary to track and report on app usage.
 - [x] Monitor the top apps
 - [x] Dynamic dashboard filters
 - [x] Automatically launches on startup
-- [ ] One-click install
+- [x] One-click install
 
 ## Installation
 
@@ -123,6 +123,12 @@ the dashboard (http://localhost:8765, served by the server task). Right-click it
 
 `frontend/` — Vue 3 + Vite + TypeScript, served at `/`. Needs a one-off
 `npm install && npm run build` (see `frontend/README.md`).
+
+## Installer
+
+`installer/` — Inno Setup, on the bundle built by `scripts/build_bundle.ps1` (the
+embeddable Python, the pinned packages, the code and the built frontend), released by
+GitHub Actions on a `vX.Y.Z` tag (`.github/workflows/release.yml`). See `docs/install.md`.
 
 
 ## Architecture notes
