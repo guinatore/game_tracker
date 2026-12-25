@@ -61,7 +61,9 @@ def main() -> None:
     args = parser.parse_args()
 
     if unknown := set(args.shots) - set(SHOTS):
-        parser.error(f"unknown shots {sorted(unknown)}, choose among {', '.join(SHOTS)}")
+        parser.error(
+            f"unknown shots {sorted(unknown)}, choose among {', '.join(SHOTS)}"
+        )
     width, height = map(int, args.size.split("x"))
     args.out.mkdir(parents=True, exist_ok=True)
     with launched_browser(lang=LOCALE) as devtools_port:
