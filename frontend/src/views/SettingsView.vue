@@ -4,6 +4,7 @@ import PalettePicker from '@/components/settings/PalettePicker.vue'
 
 // A template only reads the component's own bindings, not globals.
 const BUILD_COMMIT = __BUILD_COMMIT__
+const BUILD_VERSION = __BUILD_VERSION__
 </script>
 
 <template>
@@ -18,6 +19,6 @@ const BUILD_COMMIT = __BUILD_COMMIT__
       <PalettePicker />
     </section>
 
-    <p class="muted">Build {{ BUILD_COMMIT }}</p>
+    <p class="muted">Version {{ BUILD_VERSION }}, build {{ BUILD_COMMIT }}</p>
   </div>
 </template>
