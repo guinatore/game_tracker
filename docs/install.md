@@ -291,16 +291,22 @@ would need a file to learn the port of the moment.
 
 ## Moving an existing install to the installer
 
-1. In the checkout, at v0.1.0, the last version with the git deploy (`git switch
-   --detach v0.1.0` if it is past it): `.\scripts\install_startup.ps1 -Uninstall`. It
-   unregisters the tasks and removes the worktree; the DB and the logs stay. Then
-   `git switch main`.
+1. In the checkout, `git pull`, then `.\installer\startup_tasks.ps1 -Remove`. It stops
+   and removes the tasks; the DB and the logs stay. Pulled first, the checkout has no
+   deploy script left to run by mistake.
 2. Run the installer. It uses the same data folder: the DB and its backups carry over.
+3. Optional, the old code's worktree: delete its `node_modules` junction alone, then the
+   worktree. `git worktree remove` alone would follow the junction into the checkout's
+   `node_modules`.
+   ```powershell
+   [IO.Directory]::Delete("$env:LOCALAPPDATA\GameTracker\app\frontend\node_modules")
+   git worktree remove --force "$env:LOCALAPPDATA\GameTracker\app"
+   ```
 
-The order matters: run after the installer, `-Uninstall` would unregister the
-installer's tasks, which have the same names. Without step 1, the installer refuses: it
-finds the tasks with nothing of its own installed. The users get these two steps with
-the first release.
+The order matters: run after the installer, `-Remove` would remove the installer's
+tasks, which have the same names. Without step 1, the installer refuses: it finds the
+tasks with nothing of its own installed. The users get these steps with the first
+release.
 
 ## Before the repo goes public
 

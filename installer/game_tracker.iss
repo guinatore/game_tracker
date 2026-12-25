@@ -139,8 +139,8 @@ begin
     if Result = '' then
       Result := RunStartupTasks('-Remove');
   end
-  // Not installed, yet the tasks exist: they run a git checkout, deployed by v0.1.0's
-  // scripts\install_startup.ps1. Taking them over would choose another port while that
+  // Not installed, yet the tasks exist: they run a git checkout, set up by
+  // scripts\install_startup.ps1 (v0.1.0 and before). Taking them over would choose another port while that
   // checkout's server holds its own. The task names must match
   // installer/startup_tasks.ps1. Temporary: removed by the todo.md item "the installer's
   // git-checkout guard".
@@ -148,8 +148,8 @@ begin
     Result := RunPowerShell('-Command "'
       + 'if (Get-ScheduledTask -TaskName GameTrackerPoller, GameTrackerServer -ErrorAction SilentlyContinue) '
       + '{ Write-Output ''Game Tracker already runs from a git checkout: in it, run '
-      + 'git switch --detach v0.1.0, then scripts\install_startup.ps1 -Uninstall, then '
-      + 'this installer again.''; exit 1 }"',
+      + 'git pull, then installer\startup_tasks.ps1 -Remove, then this installer '
+      + 'again.''; exit 1 }"',
       Output);
   if (Result <> '') and WizardSilent then
     MsgBox('Game Tracker could not be updated. ' + Result, mbCriticalError, MB_OK);
