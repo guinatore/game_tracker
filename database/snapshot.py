@@ -7,12 +7,11 @@ Run from the project root:
     python -m database.snapshot --to-dev        # replace the dev DB with the installed one
 
 Two kinds of backups, in <data folder>\\database\\backups:
-- game_tracker_<date>_<time>.db: one per run of this module. install_startup.ps1 runs it
-  at each deploy, and the installer at each update, before the new code migrates the DB:
-  the updates are what can break it.
+- game_tracker_<date>_<time>.db: one per run of this module. The installer runs it at
+  each update, before the new code migrates the DB: the updates are what can break it.
   The newest KEEP_BACKUPS are kept.
 - last_start.db and previous_start.db: the DB as the last two poller starts found it
-  (back_up_at_start), for a DB that gets corrupted or wrongly edited between deploys.
+  (back_up_at_start), for a DB that gets corrupted or wrongly edited between updates.
   The poller starts about once a day of use.
 
 A copy that fails SQLite's quick_check is deleted: a corrupted DB never replaces or
@@ -39,7 +38,7 @@ from poller.lock import acquire_single_instance_lock
 
 logger = logging.getLogger(__name__)
 
-# Backups kept from the runs of this module, mostly deploys. About 0.6 MB each in prod.
+# Backups kept from the runs of this module, mostly updates. About 0.6 MB each in prod.
 KEEP_BACKUPS = 10
 START_BACKUP_NAME = "last_start.db"
 PREVIOUS_START_BACKUP_NAME = "previous_start.db"

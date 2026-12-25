@@ -70,8 +70,7 @@ def _code_version() -> str:
     """
     The version of the code run by this poller: "0.1.0". From a git checkout, also its
     commit, as given by git: "0.1.0, 55857b0 feat(scripts) : Deploy script runs its
-    latest version (#188)". The maintainer's deploy is one: the origin/main checked out
-    by scripts/install_startup.ps1.
+    latest version (#188)".
     """
     version = app_version()
     # A release has no .git (a folder in a clone, a file in a worktree): its version

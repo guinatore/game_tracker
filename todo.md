@@ -24,4 +24,5 @@
 
 # To do for deployment :
 
+- the installer's git-checkout guard (`PrepareToInstall`, installer/game_tracker.iss) and docs/install.md's "Moving an existing install": remove both once every user has moved to the installer.
 - the tray's update checks the installer's SHA-256 against GitHub's, not who signed it (`poller/update.py`): once the releases are signed, check the installer's signer too (docs/install.md, "Updates").

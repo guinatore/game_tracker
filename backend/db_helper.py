@@ -36,7 +36,7 @@ def _check_migrations(db: sqlite3.Connection):
             "select number, sha256 from schema_migration order by number"
         )
     ]
-    # Not migrated yet (a deploy, a failed migration), or another branch's migrations.
+    # Not migrated yet (an update, a failed migration), or another branch's migrations.
     if applied != EXPECTED_MIGRATIONS:
         # The first migration the DB lacks, has in excess, or ran in another version.
         first = next(

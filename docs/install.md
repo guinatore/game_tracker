@@ -224,9 +224,9 @@ the tool stays local and offline. timescope made the same choice.
    poller's task, and Task Scheduler ends the processes of a stopped task, but not a
    detached child: a test on a task running the bundle's `pythonw` showed the child
    still running after the stop (2026-12-24).
-4. The installer backs the DB up with the installed version (`database.snapshot`, as a
-   deploy does), stops both tasks, replaces the files and restarts the tasks. A failed
-   backup stops the update before it changes anything.
+4. The installer backs the DB up with the installed version (`database.snapshot`),
+   stops both tasks, replaces the files and restarts the tasks. A failed backup stops
+   the update before it changes anything.
 5. The migrations run at the next poller start, after its start backup
    (`database/snapshot.py`).
 
@@ -251,8 +251,7 @@ after the first release.
 
 ## The server's port: chosen at install time
 
-`scripts/install_startup.ps1`'s deploy uses 8765, hard-coded. When another program
-holds it:
+A fixed port, as the git deploy's 8765, fails when another program holds it:
 - the server can't bind it and exits;
 - the poller sends its events to that other program;
 - the tray opens that other program's page.
@@ -292,8 +291,10 @@ would need a file to learn the port of the moment.
 
 ## Moving an existing install to the installer
 
-1. `.\scripts\install_startup.ps1 -Uninstall`, from the checkout. It unregisters the
-   tasks and removes the worktree; the DB and the logs stay.
+1. In the checkout, at v0.1.0, the last version with the git deploy (`git switch
+   --detach v0.1.0` if it is past it): `.\scripts\install_startup.ps1 -Uninstall`. It
+   unregisters the tasks and removes the worktree; the DB and the logs stay. Then
+   `git switch main`.
 2. Run the installer. It uses the same data folder: the DB and its backups carry over.
 
 The order matters: run after the installer, `-Uninstall` would unregister the

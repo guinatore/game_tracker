@@ -124,9 +124,9 @@ begin
     Result := 'installer\startup_tasks.ps1 failed. ' + Result;
 end;
 
-// Before the files are copied. An update: the DB is backed up, as a deploy does; then,
-// as the running tasks use the files about to be replaced, the installed version's
-// script stops and removes them. A message returned here stops the install. A silent
+// Before the files are copied. An update: the DB is backed up; then, as the running
+// tasks use the files about to be replaced, the installed version's script stops and
+// removes them. A message returned here stops the install. A silent
 // install, as the tray's update, shows no page: the message box shows it there, as
 // /SUPPRESSMSGBOXES hides only Inno's own.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -139,14 +139,17 @@ begin
     if Result = '' then
       Result := RunStartupTasks('-Remove');
   end
-  // Not installed, yet the tasks exist: they run a git checkout (install_startup.ps1).
-  // Taking them over would choose another port while that checkout's server holds its
-  // own. The task names must match installer/startup_tasks.ps1.
+  // Not installed, yet the tasks exist: they run a git checkout, deployed by v0.1.0's
+  // scripts\install_startup.ps1. Taking them over would choose another port while that
+  // checkout's server holds its own. The task names must match
+  // installer/startup_tasks.ps1. Temporary: removed by the todo.md item "the installer's
+  // git-checkout guard".
   else
     Result := RunPowerShell('-Command "'
       + 'if (Get-ScheduledTask -TaskName GameTrackerPoller, GameTrackerServer -ErrorAction SilentlyContinue) '
-      + '{ Write-Output ''Game Tracker already runs from a git checkout: run '
-      + 'scripts\install_startup.ps1 -Uninstall in it first, then this installer again.''; exit 1 }"',
+      + '{ Write-Output ''Game Tracker already runs from a git checkout: in it, run '
+      + 'git switch --detach v0.1.0, then scripts\install_startup.ps1 -Uninstall, then '
+      + 'this installer again.''; exit 1 }"',
       Output);
   if (Result <> '') and WizardSilent then
     MsgBox('Game Tracker could not be updated. ' + Result, mbCriticalError, MB_OK);

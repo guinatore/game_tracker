@@ -4,8 +4,7 @@
     code. -Remove stops and removes them.
 
 .DESCRIPTION
-    Run by scripts/install_startup.ps1 (the git deploy) and by the installer: the one
-    place that defines the two tasks.
+    Run by the installer (installer/game_tracker.iss), from the install folder.
 
     Not a Windows service on purpose: services run in session 0, which has no
     access to the user's desktop, so EnumWindows would never see the user's apps.
