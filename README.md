@@ -7,22 +7,19 @@ Check how much you've played your games per day - What Steam and Windows won't t
 <img src="docs/images/readme/live.png" width="49%" alt="Live: the apps open now">
 
 Game Tracker records how long each app is open, in the foreground and idle, and shows it
-on a dashboard in your browser. Your data stays on your PC: the app goes online only when
+on a dashboard in your browser. Your data is strictly local: the app goes online only when
 you click "Check for updates".
 
-## Install
+## One-click Install
 
 1. Download `GameTrackerSetup-<version>.exe` from the
    [latest release](https://github.com/guinatore/game_tracker/releases/latest).
-2. Run it: one click, no admin rights needed. Game Tracker starts at once, then at every
-   logon. Click its tray icon to open the dashboard.
+2. Run it: one click, no admin rights needed. 
+3. Game Tracker starts right away, and re-starts every time you log in. You can pause the tracking and open the dashboard at any time by clicking the tray icon in the taskbar.
 
-**"Windows protected your PC"**: the installer isn't signed yet. Click "More info", then
-"Run anyway". With Smart App Control on (Windows 11), Windows blocks it without that
-choice.
+Windows' Smart Screen could display **"Windows protected your PC"**, since the installer isn't signed yet. Click "More info", then "Run anyway" to bypass it.
 
-To update, right-click the tray icon, then "Check for updates": your data stays. To
-uninstall, use Windows' installed apps: your data stays in `%LOCALAPPDATA%\GameTracker`.
+To update, right-click the tray icon, then "Check for updates". Uninstall from the settings. Your data will stay in `%LOCALAPPDATA%\GameTracker`.
 
 ## Vision of this project
 Lightweight utilitary to track and report on app usage. 
