@@ -194,10 +194,14 @@ class Page(contextlib.ExitStack):
 
 
 @contextlib.contextmanager
-def launched_browser(executable: str | None = None) -> Iterator[int]:
+def launched_browser(
+    executable: str | None = None, lang: str | None = None
+) -> Iterator[int]:
     """
     A headless Edge (or Chrome), with a profile deleted at exit. Yields its DevTools
-    port, a free one Edge takes.
+    port, a free one Edge takes. With lang ("en-GB"), the pages' locale, whatever
+    Windows': DevTools' Emulation.setLocaleOverride changes nothing in headless Edge
+    (2026-12-25).
 
     Closed with Browser.close, as frontend/scripts/inspect.mjs does: killed, it leaves
     an entry in Alt+Tab, titled "Game Tracker", with no window behind it, until
@@ -217,6 +221,7 @@ def launched_browser(executable: str | None = None) -> Iterator[int]:
             # Port 0: Edge takes a free port and writes it to DevToolsActivePort.
             "--remote-debugging-port=0",
             f"--user-data-dir={profile.name}",
+            *([f"--lang={lang}"] if lang else []),
             "about:blank",
         ],
         stdout=subprocess.DEVNULL,
