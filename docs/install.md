@@ -289,25 +289,6 @@ would need a file to learn the port of the moment.
 | Two accounts logged in at once | The port is per machine. The second account's installer skips the first one's port if its server runs at that time, else the second server can't bind it. |
 | Two accounts that both install it | Not supported for now: task names are per machine, not per account, so the second install fails or takes the first one's tasks (not tested, 2026-12-24). A fix: the user's name in the task names. |
 
-## Moving an existing install to the installer
-
-1. In the checkout, `git pull`, then `.\installer\startup_tasks.ps1 -Remove`. It stops
-   and removes the tasks; the DB and the logs stay. Pulled first, the checkout has no
-   deploy script left to run by mistake.
-2. Run the installer. It uses the same data folder: the DB and its backups carry over.
-3. Optional, the old code's worktree: delete its `node_modules` junction alone, then the
-   worktree. `git worktree remove` alone would follow the junction into the checkout's
-   `node_modules`.
-   ```powershell
-   [IO.Directory]::Delete("$env:LOCALAPPDATA\GameTracker\app\frontend\node_modules")
-   git worktree remove --force "$env:LOCALAPPDATA\GameTracker\app"
-   ```
-
-The order matters: run after the installer, `-Remove` would remove the installer's
-tasks, which have the same names. Without step 1, the installer refuses: it finds the
-tasks with nothing of its own installed. The users get these steps with the first
-release.
-
 ## Before the repo goes public
 
 - A `LICENSE` file: MIT, chosen on 2026-12-24. With none, public code is "all rights
