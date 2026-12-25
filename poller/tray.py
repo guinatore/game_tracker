@@ -163,14 +163,14 @@ class PollerTrayIcon:
                 if self._release is None:
                     self.__notify("Game Tracker is up to date")
                 else:
-                    logger.info("Version %s is available", self._release.version)
+                    logger.info(f"Version {self._release.version} is available")
                     self.__notify(
                         f"Version {self._release.version} is available. To install it, "
                         f"right-click this icon, then Install {self._release.version}."
                     )
                     self._icon.update_menu()
             else:
-                logger.info("Installing version %s", self._release.version)
+                logger.info(f"Installing version {self._release.version}")
                 self.__notify(
                     f"Installing version {self._release.version}. The icon goes away, "
                     "then comes back in a few seconds."

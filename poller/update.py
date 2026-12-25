@@ -18,8 +18,11 @@ LATEST_RELEASE_URL = (
     "https://api.github.com/repos/guinatore/game_tracker/releases/latest"
 )
 REQUEST_TIMEOUT_SECONDS = 30
+# A release's installer is "GameTrackerSetup-0.2.0.exe". Must match OutputBaseFilename in
+# installer/game_tracker.iss.
+INSTALLER_NAME = "GameTrackerSetup"
 # A fixed name: each update replaces the previous installer.
-INSTALLER_PATH = os.path.join(tempfile.gettempdir(), "GameTrackerSetup.exe")
+INSTALLER_PATH = os.path.join(tempfile.gettempdir(), f"{INSTALLER_NAME}.exe")
 # Inno Setup's switches: no window, no question, no restart.
 INSTALLER_ARGS = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]
 # Detached, the installer outlives the poller's task, which it stops (docs/install.md).
@@ -54,7 +57,7 @@ def newer_release() -> Release | None:
     version = release["tag_name"].removeprefix("v")
     if _version_key(version) <= _version_key(app_version()):
         return None
-    installer_name = f"GameTrackerSetup-{version}.exe"
+    installer_name = f"{INSTALLER_NAME}-{version}.exe"
     for asset in release["assets"]:
         if asset["name"] == installer_name:
             return Release(version, asset["browser_download_url"], asset["digest"])
