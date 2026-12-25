@@ -1,0 +1,166 @@
+/*
+Temporary: the style experiments of docs/style.md, one section each, turned on by
+<html data-style> (style.ts).
+*/
+
+/* ---- aurora and sky: a coloured layer behind the page, seen through the panels ---- */
+
+:root:is([data-style="aurora"], [data-style="sky"]) body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+
+:root:is([data-style="aurora"], [data-style="sky"]) :is(.panel, .sidebar) {
+  background: color-mix(in oklab, var(--surface-1) 78%, transparent);
+  /* A lit top edge, as on glass. */
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+
+/* ---- aurora: glows in the palette's first three colours ---- */
+
+:root[data-style="aurora"] body::before {
+  background:
+    radial-gradient(70vw 60vh at 0% 0%, color-mix(in oklab, var(--glow-1) 32%, transparent), transparent),
+    radial-gradient(60vw 70vh at 100% 35%, color-mix(in oklab, var(--glow-2) 24%, transparent), transparent),
+    radial-gradient(80vw 60vh at 35% 100%, color-mix(in oklab, var(--glow-3) 22%, transparent), transparent);
+}
+
+:root[data-style="aurora"] :is(.panel, .sidebar, .segmented) {
+  border-color: color-mix(in oklab, var(--glow-1) 28%, var(--border));
+}
+
+/* ---- sky: the sky's colour at this time of day (style.ts) ---- */
+
+:root[data-style="sky"] body::before {
+  background: linear-gradient(var(--sky-top), var(--sky-bottom));
+}
+
+/* On the light page, the same sky's hues, pale. */
+:root[data-theme="light"][data-style="sky"] body::before {
+  background: linear-gradient(
+    oklch(from var(--sky-top) 0.95 calc(c * 0.6) h),
+    oklch(from var(--sky-bottom) 0.9 calc(c * 0.8) h)
+  );
+}
+
+:root[data-theme="light"][data-style="aurora"] body::before {
+  opacity: 0.35;
+}
+
+/* ---- icons and pixel: pixel icons in the sidebar ---- */
+
+.sidebar__icon,
+.sidebar__logo {
+  display: none;
+}
+
+:root:is([data-style="icons"], [data-style="pixel"]) .sidebar__link {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+:root:is([data-style="icons"], [data-style="pixel"]) .sidebar__icon {
+  display: block;
+  justify-self: center;
+  color: var(--text-muted);
+}
+
+:root:is([data-style="icons"], [data-style="pixel"])
+  :is(.sidebar__link:hover, .sidebar__link.router-link-exact-active)
+  .sidebar__icon {
+  color: var(--accent);
+}
+
+/* ---- pixel: square corners, pixel frames, a title in pixels, mountains ---- */
+
+:root[data-style="pixel"] {
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  /* The size of one pixel of the drawings and frames. */
+  --pixel: 3px;
+  /* Until a pixel font: a monospace one in capitals. */
+  --font-display: Consolas, "Cascadia Mono", monospace;
+}
+
+/* Four shadows, one per side, leave each corner empty: a frame with stepped corners. */
+:root[data-style="pixel"] :is(.panel, .stat-tile, .session-card) {
+  --frame: var(--axis);
+  border: 0;
+  box-shadow:
+    0 calc(-1 * var(--pixel)) var(--frame),
+    0 var(--pixel) var(--frame),
+    calc(-1 * var(--pixel)) 0 var(--frame),
+    var(--pixel) 0 var(--frame);
+}
+
+:root[data-style="pixel"] :is(.is-focused, .is-foreground) {
+  --frame: var(--good);
+}
+
+:root[data-style="pixel"] .is-idle {
+  --frame: var(--warning);
+}
+
+:root[data-style="pixel"] .sidebar {
+  border-right: var(--pixel) solid var(--axis);
+}
+
+:root[data-style="pixel"] .chip {
+  border-radius: 0;
+}
+
+/* A raised button: light on its top left, shade on its bottom right. */
+:root[data-style="pixel"] .segmented__option.is-selected {
+  box-shadow:
+    inset calc(-1 * var(--pixel)) calc(-1 * var(--pixel)) rgb(0 0 0 / 0.3),
+    inset var(--pixel) var(--pixel) rgb(255 255 255 / 0.25);
+}
+
+:root[data-style="pixel"] :is(h1, h2, .sidebar__link, .segmented__option) {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+:root[data-style="pixel"] .sidebar__logo {
+  display: block;
+  color: var(--text-primary);
+}
+
+:root[data-style="pixel"] .sidebar__title-text {
+  display: none;
+}
+
+/* Stars: a few pixels on a tile, white, so only the dark page shows them. */
+:root[data-style="pixel"] body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' shape-rendering='crispEdges' fill='%23fff' fill-opacity='0.14'%3E%3Crect x='12' y='20' width='3' height='3'/%3E%3Crect x='96' y='9' width='3' height='3'/%3E%3Crect x='150' y='60' width='3' height='3'/%3E%3Crect x='51' y='84' width='3' height='3'/%3E%3Crect x='120' y='129' width='3' height='3'/%3E%3Crect x='24' y='150' width='3' height='3'/%3E%3Crect x='168' y='165' width='3' height='3' fill-opacity='0.3'/%3E%3C/svg%3E");
+}
+
+/* Two ranges of mountains along the bottom, the far one first. Each drawing is a mask:
+   the layer's background colour shows through its shape, so it follows the theme. */
+:root[data-style="pixel"] body::before,
+:root[data-style="pixel"] body::after {
+  content: "";
+  position: fixed;
+  inset: auto 0 0;
+  height: 144px;
+  z-index: -1;
+  mask-size: 576px 144px;
+  mask-repeat: repeat-x;
+  mask-position: bottom left;
+}
+
+:root[data-style="pixel"] body::before {
+  background: var(--grid);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 24' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath d='M0 24V4H1V2H2V2H3V1H4V2H5V2H6V3H7V5H8V5H9V6H10V6H11V6H12V5H13V4H14V3H15V2H16V2H17V2H18V3H19V4H20V7H21V9H22V12H23V14H24V17H25V19H26V20H27V21H28V21H29V20H30V19H31V18H32V17H33V16H34V16H35V16H36V16H37V17H38V18H39V19H40V19H41V19H42V19H43V17H44V16H45V13H46V11H47V8H48V6H49V4H50V2H51V1H52V1H53V2H54V3H55V4H56V5H57V6H58V7H59V7H60V7H61V7H62V6H63V5H64V4H65V4H66V4H67V5H68V6H69V8H70V10H71V12H72V14H73V16H74V17H75V18H76V18H77V17H78V16H79V14H80V12H81V10H82V9H83V8H84V7H85V8H86V8H87V9H88V9H89V10H90V10H91V10H92V9H93V8H94V6H95V4H96V24Z'/%3E%3C/svg%3E");
+}
+
+:root[data-style="pixel"] body::after {
+  background: var(--axis);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 24' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath d='M0 24V19H1V19H2V19H3V19H4V20H5V20H6V20H7V20H8V20H9V20H10V20H11V20H12V19H13V19H14V18H15V18H16V18H17V17H18V17H19V17H20V16H21V16H22V16H23V16H24V16H25V16H26V16H27V16H28V17H29V17H30V18H31V18H32V19H33V19H34V20H35V20H36V21H37V21H38V21H39V22H40V22H41V22H42V22H43V22H44V22H45V21H46V21H47V21H48V20H49V20H50V20H51V19H52V19H53V19H54V19H55V18H56V18H57V18H58V18H59V19H60V19H61V19H62V19H63V20H64V20H65V20H66V20H67V21H68V21H69V21H70V21H71V21H72V21H73V20H74V20H75V20H76V19H77V19H78V18H79V18H80V17H81V17H82V17H83V16H84V16H85V16H86V16H87V16H88V16H89V16H90V16H91V16H92V17H93V17H94V17H95V18H96V24Z'/%3E%3C/svg%3E");
+}

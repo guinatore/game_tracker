@@ -2,6 +2,8 @@
 import { ref } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
 import PollerStatus from '@/components/ui/PollerStatus.vue'
+import PixelArt from '@/experiments/PixelArt.vue'
+import { ICONS, pixelText } from '@/experiments/pixelArt'
 import { readStorage, writeStorage } from '@/utils/storage'
 
 // Hidden, the sidebar is a rail with only its button; narrow screens always show it.
@@ -20,7 +22,10 @@ function toggleSidebar(): void {
     <!-- A column on the left, a bar on top on narrow screens. -->
     <aside class="sidebar">
       <div class="sidebar__header">
-        <h1 class="sidebar__title">Game Tracker</h1>
+        <h1 class="sidebar__title">
+          <PixelArt class="sidebar__logo" :rows="pixelText('Game Tracker')" />
+          <span class="sidebar__title-text">Game Tracker</span>
+        </h1>
         <PollerStatus class="sidebar__status" />
         <button
           type="button"
@@ -37,12 +42,30 @@ function toggleSidebar(): void {
       </div>
 
       <nav class="sidebar__nav">
-        <RouterLink to="/" class="sidebar__link">Live</RouterLink>
-        <RouterLink to="/dashboard" class="sidebar__link">Dashboard</RouterLink>
-        <RouterLink to="/timeline" class="sidebar__link">Timeline</RouterLink>
-        <RouterLink to="/apps" class="sidebar__link sidebar__link--end">Apps</RouterLink>
-        <RouterLink to="/tags" class="sidebar__link">Tags</RouterLink>
-        <RouterLink to="/settings" class="sidebar__link">Settings</RouterLink>
+        <RouterLink to="/" class="sidebar__link">
+          <PixelArt class="sidebar__icon" :rows="ICONS.live" />
+          Live
+        </RouterLink>
+        <RouterLink to="/dashboard" class="sidebar__link">
+          <PixelArt class="sidebar__icon" :rows="ICONS.dashboard" />
+          Dashboard
+        </RouterLink>
+        <RouterLink to="/timeline" class="sidebar__link">
+          <PixelArt class="sidebar__icon" :rows="ICONS.timeline" />
+          Timeline
+        </RouterLink>
+        <RouterLink to="/apps" class="sidebar__link sidebar__link--end">
+          <PixelArt class="sidebar__icon" :rows="ICONS.apps" />
+          Apps
+        </RouterLink>
+        <RouterLink to="/tags" class="sidebar__link">
+          <PixelArt class="sidebar__icon" :rows="ICONS.tags" />
+          Tags
+        </RouterLink>
+        <RouterLink to="/settings" class="sidebar__link">
+          <PixelArt class="sidebar__icon" :rows="ICONS.settings" />
+          Settings
+        </RouterLink>
       </nav>
     </aside>
 
