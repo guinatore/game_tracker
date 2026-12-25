@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     Runs a copy of the script whose task names are GameTrackerTestPoller and
-    GameTrackerTestServer. The tasks run the release bundle (scripts/build_release.ps1,
+    GameTrackerTestServer. The tasks run the release bundle (scripts/build_bundle.ps1,
     run it first) on a temporary data folder and port. Checks:
     - after registering, the poller runs and the server answers;
     - registering again stops the old processes before it starts the new ones;
@@ -30,7 +30,7 @@ $Pythonw = Join-Path $Bundle "python\pythonw.exe"
 # The server answers within 1 s of its start (docs/install.md, the bundle's measurements).
 $ServerTimeoutSeconds = 10
 
-if (-not (Test-Path $Pythonw)) { throw "No bundle in ${Bundle}: run scripts\build_release.ps1 first" }
+if (-not (Test-Path $Pythonw)) { throw "No bundle in ${Bundle}: run scripts\build_bundle.ps1 first" }
 
 function Get-TestProcess {
     # The bundle's processes started for this test: their command line names its data folder.
