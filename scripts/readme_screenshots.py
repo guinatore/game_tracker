@@ -34,6 +34,8 @@ SHOTS = {
 }
 # The README is in British English: dates too, whatever the Windows locale.
 LOCALE = "en-GB"
+# The README's palette, stored as the Settings page does (usePalette.ts).
+PALETTE = "viridis"
 
 
 def main() -> None:
@@ -55,6 +57,15 @@ def main() -> None:
     width, height = map(int, args.size.split("x"))
     args.out.mkdir(parents=True, exist_ok=True)
     with launched_browser(lang=LOCALE) as devtools_port:
+        # The app reads the palette once, at load: stored, then reloaded. The shots only
+        # change the URL's hash, so the page isn't loaded again.
+        with Page(devtools_port, width, height, verbose=False) as page:
+            page.open(f"http://localhost:{args.port}/")
+            page.evaluate(
+                f"localStorage.setItem('game-tracker.palette', {json.dumps(PALETTE)})"
+            )
+            page.call("Page.reload")
+            page.settle()
         for name, (page_name, clicks) in SHOTS.items():
             with Page(devtools_port, width, height, verbose=False) as page:
                 page.open(f"http://localhost:{args.port}/{PAGES[page_name]}")
