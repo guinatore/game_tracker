@@ -54,7 +54,8 @@ def main() -> None:
         default=Path(tempfile.gettempdir()) / "game-tracker-readme-screenshots",
         help="Where the PNGs go. Default: %(default)s",
     )
-    # The Dashboard's height: the three screenshots have the same size in the README.
+    # The Dashboard's height. The README's Timeline and Live are then cropped by hand,
+    # 32 px below their last panel.
     parser.add_argument("--size", default="1280x1030", help="Viewport, WIDTHxHEIGHT.")
     args = parser.parse_args()
 
