@@ -3,7 +3,7 @@ Copy a DB with SQLite's backup API: a consistent snapshot, even while a poller w
 
 Run from the project root:
     python -m database.snapshot                 # back up the installed DB
-    python -m database.snapshot --data-dir .    # back up the dev DB
+    python -m database.snapshot --data-dir data # back up the dev DB
     python -m database.snapshot --to-dev        # replace the dev DB with the installed one
 
 Two kinds of backups, in <data folder>\\database\\backups:
@@ -33,7 +33,7 @@ import tempfile
 import time
 from contextlib import closing
 
-from database.config import DATABASE_NAME, INSTALLED_DATA_DIR, PROJECT_ROOT
+from database.config import DATABASE_NAME, DEV_DATA_DIR, INSTALLED_DATA_DIR
 from poller.lock import acquire_single_instance_lock
 
 logger = logging.getLogger(__name__)
@@ -159,17 +159,17 @@ def copy_to_dev(source_dir: str) -> None:
     source = database_file(source_dir)
     if not os.path.exists(source):
         sys.exit(f"No DB to copy at {source}")
-    if os.path.normcase(os.path.abspath(source_dir)) == os.path.normcase(PROJECT_ROOT):
+    if os.path.normcase(os.path.abspath(source_dir)) == os.path.normcase(DEV_DATA_DIR):
         sys.exit("The source is the dev data folder itself")
 
     # Held until the copy ends: a dev poller started meanwhile exits at once.
-    lock = acquire_single_instance_lock(PROJECT_ROOT)
+    lock = acquire_single_instance_lock(DEV_DATA_DIR)
     if lock is None:
         sys.exit(
             "A dev poller is running: stop it first, it would keep its sessions in "
             "memory and write them over the copy"
         )
-    backup = back_up(PROJECT_ROOT)
+    backup = back_up(DEV_DATA_DIR)
     if backup:
         print(f"Dev DB backed up to {backup}")
     # Verified before it touches the dev DB: a broken source never replaces it. In a
@@ -178,7 +178,7 @@ def copy_to_dev(source_dir: str) -> None:
         staged = os.path.join(staging, DATABASE_NAME)
         _snapshot(source, staged)
         # In place, through SQLite: a rename would leave the dev DB's -wal behind.
-        _snapshot(staged, database_file(PROJECT_ROOT))
+        _snapshot(staged, database_file(DEV_DATA_DIR))
     print(f"Dev DB replaced by a copy of {source}")
 
 
@@ -192,7 +192,7 @@ def main() -> None:
     parser.add_argument(
         "--to-dev",
         action="store_true",
-        help="Replace the dev DB (in the project folder) instead of making a backup.",
+        help="Replace the dev DB (in data\\) instead of making a backup.",
     )
     args = parser.parse_args()
 

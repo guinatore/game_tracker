@@ -282,7 +282,7 @@ one still runs and still covers what it is for. Which change touches which scrip
 Run from the repo root, Windows paths (`.venv\Scripts\python.exe`).
 
 ```powershell
-# Dev instance, on the project folder's data (not prod's)
+# Dev instance, on data\ in the project folder (not prod's)
 .venv\Scripts\python.exe -m poller                 # runs the migrations on the dev DB
 .venv\Scripts\python.exe -m backend.server --dev   # :8000
 cd frontend; npm run dev                           # :5173, proxies /api to :8000
