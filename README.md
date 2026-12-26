@@ -1,11 +1,7 @@
 # Game Tracker
 Check how much you've played your games per day - What Steam and Windows won't tell you natively
 
-![The Dashboard: the last 7 days, per category](docs/images/readme/dashboard-7-days-per-category.png)
-
-![The Timeline: the apps over a day](docs/images/readme/timeline.png)
-
-![Live: the apps open now](docs/images/readme/live.png)
+![A tour of the Dashboard, the Timeline and Live](docs/images/readme/demo.gif)
 
 Game Tracker records how long each app is open, in the foreground and idle, and shows it
 on a dashboard in your browser. Your data is strictly local: the app goes online only when
