@@ -37,6 +37,18 @@ LOCALE = "en-GB"
 PALETTE = "viridis"
 
 
+def store_palette(page: Page, port: int) -> None:
+    """Open the app with PALETTE, for this page and the next ones."""
+    page.open(f"http://localhost:{port}/")
+    page.evaluate(
+        f"localStorage.setItem('game-tracker.palette', {json.dumps(PALETTE)})"
+    )
+    # The app reads the palette once, at load. The next pages only change the URL's
+    # hash, so the app isn't loaded again.
+    page.call("Page.reload")
+    page.settle()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -66,15 +78,8 @@ def main() -> None:
     width, height = map(int, args.size.split("x"))
     args.out.mkdir(parents=True, exist_ok=True)
     with launched_browser(lang=LOCALE) as devtools_port:
-        # The app reads the palette once, at load: stored, then reloaded. The shots only
-        # change the URL's hash, so the page isn't loaded again.
         with Page(devtools_port, width, height, verbose=False) as page:
-            page.open(f"http://localhost:{args.port}/")
-            page.evaluate(
-                f"localStorage.setItem('game-tracker.palette', {json.dumps(PALETTE)})"
-            )
-            page.call("Page.reload")
-            page.settle()
+            store_palette(page, args.port)
         for name in args.shots:
             page_name, clicks = SHOTS[name]
             with Page(devtools_port, width, height, verbose=False) as page:

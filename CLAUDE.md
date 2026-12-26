@@ -268,8 +268,8 @@ one still runs and still covers what it is for. Which change touches which scrip
 - a table or a column, or how its rows are made: `simulate_year`, so the simulated
   year holds the rows prod would;
 - a page, or a control on one: inspect.mjs's `STEPS`, and for a page `PAGES`
-  (screenshot_diff, time_page); a control the README's screenshots click:
-  readme_screenshots' `SHOTS`;
+  (screenshot_diff, time_page); a control the README's images click:
+  readme_screenshots' `SHOTS`, readme_demo's `_click_through()`;
 - the UI of a feature a scenario covers: the scenario, run before the MR;
 - a startup task: `installer/startup_tasks.ps1`; a step an install or an update needs:
   `installer/game_tracker.iss`;
@@ -321,6 +321,10 @@ cd frontend; npm run inspect
 # script's docstring: how). After a visible change to Live, the Dashboard or the
 # Timeline; open the PNGs before committing them.
 .venv\Scripts\python.exe -m scripts.readme_screenshots 8790 --out docs\images\readme
+
+# The README's demo, a GIF of clicks from the Dashboard to Live, ~25 s. Same server and
+# data as the screenshots. Open it before committing it: it shows real apps.
+.venv\Scripts\python.exe -m scripts.readme_demo 8790
 
 # Is a frontend change slower? A page's load, or clicks in it, on two or more running
 # builds (not Vite's dev server): API time, main-thread work, longest task. About 2 s
