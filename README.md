@@ -132,14 +132,14 @@ the dashboard (served by the server task). Right-click it for:
 
 ## Installer
 
-`installer/` — Inno Setup, on the bundle built by `scripts/build_bundle.ps1` (the
+`installer/` — Inno Setup, on the bundle built by `installer/build_bundle.ps1` (the
 embeddable Python, the pinned packages, the code and the built frontend), released by
 GitHub Actions on a `vX.Y.Z` tag (`.github/workflows/release.yml`). See `docs/install.md`.
 
-- The bundle, in `%TEMP%\game-tracker-build\GameTracker`: `.\scripts\build_bundle.ps1`
+- The bundle, in `%TEMP%\game-tracker-build\GameTracker`: `.\installer\build_bundle.ps1`
 - The installer too, next to it: install Inno Setup 7.1.1 (https://jrsoftware.org/isdl.php,
   "innosetup-7.1.1-x64.exe"), then
-  `.\scripts\build_bundle.ps1 -Iscc "C:\Program Files\Inno Setup 7\ISCC.exe"`
+  `.\installer\build_bundle.ps1 -Iscc "C:\Program Files\Inno Setup 7\ISCC.exe"`
 
 
 ## Architecture notes
