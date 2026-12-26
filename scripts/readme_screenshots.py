@@ -1,5 +1,5 @@
 """
-The README's screenshots: four views of a running server, in a headless browser
+The README's screenshots: three views of a running server, in a headless browser
 (headless_browser.py), saved to --out with fixed names (each run replaces the last).
 
     python -m scripts.readme_screenshots 8790
@@ -28,7 +28,6 @@ from scripts.time_page import CLICK
 # The file name of each screenshot: its page, then the buttons clicked, in order.
 SHOTS = {
     "live": ("live", []),
-    "dashboard-today": ("dashboard", []),
     "dashboard-7-days-per-category": ("dashboard", ["7 days", "Per Category"]),
     "timeline": ("timeline", []),
 }
@@ -55,8 +54,8 @@ def main() -> None:
         default=Path(tempfile.gettempdir()) / "game-tracker-readme-screenshots",
         help="Where the PNGs go. Default: %(default)s",
     )
-    # The Dashboard's height: the four screenshots have the same size, for the
-    # README's 2x2 grid.
+    # The Dashboard's height. The README's Timeline and Live are then cropped by hand,
+    # 32 px below their last panel.
     parser.add_argument("--size", default="1280x1030", help="Viewport, WIDTHxHEIGHT.")
     args = parser.parse_args()
 
