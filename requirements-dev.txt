@@ -1,6 +1,6 @@
 # The runtime requirements, plus the dev tools.
 -r requirements.txt
-black==26.5.1 # Formatting (CLAUDE.md, "Formatting")
+black==26.10.1 # Formatting (CLAUDE.md, "Formatting")
 isort==9.0.2 # Import order, with black's profile (pyproject.toml)
 watchfiles==1.2.0 # The dev server's reload (backend.server --dev)
 websockets==17.1 # The headless Edge scripts (scripts/headless_browser.py)
