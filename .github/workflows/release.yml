@@ -56,7 +56,7 @@ jobs:
         working-directory: frontend
 
       - name: The installer
-        run: .\scripts\build_bundle.ps1 -OutDir "$env:RUNNER_TEMP\build" -Iscc "$env:RUNNER_TEMP\inno\ISCC.exe"
+        run: .\installer\build_bundle.ps1 -OutDir "$env:RUNNER_TEMP\build" -Iscc "$env:RUNNER_TEMP\inno\ISCC.exe"
 
       - name: The release
         env:

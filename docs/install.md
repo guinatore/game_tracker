@@ -42,7 +42,7 @@ today. So the installed app runs the code exactly as dev does: same logs, same
 `-X importtime`.
 
 Its `._pth` file ignores the registry and the environment variables, and skips `site`
-unless the file lists `import site`. The build (`scripts/build_bundle.ps1`) adds that
+unless the file lists `import site`. The build (`installer/build_bundle.ps1`) adds that
 line, so that `site-packages` and pywin32's `.pth` are found, and `..`, the bundle's root,
 where the app's packages are.
 
@@ -127,7 +127,7 @@ one at each run:
 4. it runs Inno Setup, and attaches `GameTrackerSetup-X.Y.Z.exe` to the release, with
    `installer/release_notes.md` as its text.
 
-Steps 1 to 4 are `scripts/build_bundle.ps1 -Iscc <ISCC.exe>`, the same on both machines.
+Steps 1 to 4 are `installer/build_bundle.ps1 -Iscc <ISCC.exe>`, the same on both machines.
 `.github/workflows/release.yml` adds the release, and the runner's tools before step 1: a
 venv, for its pip, and `npm ci`, which installs the frontend's packages as
 `package-lock.json` pins them. A release: a commit sets `VERSION` to X.Y.Z, then the tag

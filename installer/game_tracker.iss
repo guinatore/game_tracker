@@ -1,9 +1,9 @@
 ; The installer of a release (docs/install.md), made from the bundle by
-; `scripts/build_bundle.ps1 -Iscc <ISCC.exe>`, which defines BundleDir, AppVersion and
+; `installer/build_bundle.ps1 -Iscc <ISCC.exe>`, which defines BundleDir, AppVersion and
 ; OutputDir. Per user, no admin rights.
 
 #ifndef BundleDir
-  #error Build it with scripts/build_bundle.ps1 -Iscc
+  #error Build it with installer/build_bundle.ps1 -Iscc
 #endif
 
 ; Must match INSTALLED_DATA_DIR in database/config.py.
@@ -38,7 +38,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName=Game Tracker
-; The tray's green disc, made by scripts/build_bundle.ps1.
+; The tray's green disc, made by installer/build_bundle.ps1.
 SetupIconFile={#BundleDir}\installer\game_tracker.ico
 UninstallDisplayIcon={app}\installer\game_tracker.ico
 

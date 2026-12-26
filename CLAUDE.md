@@ -258,9 +258,10 @@ formatted yet, so format only what you touch.
 
 ## Verifying changes
 **A script you write to investigate is worth committing**: querying the DB, logging the
-foreground window, timing a query. Put it in `scripts/` and document it: in
-`README.md` if the maintainer would run it, here if it's for you. There are no tests
-yet, but unit and end-to-end tests are welcome.
+foreground window, timing a query. Put it in `scripts/` (the ones that build or test
+the release go in `installer/`) and document it: in `README.md` if the maintainer would
+run it, here if it's for you. There are no tests yet, but unit and end-to-end tests are
+welcome.
 
 **Scripts follow the code**: an MR updates every script its change affects, so each
 one still runs and still covers what it is for. Which change touches which script:
@@ -357,8 +358,8 @@ cd frontend; npm run inspect
 # requirements, the app's tracked files and its built frontend, in
 # %TEMP%\game-tracker-build\GameTracker. Downloads Python (11 MB) at its first run.
 # -Iscc also builds the installer from it, next to it: GameTrackerSetup-<version>.exe.
-.\scripts\build_bundle.ps1
-.\scripts\build_bundle.ps1 -Iscc "C:\Program Files\Inno Setup 7\ISCC.exe"
+.\installer\build_bundle.ps1
+.\installer\build_bundle.ps1 -Iscc "C:\Program Files\Inno Setup 7\ISCC.exe"
 
 # A change to how the poller or the server starts (its arguments, the tray, the task):
 # start the bundle as the task does, from the bundle's folder, on a temp data folder and
@@ -372,7 +373,7 @@ python\pythonw.exe -m poller --data-dir $env:TEMP\game-tracker-tray-test --tray 
 # processes before it starts the new ones, that -Remove leaves none, and that the real
 # tasks keep their processes. Never test that script on the real task names, nor with
 # stand-in functions over them: the script's docstring says why.
-.\scripts\test_startup_tasks.ps1
+.\installer\test_startup_tasks.ps1
 
 # Import cost of a module
 .venv\Scripts\python.exe -X importtime -m poller --help
