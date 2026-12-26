@@ -1,10 +1,12 @@
 """
-The README's demo: a GIF of clicks through a running server, in a headless browser,
-saved as demo.gif in --out (each run replaces the last). About 25 s.
+The README's demo: a GIF of clicks through the pages, in a headless browser, saved as
+demo.gif in --out (each run replaces the last). About 30 s.
 
-    python -m scripts.readme_demo 8790
+    python -m scripts.readme_demo
 
-The server and its data: as for the screenshots (readme_screenshots.py).
+Works on a copy of the installed DB, served by this process: the DB is only read. The
+server serves frontend/dist: `npm run build` first. No poller runs on the copy: the apps
+of OPEN_APPS are shown as open, whatever runs now (_open_apps()).
 
 It isn't filmed in real time: each view is one screenshot, taken once the page has
 settled and shown for as long as _click_through() says. The loading and the charts'
@@ -16,15 +18,39 @@ import argparse
 import base64
 import io
 import json
+import os
+import sqlite3
 import tempfile
+import threading
 import time
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
+from datetime import datetime
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from database.config import INSTALLED_DATA_DIR, data_dir, database_path
+from database.snapshot import database_file
+from poller.config import POLLING_INTERVAL_SECONDS
+from poller.session_handler import datetime_to_naive_sqlite_ms
+from poller.tracking import TrackingEvent
 from scripts.headless_browser import PAGES, Page, launched_browser
 from scripts.readme_screenshots import LOCALE, store_palette
-from scripts.scenarios.tags import CENTRE, ESCAPE, ClickPage
+from scripts.scenarios.tags import CENTRE, ESCAPE, PORT, ClickPage, served
+from scripts.time_endpoints import migrated_copy
+
+# The apps open on the Live page, by exe_name. The first one is in the foreground.
+OPEN_APPS = [
+    "hollow_knight.exe",
+    "chrome.exe",
+    "code.exe",
+    "discord.exe",
+    "steamwebhelper.exe",
+    "riot client.exe",
+    "sndvol.exe",
+    "explorer.exe",
+]
 
 GIF_COLORS = 256  # The format's maximum
 MOVE_FRAMES = 8
@@ -47,6 +73,72 @@ def _pointer_image() -> Image.Image:
     outline = [((x + 1) * scale, (y + 1) * scale) for x, y in POINTER]
     ImageDraw.Draw(image).polygon(outline, "white", "black", width=scale)
     return image.resize(POINTER_SIZE, Image.Resampling.LANCZOS)
+
+
+@contextmanager
+def _open_apps() -> Iterator[None]:
+    """
+    Continue the last session of each app of OPEN_APPS as if it had never closed, in
+    place of a poller: updated every second in a thread, with the tracking event set.
+    The sessions' starts, active times and foreground intervals are the real ones, so
+    Live agrees with the Timeline.
+    """
+    tracking = TrackingEvent(data_dir())
+    tracking.set()
+    stop = threading.Event()
+    with closing(sqlite3.connect(database_path(), check_same_thread=False)) as db:
+        sessions = []
+        for exe_name in OPEN_APPS:
+            session = db.execute(
+                """
+                select game_session.app_id, max(game_session.started_at)
+                from game_session
+                join app on app.id = game_session.app_id
+                where app.exe_name = ?
+                """,
+                (exe_name,),
+            ).fetchone()
+            if session[0] is None:
+                raise SystemExit(f"No session of {exe_name}: change OPEN_APPS")
+            sessions.append(session)
+
+        def update(seconds: int) -> None:
+            now = datetime_to_naive_sqlite_ms(datetime.now())
+            with db:
+                db.executemany(
+                    """
+                    update game_session
+                    set last_updated_at = :now,
+                        is_foreground_window = :is_foreground,
+                        is_idle = 0,
+                        activity_duration_seconds =
+                            activity_duration_seconds + :is_foreground * :seconds
+                    where app_id = :app_id and started_at = :started_at
+                    """,
+                    [
+                        {
+                            "now": now,
+                            "is_foreground": int(index == 0),
+                            "seconds": seconds,
+                            "app_id": app_id,
+                            "started_at": started_at,
+                        }
+                        for index, (app_id, started_at) in enumerate(sessions)
+                    ],
+                )
+
+        def keep_updating() -> None:
+            while not stop.wait(POLLING_INTERVAL_SECONDS):
+                update(POLLING_INTERVAL_SECONDS)
+
+        update(0)
+        thread = threading.Thread(target=keep_updating)
+        thread.start()
+        try:
+            yield
+        finally:
+            stop.set()
+            thread.join()
 
 
 class FilmedPage(ClickPage):
@@ -156,7 +248,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("port", type=int, help="Port of the server to film.")
+    parser.add_argument(
+        "--data-dir",
+        default=INSTALLED_DATA_DIR,
+        help="Data folder of the DB to copy. Default: %(default)s",
+    )
     parser.add_argument(
         "--out",
         type=Path,
@@ -171,13 +267,22 @@ def main() -> None:
     width, height = map(int, args.size.split("x"))
     args.out.mkdir(parents=True, exist_ok=True)
 
-    with launched_browser(lang=LOCALE) as devtools_port:
+    source = database_file(args.data_dir)
+    if not os.path.exists(source):
+        parser.error(f"no DB at {source}")
+
+    with (
+        migrated_copy(source),
+        _open_apps(),
+        served(),
+        launched_browser(lang=LOCALE) as devtools_port,
+    ):
         with Page(devtools_port, width, height, verbose=False) as page:
-            store_palette(page, args.port)
+            store_palette(page, PORT)
         with FilmedPage(devtools_port, width, height) as page:
             # Not open(): it makes the viewport as tall as the page, and a GIF's frames
             # have one size.
-            url = f"http://localhost:{args.port}/{PAGES['dashboard']}"
+            url = f"http://localhost:{PORT}/{PAGES['dashboard']}"
             page.call("Page.navigate", url=url)
             page.settle()
             _click_through(page)

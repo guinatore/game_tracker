@@ -255,7 +255,7 @@ def _legend(page: ClickPage) -> list[list[str]]:
 
 
 @contextmanager
-def _served() -> Iterator[None]:
+def served() -> Iterator[None]:
     """This checkout's server on PORT, in a thread of this process."""
     server = create_server(PORT)
     thread = threading.Thread(target=server.run)
@@ -457,7 +457,7 @@ def main() -> None:
         parser.error(f"no DB at {source}")
     print(source)
 
-    with migrated_copy(source), _served(), launched_browser() as devtools_port:
+    with migrated_copy(source), served(), launched_browser() as devtools_port:
         with ClickPage(devtools_port, 1400, 1000, verbose=False) as page:
             checks = Checks(page)
             _click_through(page, checks)

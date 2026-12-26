@@ -322,9 +322,10 @@ cd frontend; npm run inspect
 # Timeline; open the PNGs before committing them.
 .venv\Scripts\python.exe -m scripts.readme_screenshots 8790 --out docs\images\readme
 
-# The README's demo, a GIF of clicks from the Dashboard to Live, ~25 s. Same server and
-# data as the screenshots. Open it before committing it: it shows real apps.
-.venv\Scripts\python.exe -m scripts.readme_demo 8790
+# The README's demo, a GIF of clicks from the Dashboard to Live, ~30 s, on a copy of the
+# installed DB that it serves itself, with the apps of OPEN_APPS shown as open. Open it
+# before committing it: it shows real apps.
+.venv\Scripts\python.exe -m scripts.readme_demo
 
 # Is a frontend change slower? A page's load, or clicks in it, on two or more running
 # builds (not Vite's dev server): API time, main-thread work, longest task. About 2 s
