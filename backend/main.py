@@ -1,12 +1,16 @@
 import os
 
 from fastapi import FastAPI
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from backend.api import api_router
 from backend.events import events_router
 
 app = FastAPI()
+# Refuses a request whose Host isn't this machine (400): a page on a domain pointed at
+# 127.0.0.1 (DNS rebinding) would otherwise count as same-origin, read the data and write.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
 app.include_router(api_router)
 app.include_router(events_router)
