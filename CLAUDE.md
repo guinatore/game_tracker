@@ -268,8 +268,8 @@ one still runs and still covers what it is for. Which change touches which scrip
 - a table or a column, or how its rows are made: `simulate_year`, so the simulated
   year holds the rows prod would;
 - a page, or a control on one: inspect.mjs's `STEPS`, and for a page `PAGES`
-  (screenshot_diff, time_page); a control the README's images click:
-  readme_screenshots' `SHOTS`, readme_demo's `_click_through()`;
+  (screenshot_diff, time_page); a control the README's demo clicks:
+  readme_demo's `_click_through()`;
 - the UI of a feature a scenario covers: the scenario, run before the MR;
 - a startup task: `installer/startup_tasks.ps1`; a step an install or an update needs:
   `installer/game_tracker.iss`;
@@ -317,15 +317,10 @@ cd frontend; npm run inspect
 # --click PAGE:X,Y clicks first, e.g. a period button (the period isn't in the URL).
 .venv\Scripts\python.exe -m scripts.screenshot_diff 5173 5175
 
-# The README's screenshots, on a copy of the installed DB served on its own port (the
-# script's docstring: how). After a visible change to Live, the Dashboard or the
-# Timeline; open the PNGs before committing them.
-.venv\Scripts\python.exe -m scripts.readme_screenshots 8790 --out docs\images\readme
-
 # The README's demo, a GIF of clicks from the Dashboard to Live, ~30 s, on a copy of the
-# installed DB that it serves itself, with the apps of OPEN_APPS shown as open. Open it
-# before committing it: it shows real apps.
-.venv\Scripts\python.exe -m scripts.readme_demo
+# installed DB that it serves itself, with the apps of OPEN_APPS shown as open. After a
+# visible change to these pages; open it before committing it: it shows real apps.
+.venv\Scripts\python.exe -m scripts.readme_demo --out docs\images\readme
 
 # Is a frontend change slower? A page's load, or clicks in it, on two or more running
 # builds (not Vite's dev server): API time, main-thread work, longest task. About 2 s

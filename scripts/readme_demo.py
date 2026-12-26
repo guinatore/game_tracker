@@ -3,6 +3,7 @@ The README's demo: a GIF of clicks through the pages, in a headless browser, sav
 demo.gif in --out (each run replaces the last). About 30 s.
 
     python -m scripts.readme_demo
+    python -m scripts.readme_demo --out docs\\images\\readme
 
 Works on a copy of the installed DB, served by this process: the DB is only read. The
 server serves frontend/dist: `npm run build` first. No poller runs on the copy: the apps
@@ -36,7 +37,6 @@ from poller.config import POLLING_INTERVAL_SECONDS
 from poller.session_handler import datetime_to_naive_sqlite_ms
 from poller.tracking import TrackingEvent
 from scripts.headless_browser import PAGES, Page, launched_browser
-from scripts.readme_screenshots import LOCALE, store_palette
 from scripts.scenarios.tags import CENTRE, ESCAPE, PORT, ClickPage, served
 from scripts.time_endpoints import migrated_copy
 
@@ -52,6 +52,10 @@ OPEN_APPS = [
     "explorer.exe",
 ]
 
+# The README is in British English: dates too, whatever the Windows locale.
+LOCALE = "en-GB"
+# The README's palette, stored as the Settings page does (usePalette.ts).
+PALETTE = "viridis"
 GIF_COLORS = 256  # The format's maximum
 MOVE_FRAMES = 8
 MOVE_FRAME_MS = 40
@@ -191,6 +195,18 @@ class FilmedPage(ClickPage):
         self.durations_ms.append(duration_ms)
 
 
+def _store_palette(page: Page) -> None:
+    """Open the app with PALETTE, for this page and the next one."""
+    page.open(f"http://localhost:{PORT}/")
+    page.evaluate(
+        f"localStorage.setItem('game-tracker.palette', {json.dumps(PALETTE)})"
+    )
+    # The app reads the palette once, at load. The next page only changes the URL's
+    # hash, so the app isn't loaded again.
+    page.call("Page.reload")
+    page.settle()
+
+
 def _click_through(page: FilmedPage) -> None:
     page.film(800)
 
@@ -278,7 +294,7 @@ def main() -> None:
         launched_browser(lang=LOCALE) as devtools_port,
     ):
         with Page(devtools_port, width, height, verbose=False) as page:
-            store_palette(page, PORT)
+            _store_palette(page)
         with FilmedPage(devtools_port, width, height) as page:
             # Not open(): it makes the viewport as tall as the page, and a GIF's frames
             # have one size.
