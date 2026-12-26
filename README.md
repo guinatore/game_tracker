@@ -1,6 +1,8 @@
 # Game Tracker
 Check how much you've played your games per day - What Steam and Windows won't tell you natively
 
+![A tour of the Dashboard, the Timeline and Live](docs/images/readme/demo.gif)
+
 ![The Dashboard: the last 7 days, per category](docs/images/readme/dashboard-7-days-per-category.png)
 
 ![The Timeline: the apps over a day](docs/images/readme/timeline.png)
