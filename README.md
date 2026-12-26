@@ -37,41 +37,29 @@ Lightweight utilitary to track and report on app usage.
 
 ## Developer setup
 
-First install the python setup from the root (tested with *python 3.13*) : 
-- Setup a venv `python -m venv .venv`
-- Activate it `source .venv/bin/activate` (Mac/Linux) `.venv\Scripts\activate` (Windows)
-- Setup packages `pip install -r requirements.txt`, or `pip install -r requirements-dev.txt`
-  to work on the project (adds the dev tools)
+Windows only, with Python 3.13 (the installer ships 3.13, and pip picks the packages for
+the venv's version) and Node 20+ (`winget install OpenJS.NodeJS.LTS`). From the project root:
 
-Then build the frontend from the `frontend/` folder (requires Node 20+, `winget install OpenJS.NodeJS.LTS`) :
-- `npm install && npm run build`
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements-dev.txt   # requirements.txt plus the dev tools
+cd frontend; npm ci; npm run build    # npm ci installs the versions package-lock.json pins
+```
 
 
 ## Run the project & Access the dashboard
 
-### Dev
+On the project folder's data, not the installed app's (see "Data folder"):
 
 - Run poller : `python -m poller`
 - Run backend : `python -m backend.server --dev`
 - If you want to work on the latest frontend version,
-  - Build it : `cd frontend && npm run build`
+  - Build it : `cd frontend; npm run build`
   - Visit `localhost:8000`
 - If you intend on making changes on the frontend,
-  - Run the auto-reloading dev frontend : `cd frontend && npm run dev`
+  - Run the auto-reloading dev frontend : `cd frontend; npm run dev`
   - Visit `localhost:5173`
-
-### Production
-- Run `GameTrackerSetup-<version>.exe`, from the latest release or built below: it
-  registers the poller & backend as startup tasks
-- Click the tray icon to open the dashboard
-
-### Release bundle and installer
-- Build the bundle (Python, the packages, the app and its frontend) : `.\scripts\build_bundle.ps1`,
-  in `%TEMP%\game-tracker-build\GameTracker`
-- To build the installer too, install Inno Setup 7.1.1 (https://jrsoftware.org/isdl.php,
-  "innosetup-7.1.1-x64.exe"), then
-  `.\scripts\build_bundle.ps1 -Iscc "C:\Program Files\Inno Setup 7\ISCC.exe"`
-- Releases are built by GitHub from a tag: see `docs/install.md`
 
 
 ## Database
@@ -140,13 +128,18 @@ the dashboard (served by the server task). Right-click it for:
 ## Frontend
 
 `frontend/` — Vue 3 + Vite + TypeScript, served at `/`. Needs a one-off
-`npm install && npm run build` (see `frontend/README.md`).
+`npm ci; npm run build` (see `frontend/README.md`).
 
 ## Installer
 
 `installer/` — Inno Setup, on the bundle built by `scripts/build_bundle.ps1` (the
 embeddable Python, the pinned packages, the code and the built frontend), released by
 GitHub Actions on a `vX.Y.Z` tag (`.github/workflows/release.yml`). See `docs/install.md`.
+
+- The bundle, in `%TEMP%\game-tracker-build\GameTracker`: `.\scripts\build_bundle.ps1`
+- The installer too, next to it: install Inno Setup 7.1.1 (https://jrsoftware.org/isdl.php,
+  "innosetup-7.1.1-x64.exe"), then
+  `.\scripts\build_bundle.ps1 -Iscc "C:\Program Files\Inno Setup 7\ISCC.exe"`
 
 
 ## Architecture notes
