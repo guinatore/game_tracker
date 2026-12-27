@@ -1,15 +1,23 @@
 import ctypes
 import logging
+import os
 from ctypes import wintypes
 from dataclasses import dataclass
 
 import psutil
+import pywintypes
 import win32api
 import win32con
 import win32gui
 import win32process
+from win32com.propsys import propsys, pscon
+
+from poller.store import windows
 
 logger = logging.getLogger(__name__)
+
+# Windows' program that owns the windows of UWP apps (docs/apps.md, "Windows packages").
+UWP_FRAME_EXE = "applicationframehost.exe"
 
 
 # --- DWM cloaking ----------------------------------------------------------
@@ -90,20 +98,45 @@ def get_seconds_since_input() -> float:
 @dataclass
 class AppWindow:
     """
-    A process, enriched with display information
-    Answers the question : "Is this process' window in the foreground?"
+    A window's exe, enriched with display information
+    Answers the question : "Is this exe's window in the foreground?"
     """
 
-    process: psutil.Process
+    exe_path: str
     is_foreground: bool
 
     def __repr__(self):
-        return self.process.name() + (" *" if self.is_foreground else "")
+        return os.path.basename(self.exe_path) + (" *" if self.is_foreground else "")
 
 
-def get_process_from_hwnd(hwnd):
+def get_window_aumid(hwnd: int) -> str | None:
+    """
+    The AppUserModelID set on a window, None for most desktop apps: Films & TV's is
+    "Microsoft.ZuneVideo_8wekyb3d8bbwe!Microsoft.ZuneVideo", Chrome's "Chrome".
+    """
+    try:
+        store = propsys.SHGetPropertyStoreForWindow(hwnd, propsys.IID_IPropertyStore)
+        return store.GetValue(pscon.PKEY_AppUserModel_ID).GetValue()
+    except pywintypes.com_error:
+        # The window closed since it was listed.
+        return None
+
+
+def get_exe_path(hwnd: int) -> str:
+    """
+    The exe that runs a window's app: the window's process, or for a UWP app the exe
+    named by its package (docs/apps.md, "Windows packages").
+    """
     _, pid = win32process.GetWindowThreadProcessId(hwnd)
-    return psutil.Process(pid)
+    exe_path = psutil.Process(pid).exe()
+    # A UWP app: the process is only its frame. Kept when the package can't be read.
+    if os.path.basename(exe_path).lower() == UWP_FRAME_EXE:
+        aumid = get_window_aumid(hwnd)
+        if aumid:
+            package_exe_path = windows.read_exe_path(aumid)
+            if package_exe_path:
+                return package_exe_path
+    return exe_path
 
 
 def get_alt_tab_windows() -> list[AppWindow]:
@@ -118,25 +151,20 @@ def get_alt_tab_windows() -> list[AppWindow]:
     foreground_hwnd = win32gui.GetForegroundWindow()
 
     def callback(hwnd, extra):
-        # Cheap window-style checks first. Resolving the process costs ~8us
+        # Cheap window-style checks first. Resolving the exe costs ~25us
         # against ~0.5us for the whole filter, so never do it before filtering.
         if not is_in_alt_tab(hwnd):
             return
 
         try:
-            process = get_process_from_hwnd(hwnd)
-            # psutil caches exe() and name() on the Process after the first
-            # call, so warming them here keeps apps_from_windows and __repr__
-            # from hitting a dead process later.
-            process.exe()
-            process.name()
+            exe_path = get_exe_path(hwnd)
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             # The window outlived our lookup, or it belongs to a process we are
             # not allowed to inspect.
             return
 
         windows.append(
-            AppWindow(process=process, is_foreground=hwnd == foreground_hwnd)
+            AppWindow(exe_path=exe_path, is_foreground=hwnd == foreground_hwnd)
         )
 
     win32gui.EnumWindows(callback, None)

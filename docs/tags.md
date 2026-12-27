@@ -44,8 +44,8 @@ The first set, from prod's 55 apps (2026-12-16):
 
 - **launcher** keeps "game" to the time spent playing: League's client alone is 6.7 h.
 - The rules are general criteria, not a list of exe names (the hand-written name mapping
-  was removed in #52). Store apps can't be told apart yet (they are all
-  ApplicationFrameHost, `todo.md`).
+  was removed in #52). A Store app's path is its own exe's
+  (`docs/apps.md`, "Windows packages"), so only the ones in Windows' folder get "system".
 - The poller sets `app.store` to 'steam' only for an exe under `steamapps\common`
   (`poller/store/steam.py`), so the path is enough, and it is known when the app is
   added. Rain World, Celeste and TheGame have no store in prod yet: an app's store is

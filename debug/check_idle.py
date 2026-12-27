@@ -14,6 +14,7 @@ Run from the project root:
 
 import argparse
 import datetime as dt
+import os
 import time
 
 from poller.win_api import get_alt_tab_windows, get_seconds_since_input
@@ -35,7 +36,7 @@ def main() -> None:
 
         # An input between two ticks resets the counter below where it would be.
         reset = previous is not None and seconds_since_input < previous
-        name = foreground.process.name() if foreground else "(no tracked window in front)"
+        name = os.path.basename(foreground.exe_path) if foreground else "(no tracked window in front)"
         print(
             f"{dt.datetime.now():%H:%M:%S}  {name:<30}  "
             f"since input: {seconds_since_input:7.1f} s  is_idle: {int(is_idle)}"
