@@ -14,7 +14,6 @@ import tempfile
 import time
 
 from poller.app_resolver import AppResolver
-from poller.store import steam
 from poller.win_api import get_alt_tab_windows
 
 # Where --icons saves them, as <exe name>.png: a temp folder, overwritten at each run.
@@ -34,12 +33,15 @@ def main() -> None:
     # Several exe paths can share an exe name: that's the merge docs/apps.md describes.
     for exe in exes:
         resolver = AppResolver(exe)
-        # Each part on its own, to time it: resolve() would read both at once.
+        # Each part on its own, to time it: resolve() would read both at once. A store
+        # that gives an icon reads it with the name.
         start = time.perf_counter()
-        _, steam_name = steam.read_app(exe) or (None, None)
-        name = steam_name or resolver.exe_version_info_name()
+        store_app = resolver.store_app()
+        name = store_app.name or resolver.exe_version_info_name()
         named = time.perf_counter()
-        icon = resolver.icon_png()
+        icon = store_app.icon_png
+        if icon is None:
+            icon = resolver.exe_icon_png()
         done = time.perf_counter()
 
         exe_name = resolver.exe_name

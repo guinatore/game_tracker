@@ -25,10 +25,14 @@ import win32gui
 import win32ui
 from PIL import Image
 
-from poller.store import steam
+from poller.store import steam, windows
+from poller.store.store_app import StoreApp
 from poller.win_api import AppWindow
 
 logger = logging.getLogger(__name__)
+
+# Each has read_app(exe_path): a StoreApp, None for an exe it didn't install.
+STORES = (steam, windows)
 
 # Largest stored icon size, in px. It is the largest size exes hold. An uninstalled
 # app can't be read again, so we keep the best image: the browser shrinks it.
@@ -71,7 +75,7 @@ class ResolvedApp:
 
     exe_name: str  # The identity, e.g 'discord.exe'
     exe_path: str  # Input of the other fields. Changes over the app's life
-    store: str | None  # Where the app was installed from: 'steam', None when unknown
+    store: str | None  # Where the app was installed from: 'steam', None if unknown
     store_app_id: str | None  # The app's id in that store, e.g '367520'
     store_name: str | None  # The app's name in that store
     exe_version_info_name: str | None
@@ -91,16 +95,30 @@ class AppResolver:
         self.exe_path = exe_path
 
     def resolve(self) -> ResolvedApp:
-        steam_app_id, steam_name = steam.read_app(self.exe_path) or (None, None)
+        store_app = self.store_app()
+        icon_png = store_app.icon_png
+        if icon_png is None:
+            icon_png = self.exe_icon_png()
         return ResolvedApp(
             exe_name=self.exe_name,
             exe_path=self.exe_path,
-            store=steam.STORE if steam_name else None,
-            store_app_id=steam_app_id,
-            store_name=steam_name,
+            store=store_app.store,
+            store_app_id=store_app.app_id,
+            store_name=store_app.name,
             exe_version_info_name=self.exe_version_info_name(),
-            icon_png=self.icon_png(),
+            icon_png=icon_png,
         )
+
+    def store_app(self) -> StoreApp:
+        """
+        The app in the store that installed the exe: its id, its name and its icon
+        there. All None when no store did.
+        """
+        for store in STORES:
+            app = store.read_app(self.exe_path)
+            if app is not None and app.name:
+                return app
+        return StoreApp(store=None, app_id=None, name=None, icon_png=None)
 
     @property
     def exe_name(self) -> str:
@@ -175,9 +193,9 @@ class AppResolver:
                 return name
         return None
 
-    def icon_png(self, max_size: int = ICON_SIZE) -> bytes | None:
+    def exe_icon_png(self, max_size: int = ICON_SIZE) -> bytes | None:
         """
-        The exe's first icon as a PNG, or None if it has none.
+        The exe's first icon, as a PNG. None if it has none.
 
         An exe stores one image per size, but which sizes is up to its author: many
         stop at 32 or 48 px. Asked for a size missing from the exe, Windows scales the

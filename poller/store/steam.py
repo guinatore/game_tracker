@@ -9,6 +9,8 @@ import logging
 import os
 import re
 
+from poller.store.store_app import StoreApp
+
 logger = logging.getLogger(__name__)
 
 # app.store of a game Steam installed.
@@ -25,10 +27,10 @@ MANIFEST_FIELD = re.compile(
 )
 
 
-def read_app(exe_path: str) -> tuple[str | None, str | None] | None:
+def read_app(exe_path: str) -> StoreApp | None:
     """
     The game's Steam app id and its name there, the one its store page shows, for an
-    exe Steam installed: ("367520", "Hollow Knight") for hollow_knight.exe, whose exe
+    exe Steam installed: "367520" and "Hollow Knight" for hollow_knight.exe, whose exe
     has no name. None for other exes.
 
     1. The exe's path gives its library and install folder:
@@ -51,7 +53,12 @@ def read_app(exe_path: str) -> tuple[str | None, str | None] | None:
             for key, value in MANIFEST_FIELD.findall(text):
                 fields.setdefault(key.lower(), value)
             if fields.get("installdir", "").lower() == match["installdir"].lower():
-                return fields.get("appid"), fields.get("name")
+                return StoreApp(
+                    store=STORE,
+                    app_id=fields.get("appid"),
+                    name=fields.get("name"),
+                    icon_png=None,
+                )
     except (OSError, UnicodeDecodeError) as error:
         logger.warning(f"Could not read the Steam manifests of {exe_path}: {error}")
     else:
