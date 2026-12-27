@@ -18,6 +18,8 @@ const props = defineProps<{ app: AppListItem; groups: TagGroup[]; showSources: b
 
 const NAME_SOURCES: Record<AppListItem['default_name_source'], string> = {
   steam: 'Steam',
+  epic: 'Epic Games',
+  windows: 'Windows',
   version_info: 'Exe details',
   stem: 'File name',
 }
