@@ -102,6 +102,7 @@ the game's id.
 | `store` | Read by |
 | --- | --- |
 | `'steam'` | `steam.read_app()` (`poller/store/steam.py`), below |
+| `'epic'` | `epic.read_app()` (`poller/store/epic.py`), below |
 | `'windows'` | `windows.read_app()` (`poller/store/windows.py`), "Windows packages" below |
 
 #### Steam
@@ -149,6 +150,28 @@ warning when it finds nothing:
   game's files outlived its manifest, or the format changed.
 - Not handled: KeyValues escapes `"` and `\` in values, so a name holding one would show
   `\"`. None of the 25 does.
+
+#### Epic
+
+The Epic launcher keeps one JSON file per installed game in
+`%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests\*.item`:
+
+```
+"AppName": "Fortnite"
+"DisplayName": "Fortnite"
+"InstallLocation": "C:\\Program Files\\Epic Games\\Fortnite"
+"LaunchExecutable": "FortniteGame/Binaries/Win64/FortniteBootstrapper.exe"
+```
+
+`epic.read_app()` returns the id (`AppName`) and the name of the manifest whose
+`InstallLocation` holds the exe. Not the one with its `LaunchExecutable`: the exe that
+stays open is `FortniteClient-Win64-Shipping.exe`. As with Steam, every exe in the game's
+folder gets the game's name. Fortnite's exe already says "Fortnite"; its anti-cheat's says
+"Easy Anti-Cheat Bootstrapper (EOS)", and `FortniteLauncher.exe` has no name (2026-12-30).
+
+An add-on has a manifest with the game's folder too, and is skipped: its `AppCategories`
+has `addons`. An empty or broken manifest is skipped with a warning. Playnite, a game
+library, does both (read 2026-12-27). Checked on one real manifest, Fortnite's.
 
 ## Icon
 
@@ -289,7 +312,7 @@ again, like an uninstalled game, keeps its session's name and no path.
 foreground in the last 30 days, the most foreground time first, then `all`, by name. Each
 has `app_id`, `name`, and the two names it comes from: `default_name`, the name without
 `display_name`, and `display_name`. `default_name_source` says which column gave the
-default name: the store (`'steam'`, `'windows'`), `'version_info'` or `'stem'`. Its tags are in
+default name: the store (`'steam'`, `'epic'`, `'windows'`), `'version_info'` or `'stem'`. Its tags are in
 `GET /api/tag-groups`: each tag lists its `app_ids`.
 
 `PUT /api/apps/{app_id}/display-name` with `{"display_name": "..."}` sets the name,

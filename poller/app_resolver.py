@@ -25,14 +25,14 @@ import win32gui
 import win32ui
 from PIL import Image
 
-from poller.store import steam, windows
+from poller.store import epic, steam, windows
 from poller.store.store_app import StoreApp
 from poller.win_api import AppWindow
 
 logger = logging.getLogger(__name__)
 
 # Each has read_app(exe_path): a StoreApp, None for an exe it didn't install.
-STORES = (steam, windows)
+STORES = (steam, epic, windows)
 
 # Largest stored icon size, in px. It is the largest size exes hold. An uninstalled
 # app can't be read again, so we keep the best image: the browser shrinks it.

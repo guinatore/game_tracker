@@ -55,7 +55,7 @@ def get_app_default_name_column():
 def get_app_default_name_source_column():
     """
     Where the default name comes from, in the order of get_app_default_name_column():
-    the store ('steam', 'windows'), else 'version_info' (the exe's version resource), else 'stem'.
+    the store ('steam', 'epic', 'windows'), else 'version_info' (the exe's version resource), else 'stem'.
     Without an alias.
     """
     return """
