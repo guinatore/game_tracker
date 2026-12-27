@@ -95,7 +95,7 @@ show the tray's green disc, which the build saves as an `.ico`.
 "Setup will not request to be run with administrative privileges" (jrsoftware.org,
 "[Setup]: PrivilegesRequired"). Ollama's installer is set up the same way.
 
-The first releases are unsigned: see "Signing".
+The releases are unsigned: see "Signing".
 
 Left out:
 
@@ -134,9 +134,9 @@ venv, for its pip, and `npm ci`, which installs the frontend's packages as
 vX.Y.Z is pushed on it. The workflow refuses a tag that doesn't match `VERSION`.
 
 The app doesn't depend on where the installer is built: the tray's update reads whatever
-installer the release holds. Building on GitHub makes each release from the tagged commit alone, on a fresh
-machine, and free signing needs it (SignPath: "a valid, automated build resulting from
-the source code", signpath.org/terms, read on 2026-12-25).
+installer the release holds. Building on GitHub makes each release from the tagged
+commit alone, on a fresh machine, and SignPath would need it: "a valid, automated build
+resulting from the source code" (signpath.org/terms, read on 2026-12-25).
 
 A build on the maintainer's PC uses the checkout's own setup instead: the venv's pip and
 its Python version (3.13), not its packages; and `frontend\node_modules` as it is, so
@@ -161,7 +161,7 @@ minutes of a Windows runner at $0.010 a minute. Public repos are free (docs.gith
 
 ## Signing
 
-The first releases are unsigned. Two protections of Windows react to that:
+The releases are unsigned. Two protections of Windows react to that:
 - **SmartScreen** warns once: "More info", then "Run anyway". Each release's notes say
   what to click. Signing doesn't remove the warning: a signed file still warns until its
   publisher has a reputation, which "can take several weeks and hundreds of clean
@@ -177,13 +177,15 @@ The first releases are unsigned. Two protections of Windows react to that:
   PC (`VerifiedAndReputablePolicyState` = 0 in the registry, 2026-12-23). ActivityWatch
   is blocked by it: `docs/other-tools.md`.
 
-So signing is mostly for Smart App Control. It comes after the repo goes public: both
-routes kept need a public project.
+So signing is mostly for Smart App Control. It isn't planned for now: SignPath declined
+the project in December 2026, as not popular enough. Two routes are kept for later, and
+both need a public project: apply to SignPath again if the project gets popular, or pay
+for Certum.
 
 | Route | Cost | Publisher shown | Catch |
 |---|---|---|---|
-| SignPath Foundation | Free for open source | "SignPath Foundation" | A public repo, an OSI licence, a release that already exists, a manual approval per release, a code signing policy page, MFA for each member. "We're under no obligation to accept your project" |
-| Certum Open Source Code Signing (fallback) | €49 (cloud) or €69 (smart card and reader), the first year | The maintainer's name, after "Open Source Developer" | ID documents |
+| SignPath Foundation | Free for open source | "SignPath Foundation" | A popular enough project, an OSI licence, a release that already exists, a manual approval per release, a code signing policy page, MFA for each member |
+| Certum Open Source Code Signing | €49 (cloud) or €69 (smart card and reader), the first year | The maintainer's name, after "Open Source Developer" | ID documents |
 
 Left out:
 - **Microsoft Artifact Signing** (formerly Trusted Signing, about $9.99 a month):
