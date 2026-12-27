@@ -50,7 +50,7 @@ cd frontend; npm ci; npm run build    # npm ci installs the versions package-loc
 
 ## Run the project & Access the dashboard
 
-On the project folder's data, not the installed app's (see "Data folder"):
+On the data in the project's `data` folder, not the installed app's (see "Data folder"):
 
 - Run poller : `python -m poller`
 - Run backend : `python -m backend.server --dev`
@@ -69,14 +69,14 @@ SQLite: **nothing to install**, Python ships its own, which the poller and serve
 ## Data folder
 
 Everything written by a poller/backend instance lives in its data folder. 
-At most one poller per data folder can run. The data folder is the project folder by default, the one given
+At most one poller per data folder can run. The data folder is `data` in the project folder by default, the one given
 by `--data-dir` or the `GAME_TRACKER_DATA_DIR` env variable (poller and server).
 
 - DB: `<data folder>\database\game_tracker.db`, with `game_tracker.db-wal` and
   `game_tracker.db-shm` next to it (SQLite's WAL journal, see `docs/cost.md`). The `-wal`
   holds the latest commits. To copy the DB alone, use SQLite's backup API that handles these:
   `python -m database.snapshot` backs up the installed DB to
-  `<data folder>\database\backups` (the 10 newest are kept; `--data-dir .` for the dev
+  `<data folder>\database\backups` (the 10 newest are kept; `--data-dir data` for the dev
   DB), and `--to-dev` replaces the dev DB with a copy of it. Run it from the project root.
 - Backups: `<data folder>\database\backups`. One per update, the 10 newest kept, and
   `last_start.db` and `previous_start.db`, the DB at the last two poller starts, before
@@ -112,7 +112,7 @@ No admin rights needed. Uninstalling Game Tracker (Windows' installed apps) remo
 tasks and the code.
 
 This is the real instance: its data folder is `%LOCALAPPDATA%\GameTracker`, so a dev
-poller and dev server run from a terminal use the project folder at the same time.
+poller and dev server run from a terminal use the project's `data` folder at the same time.
 
 ## The poller has a tray icon
 

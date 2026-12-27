@@ -5,7 +5,7 @@ Opens the database read-only, so it is safe while the poller runs.
 
 Run from the project root:
     python -m debug.idle_sessions                       # the installed instance
-    python -m debug.idle_sessions --data-dir .          # the dev instance
+    python -m debug.idle_sessions --data-dir data       # the dev instance
 """
 
 import argparse

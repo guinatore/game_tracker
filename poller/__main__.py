@@ -32,7 +32,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--data-dir",
         help=f"Folder for everything the poller writes. Same as setting {DATA_DIR_ENV_VAR}. "
-        "Defaults to the project folder.",
+        "Defaults to data in the project folder.",
     )
     parser.add_argument(
         "--tray",

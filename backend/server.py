@@ -115,7 +115,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--data-dir",
         help=f"Folder to read the DB from and write logs to. Same as setting {DATA_DIR_ENV_VAR}. "
-        "Defaults to the project folder.",
+        "Defaults to data in the project folder.",
     )
     parser.add_argument(
         "--dev",

@@ -4,6 +4,8 @@ import os
 DATA_DIR_ENV_VAR = "GAME_TRACKER_DATA_DIR"
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATABASE_NAME = "game_tracker.db"
+# The dev instance's data folder, not tracked by git.
+DEV_DATA_DIR = os.path.join(PROJECT_ROOT, "data")
 # The startup tasks' data folder. Must match DataDir in installer/game_tracker.iss.
 INSTALLED_DATA_DIR = os.path.join(os.environ.get("LOCALAPPDATA", ""), "GameTracker")
 # The production server's port without --port. The startup tasks pass the one the
@@ -17,12 +19,12 @@ VERSION_FILE = os.path.join(PROJECT_ROOT, "VERSION")
 
 def data_dir() -> str:
     """
-    GAME_TRACKER_DATA_DIR if set, else the project folder (the dev instance).
+    GAME_TRACKER_DATA_DIR if set, else DEV_DATA_DIR.
 
     Read at call time, not import time: the poller's and the server's --data-dir
     set the environment variable after this module has been imported.
     """
-    return os.path.abspath(os.environ.get(DATA_DIR_ENV_VAR) or PROJECT_ROOT)
+    return os.path.abspath(os.environ.get(DATA_DIR_ENV_VAR) or DEV_DATA_DIR)
 
 
 def database_path() -> str:

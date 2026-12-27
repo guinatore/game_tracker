@@ -224,4 +224,5 @@ __marimo__/
 *.db-journal
 *.db-wal
 *.db-shm
-logs/
+# The dev instance's data folder
+/data/

@@ -26,8 +26,7 @@ $ErrorActionPreference = "Stop"
 $PythonVersion = "3.13.17"
 # The zip's SHA-256, taken at its first download (2026-12-24): another file fails the build.
 $PythonZipSha256 = "9E35319BFFEDAB8B36AD44D8F377CB4F1733BCEC257A0B6D04D94F01486DDB38"
-# What the release ships from the repo: the files git tracks there (the dev data folder
-# is the project folder, so database\ also holds the dev DB), and the built frontend.
+# What the release ships from the repo: the files git tracks there, and the built frontend.
 $AppFiles = "poller", "backend", "database", "installer/startup_tasks.ps1", "VERSION", "LICENSE"
 $Frontend = "frontend\dist"
 
