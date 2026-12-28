@@ -33,8 +33,8 @@ The projects:
 - **Signing**: none of the seven says its Windows binaries are signed. timescope's and
   ActivityWatch's release notes tell the user what to click when SmartScreen warns:
   "More info → Run anyway".
-- **Smart App Control** blocks ActivityWatch's unsigned executables on Windows 11
-  (issue #1558, about v0.14.2): it gives no "Run anyway".
+- **Smart App Control** blocks ActivityWatch's unsigned executables on Windows 11:
+  below.
 - **Antivirus false positives** on ActivityWatch's Windows builds: #140 (2017), #625,
   #791 (Norton flags aw-qt), #797 (VirusTotal flags v0.12), and #181 "Submit false
   positives to antivirus vendors", open since 2018. Only their titles were read:
@@ -42,6 +42,28 @@ The projects:
 - **CI**: ActivityWatch's release workflow installs Inno Setup itself
   (`choco install innosetup`), then builds the installer.
 - **winget**: ActivityWatch, LocalSend and PowerToys are on it.
+
+### ActivityWatch and Smart App Control
+
+Read on 2026-12-23: issues #1558 and #632, and PRs #1092 and #1648.
+
+- **#1558** (14 Nov 2026): on Windows 11 25H2 with Smart App Control on, v0.13.2 runs
+  and v0.14.0 to v0.14.2 are blocked: `aw-server.exe` is "NotSigned". The user would
+  rather not turn it off: "Disabling Smart App Control would reduce protection for the
+  entire system". The maintainer closed it as a duplicate of #632, with no workaround.
+- **#632**, "Code sign the Windows releases", open since 2021. The maintainer:
+  "Microsoft has multiple times refused our application for a code signing cert". The
+  route chosen is SignPath Foundation. Its terms ask, because the app checks GitHub for
+  updates by itself, for a privacy note in the installer and an option there to turn the
+  check off: done in PR #1648 (open on 18 Dec 2026). On 18 Dec 2026 the application was
+  "ready for an owner to submit": no certificate yet, no date.
+- **PR #1092** adds signing to the CI with a certificate file. It has been approved since
+  November 2024 and waits for a certificate.
+
+Why v0.13.2 still runs isn't said. Microsoft's page gives a likely cause: Smart App
+Control blocks unsigned files "unless the file has a positive reputation"
+(learn.microsoft.com, "SmartScreen reputation"), which an older release installed by many
+people may have.
 
 ## The UI: in the browser, or a window of its own
 
