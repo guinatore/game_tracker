@@ -102,6 +102,7 @@ the game's id.
 | `store` | Read by |
 | --- | --- |
 | `'steam'` | `steam.read_app()` (`poller/store/steam.py`), below |
+| `'windows'` | `windows.read_app()` (`poller/store/windows.py`), "Windows packages" below |
 
 #### Steam
 
@@ -151,9 +152,10 @@ warning when it finds nothing:
 
 ## Icon
 
-`AppResolver.icon_png()` returns the exe's first icon as a PNG: its largest image, up to
-`ICON_SIZE` (256 px). An uninstalled app can't be read again, so it keeps the best image,
-and the browser shrinks it.
+The icon given by the app's store comes first (`StoreApp.icon_png`): only `'windows'` gives
+one ("Windows packages", below). Else `AppResolver.exe_icon_png()` returns the exe's first
+icon as a PNG: its largest image, up to `ICON_SIZE` (256 px). An uninstalled app can't be
+read again, so it keeps the best image, and the browser shrinks it.
 
 Which sizes an exe holds is up to its author: of 295 exes with an icon in Windows and
 Program Files, 218 go up to 256 px, the others stop between 16 and 166 px. Asked for a
@@ -188,6 +190,31 @@ No other source gives desktop apps a ready-made PNG:
 - The window's icon, shown by the taskbar, has the same pixels as the exe's.
 - Shortcuts store no image, only where to find one: an `.exe`, `.dll` or `.ico`
   (98 `.lnk` and 27 `.url` checked in the Start menu and on the desktop).
+
+### The shell
+
+The shell is the part of Windows behind Explorer, the Start menu and the taskbar. It gives
+a name and an icon for any file or app, whatever they are read from: a package, an exe or a
+shortcut. pywin32 calls it (`win32com.shell`):
+
+```python
+item = shell.SHCreateItemFromParsingName(r"shell:AppsFolder\Chrome", None, shell.IID_IShellItem2)
+item.GetDisplayName(shellcon.SIGDN_NORMALDISPLAY)  # "Google Chrome"
+```
+
+`shell:AppsFolder` is its list of the installed apps, by AUMID: the packaged apps and the
+Start menu's shortcuts. The poller asks it for the name of packaged apps only
+(`poller/store/windows.py`). Why not for every app (checked 2026-12-28):
+
+- **From an exe's path, the name is the file's**: "chrome.exe".
+- **Few exes are in the list**: 11 of prod's 57 with a path. Steam's shortcuts open a URL
+  and Discord's its updater, so neither names the app's exe.
+- **An exe can have several shortcuts**: `RiotClientServices.exe` has three, "Riot Client",
+  "League of Legends" and "VALORANT".
+- **An icon is always the size asked for**: Celeste's comes tiny in an empty 256 px square,
+  and an exe without an icon gets a generic one.
+- It takes 25 to 50 ms for a packaged app's icon, against 2 ms for its PNG file, and pywin32
+  lacks the call (`IShellItemImageFactory`).
 
 ### Where icons are stored
 
@@ -262,7 +289,7 @@ again, like an uninstalled game, keeps its session's name and no path.
 foreground in the last 30 days, the most foreground time first, then `all`, by name. Each
 has `app_id`, `name`, and the two names it comes from: `default_name`, the name without
 `display_name`, and `display_name`. `default_name_source` says which column gave the
-default name: the store (`'steam'`), `'version_info'` or `'stem'`. Its tags are in
+default name: the store (`'steam'`, `'windows'`), `'version_info'` or `'stem'`. Its tags are in
 `GET /api/tag-groups`: each tag lists its `app_ids`.
 
 `PUT /api/apps/{app_id}/display-name` with `{"display_name": "..."}` sets the name,
@@ -333,6 +360,23 @@ taskbar to group windows. It leads to the app's manifest, which names the exe:
   app is still open, but Windows suspends it and its child window leaves the frame. It
   becomes a cloaked top-level window, just like a closed app's. Seen on
   Calculator, 0.5 s after minimising it; the frame keeps its AUMID (2026-12-28).
+
+`AppResolver` then reads the name and the icon from the exe's path, as for the other
+stores. The manifest is in the exe's folder or in one above:
+
+- `store` is `'windows'`, for the parts of Windows too, and `store_app_id` is the AUMID,
+  made from the manifest's name and publisher. It isn't the app's identity: `exe_name` is.
+- `store_name` is the name shown by the Start menu, in the user's language:
+  "Calculatrice". The manifest often has only a key, `ms-resource:AppName`.
+- The icon is a PNG file of the package, copied as is. The manifest names it
+  (`Square44x44Logo`), and the package has one file per size and variant: the largest
+  "unplated" one is read, without a coloured tile behind it. The other variants can be
+  larger but padded: Teams' would look half the size.
+
+Run on the 136 exes of the packages installed on one PC (2026-12-28): 135 get a name, 129
+an icon too, and the others are Windows' own dialogs. It takes 11 ms (median), at most
+45 ms, once per app and per run.
+
 - Not tested: web apps installed from Edge, and Xbox games.
 
 Measured on 2026-12-28: 10 to 80 ms the first time a run sees a UWP app, then 30 µs per
