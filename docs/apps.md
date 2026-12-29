@@ -37,16 +37,11 @@ The poller keeps one open session per exe name, and `game_session`'s primary key
 `(started_at, app_id)` since migration 15. `game_session.name`, the exe file name without
 `.exe`, is still written, and read by nothing.
 
-What identifies an app is going to change: Store apps get identified by their AUMID
-(below), and two apps with the same exe name may be split by path. With the exe name as
-primary key, each change rewrites every session pointing to it. With an id, it only
-changes the `app` table, and sessions keep their `app_id`.
-
-Store apps all share `applicationframehost.exe`, so with them `exe_name` stops being
-unique. A separate index can be dropped in one statement; a `UNIQUE` column constraint
-can't be dropped without rebuilding the table. The AUMID migration then adds an `aumid`
-column, drops `app_exe_name`, and adds two partial unique indexes: `exe_name` among the
-apps without an AUMID, `aumid` among the others.
+What identifies an app can change: two apps with the same exe name may be split by path.
+With the exe name as primary key, each change rewrites every session pointing to it. With
+an id, it only changes the `app` table, and sessions keep their `app_id`. A separate index
+can be dropped in one statement; a `UNIQUE` column constraint can't be dropped without
+rebuilding the table.
 
 No `AUTOINCREMENT`: `INTEGER PRIMARY KEY` already numbers rows. `AUTOINCREMENT` only
 stops a deleted id from being reused, at the cost of an extra internal table.
@@ -299,29 +294,47 @@ Measured when the app columns were added (#46), on a copy of the prod DB (1014 s
 | `/api/summary`, 3 weeks | 2.2 KB → 3.4 KB | 2.7 → 2.8 ms |
 | `/api/timeseries`, 30 days by day | 10.2 KB → 11.7 KB | 4.7 → 5.6 ms |
 
-## Store apps and AppUserModelID
+## Windows packages
 
-Store (UWP) apps all run inside `ApplicationFrameHost.exe`, so by exe name they are all
-one app, with no icon. Their real identity is their AppUserModelID (AUMID).
+A **packaged app** is an app installed as a Windows package (MSIX or AppX): a folder with
+a manifest, `AppxManifest.xml`, which names the app and its exe.
 
-Read on the windows open while writing this, with `SHGetPropertyStoreForWindow`:
-
-| Window | Window AUMID | Process AUMID (`GetApplicationUserModelId`) |
+| | Packaged | Not packaged |
 | --- | --- | --- |
-| Paramètres (ApplicationFrameHost.exe) | `windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel` | none |
-| Chrome | `Chrome` | none |
-| VS Code, Discord | none | none |
+| Preinstalled | Calculator, Settings, Notepad | File Explorer (`explorer.exe`) |
+| Installed later | WinDbg | Chrome, Steam |
 
-- For Store apps, the window AUMID is reliable: it is `<package family>!<app>`, with
-  no version in it, so it survives updates. The host process has none: read it from
-  the window.
-- Most desktop apps have none. Windows only exposes one when the app sets it, as Chrome
-  does.
+A **UWP app** is a packaged app drawn by Windows in a window of
+`ApplicationFrameHost.exe`, such as Calculator and Settings: the window's process isn't
+the app's. The other packaged apps, such as Notepad, have a window of their own.
 
-So the AUMID can't replace the exe name. Plan: identify an app by its window AUMID when it
-has one, else by its exe name. Its icon then comes from the package, not the exe.
+**The rule: an app is the exe that runs it.** For most windows, that is the window's
+process. When that process is `ApplicationFrameHost.exe`, `get_exe_path()`
+(`poller/win_api.py`) asks the window for its AppUserModelID (AUMID), the label used by the
+taskbar to group windows. It leads to the app's manifest, which names the exe:
 
-Store packages ship their icon as PNG files, named by the manifest
-(`AppxManifest.xml`, `Square44x44Logo`), in every size: Calculator has
-`Assets\CalculatorAppList.targetsize-64_altform-unplated.png`. Copy the file, no
-conversion needed. `unplated` has no colored tile behind it.
+| Window | Process | Window AUMID | Exe |
+| --- | --- | --- | --- |
+| Films & TV | `ApplicationFrameHost.exe` | `Microsoft.ZuneVideo_8wekyb3d8bbwe!Microsoft.ZuneVideo` | `Video.UI.exe`, from the manifest |
+| Settings | `ApplicationFrameHost.exe` | `windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel` | `SystemSettings.exe`, from the manifest |
+| Notepad, packaged, with a window of its own | `Notepad.exe` | none | the process |
+| Chrome | `chrome.exe` | `Chrome` | the process |
+| VS Code | `Code.exe` | none | the process |
+
+- A package's AUMID is `<package family>!<app id>`, with no version in it. A desktop app
+  can set one too, in free text (`Chrome`): it leads to no package.
+- The process comes first: it is what runs, the manifest only says what Windows starts.
+  The Xbox app runs as `XboxPcAppFT.exe`, its manifest names `XboxPcAppCE.exe`
+  (2026-12-28).
+- `poller/store/windows.py` goes from the AUMID to the package's folder, then its manifest
+  names the exe: `<Application Id="Microsoft.ZuneVideo" Executable="Video.UI.exe">`.
+- When the manifest names no exe, or can't be read, the exe is `ApplicationFrameHost.exe`.
+- Not the frame's child window, owned by the app's own process: a minimised
+  app is still open, but Windows suspends it and its child window leaves the frame. It
+  becomes a cloaked top-level window, just like a closed app's. Seen on
+  Calculator, 0.5 s after minimising it; the frame keeps its AUMID (2026-12-28).
+- Not tested: web apps installed from Edge, and Xbox games.
+
+Measured on 2026-12-28: 10 to 80 ms the first time a run sees a UWP app, then 30 µs per
+window. A poll's window scan with 7 windows open, Settings among them: 0.40 ms before,
+0.33 ms after.

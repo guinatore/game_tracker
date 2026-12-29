@@ -348,7 +348,7 @@ def apps_from_windows(windows: list[AppWindow]) -> dict[str, App]:
     """
     apps: dict[str, App] = {}
     for window in windows:
-        exe_path = window.process.exe()
+        exe_path = window.exe_path
         exe_name = AppResolver(exe_path).exe_name
         app = apps.get(exe_name)
         if app is None:

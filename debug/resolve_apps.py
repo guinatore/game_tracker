@@ -30,7 +30,7 @@ def main() -> None:
     if args.icons:
         os.makedirs(ICONS_DIR, exist_ok=True)
 
-    exes = sorted({window.process.exe() for window in get_alt_tab_windows()})
+    exes = sorted({window.exe_path for window in get_alt_tab_windows()})
     # Several exe paths can share an exe name: that's the merge docs/apps.md describes.
     for exe in exes:
         resolver = AppResolver(exe)
