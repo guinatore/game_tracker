@@ -133,27 +133,13 @@ end;
 // install, as the tray's update, shows no page: the message box shows it there, as
 // /SUPPRESSMSGBOXES hides only Inno's own.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
-var
-  Output: TExecOutput;
 begin
   Result := '';
   if FileExists(ExpandConstant('{app}\installer\startup_tasks.ps1')) then begin
     Result := BackUpDatabase();
     if Result = '' then
       Result := RunStartupTasks('-Remove');
-  end
-  // Not installed, yet the tasks exist: they run a git checkout, set up by
-  // scripts\install_startup.ps1 (v0.1.0 and before). Taking them over would choose
-  // another port while that checkout's server holds its own. The task names must match
-  // installer/startup_tasks.ps1. Temporary: removed by the todo.md item "the
-  // installer's git-checkout guard".
-  else
-    Result := RunPowerShell('-Command "'
-      + 'if (Get-ScheduledTask -TaskName GameTrackerPoller, GameTrackerServer -ErrorAction SilentlyContinue) '
-      + '{ Write-Output ''Game Tracker already runs from a git checkout: in it, run '
-      + 'git pull, then installer\startup_tasks.ps1 -Remove, then this installer '
-      + 'again.''; exit 1 }"',
-      Output);
+  end;
   if (Result <> '') and WizardSilent then
     MsgBox('Game Tracker could not be updated. ' + Result, mbCriticalError, MB_OK);
 end;
