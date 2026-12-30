@@ -7,6 +7,19 @@ Game Tracker records how long each app is open, in the foreground and idle, and 
 on a dashboard in your browser. Your data is strictly local: the app goes online only when
 you click "Check for updates".
 
+It is for Windows only (64-bit), and tested on Windows 11, not on Windows 10.
+
+## What it does well
+
+- **Open, active and idle time.** For each app: how long it is open, how long you use it,
+  and how long you went afk.
+- **Reactive.** Game Tracker checks your open apps every second. Durations on the dashboard are
+  exact. Whenever you alt-tab, the dashboard shows it within a second.
+- **Real names and icons.** Names and icons come from Steam or Windows' own app list. 
+  You can rename any app.
+- **Your own groups.** Create tags and group your apps in the dashboard (type, purpose,
+  favorites...). Use filters to exclude apps or groups from the dashboard.
+
 ## One-click install
 
 1. Download `GameTrackerSetup-<version>.exe` from the
