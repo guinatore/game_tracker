@@ -12,13 +12,13 @@ It is for Windows only (64-bit), and tested on Windows 11, not on Windows 10.
 ## What it does well
 
 - **Open, active and idle time.** For each app: how long it is open, how long you use it,
-  and how long it sits in front of you with no input.
-- **Reactive.** Windows is read every second, and the open dashboard is told of each
-  change: switch to another app, and it shows within about a second.
-- **Real names and icons.** "Hollow Knight", not `hollow_knight.exe`: names come from
-  Steam or Windows' own app list, else from the exe. You can rename any app.
-- **Your own groups.** Sort your apps by type, by purpose or any way you like, several ways
-  at once, then filter the dashboard or split its totals by them.
+  and how long you went afk.
+- **Reactive.** Game Tracker checks your open apps every second. Durations on the dashboard are
+  exact. Whenever you alt-tab, the dashboard shows it within a second.
+- **Real names and icons.** Names and icons come from Steam or Windows' own app list. 
+  You can rename any app.
+- **Your own groups.** Create tags and group your apps in the dashboard (type, purpose,
+  favorites...). Use filters to exclude apps or groups from the dashboard.
 
 ## One-click install
 
